@@ -6,30 +6,20 @@ import { emailHref } from '@/layout/site-config'
 
 export function Hero() {
   return (
-    <section className="relative isolate overflow-hidden" data-slot="home-hero">
-      <span
-        className="hero-monogram pointer-events-none -z-10 hidden lg:block"
-        aria-hidden
-        data-slot="hero-monogram"
-      >
-        N
-      </span>
+    <section data-slot="home-hero">
       <div className="mx-auto max-w-5xl px-4 pt-10 pb-4 sm:pt-24 sm:pb-16">
         <div className="max-w-2xl">
           <h1
             className="text-5xl leading-none tracking-tight text-balance sm:text-7xl"
             data-slot="hero-name"
           >
-            Hi, I'm <span className="text-primary">Noé</span>
-            <span className="text-secondary">.</span>
+            <span className="text-primary">Noé</span> Tatoud
           </h1>
-          <div className="mt-6 flex flex-col gap-4 text-lg text-pretty text-muted-foreground sm:text-xl">
-            <p className="text-foreground">
-              I'm a developer who loves the satisfaction of solving a tricky
-              problem myself. These days agents write most of my code, so I am
-              learning to put that care into the thinking behind it instead.
-            </p>
-          </div>
+          <p className="mt-6 text-lg text-pretty sm:text-xl">
+            I'm a developer who loves the satisfaction of solving a tricky
+            problem myself. These days agents write most of my code, so I am
+            learning to put that care into the thinking behind it instead.
+          </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <ButtonLink to="/blog" size="lg" data-slot="hero-cta-blog">
               Read the blog

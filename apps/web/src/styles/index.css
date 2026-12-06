@@ -120,8 +120,6 @@
 }
 
 @theme {
-  --text-2xs: 0.625rem;
-
   --color-clay-50: oklch(0.97 0.015 50);
   --color-clay-100: oklch(0.93 0.035 48);
   --color-clay-200: oklch(0.87 0.065 45);
@@ -200,21 +198,6 @@
 }
 
 @layer components {
-  .hero-monogram {
-    position: absolute;
-    top: 50%;
-    right: -0.12em;
-    translate: 0 -50%;
-    font-family: var(--font-serif);
-    font-size: clamp(22rem, 36vw, 34rem);
-    font-weight: 400;
-    line-height: 1;
-    color: transparent;
-    -webkit-text-stroke: 1.5px
-      color-mix(in oklch, var(--primary) 55%, transparent);
-    user-select: none;
-  }
-
   /* Capped in lightness on the light theme: a neon yellow would vanish into the sand. */
   .brand-fill {
     background-color: var(--brand);

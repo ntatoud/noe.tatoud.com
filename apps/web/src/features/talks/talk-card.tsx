@@ -41,7 +41,7 @@ export function TalkCard({ talk }: TalkCardProps) {
       <CardTags tags={talk.tags} pinToBottom={false} />
       {event && (
         <div className="mt-auto flex items-center gap-2 border-t border-border/50 pt-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border/50 bg-muted text-2xs text-muted-foreground transition-transform duration-200 ease-out motion-safe:group-hover:scale-110 motion-safe:group-hover:rotate-3">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border/50 bg-muted text-xs text-muted-foreground">
             {event.logo ? (
               <img
                 src={event.logo}

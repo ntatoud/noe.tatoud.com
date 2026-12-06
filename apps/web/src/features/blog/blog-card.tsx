@@ -9,7 +9,7 @@ import {
   CardTitle,
   ContentCard,
 } from '@/components/content-card'
-import { formatDate } from '@/lib/format'
+import { formatMonthYear } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 type BlogCardProps = {
@@ -28,7 +28,6 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
           ? { external: true, href: post.externalUrl }
           : { to: '/blog/$slug', slug: post.slug }
       }
-      lift={false}
       featured={featured}
       media={
         <div
@@ -44,7 +43,7 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
               width={post.heroDimensions?.width}
               height={post.heroDimensions?.height}
               loading="lazy"
-              className="size-full object-cover transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 dark:brightness-90"
+              className="size-full object-cover dark:brightness-90"
             />
           ) : (
             <div
@@ -63,12 +62,13 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
     >
       <div className="flex items-center gap-2">
         {featured && (
-          <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
-            Latest
-          </span>
+          <span className="text-xs font-medium text-primary">Latest</span>
         )}
-        <time dateTime={post.date} className="text-xs text-muted-foreground">
-          {formatDate(post.date)}
+        <time
+          dateTime={post.date}
+          className="text-xs text-muted-foreground tabular-nums"
+        >
+          {formatMonthYear(post.date)}
         </time>
       </div>
       <CardTitle
