@@ -19,7 +19,6 @@ type CardLink =
 type ContentCardProps = {
   slot: string
   link: CardLink
-  lift?: boolean
   media?: ReactNode
   featured?: boolean
   children: ReactNode
@@ -28,16 +27,12 @@ type ContentCardProps = {
 export function ContentCard({
   slot,
   link,
-  lift = true,
   media,
   featured = false,
   children,
 }: ContentCardProps) {
   const className = cn(
-    'group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card outline-none hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring',
-    lift
-      ? 'transition-all duration-200 ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/20'
-      : 'transition-colors',
+    'group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card outline-none transition-colors duration-150 ease-out hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring',
     featured && 'md:flex-row',
   )
   const body = (
@@ -45,7 +40,7 @@ export function ContentCard({
       {media}
       <div
         className={cn(
-          'flex flex-1 flex-col gap-2 p-4',
+          'flex flex-1 flex-col gap-2 p-5',
           featured && 'md:justify-center md:gap-3 md:p-8',
         )}
       >

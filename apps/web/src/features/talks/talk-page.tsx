@@ -17,7 +17,7 @@ type TalkPageProps = {
 }
 
 export function TalkPage({ talk, moreTalks, relatedWriting }: TalkPageProps) {
-  const forKids = talk.tags?.includes('kids') ?? false
+  const forKids = talk.tags?.includes('Kids') ?? false
   return (
     <DetailPage
       slot="talk"
