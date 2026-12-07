@@ -17,8 +17,8 @@ catalog:
   '@tailwindcss/vite': 4.3.3
   '@takumi-rs/core': 2.22.1
   '@tanstack/devtools-vite': 0.8.5
-  '@tanstack/highlight': 1.2.0
-  '@tanstack/markdown': 1.0.0
+  '@tanstack/highlight': 1.2.12
+  '@tanstack/markdown': 1.2.1
   '@tanstack/react-devtools': 0.10.13
   '@tanstack/react-router': 1.170.46
   '@tanstack/react-router-devtools': 1.167.2
