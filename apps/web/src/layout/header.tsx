@@ -97,7 +97,7 @@ function MobileMenu({ className }: { className?: string }) {
               variant="ghost"
               size="icon"
               aria-label="Open menu"
-              data-slot="menu-button"
+              data-name="menu-button"
             />
           }
         >
@@ -106,7 +106,7 @@ function MobileMenu({ className }: { className?: string }) {
         <SheetContent
           side="top"
           className="w-full sm:max-w-none"
-          data-slot="mobile-menu"
+          data-name="mobile-menu"
         >
           <SheetTitle className="sr-only">Menu</SheetTitle>
           <div className="flex flex-col gap-4 p-4">

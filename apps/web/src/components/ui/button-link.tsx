@@ -15,7 +15,6 @@ type ButtonLinkProps = Omit<
     ref?: React.Ref<HTMLAnchorElement>
   }
 
-// Not base-ui's `Button`, which would add `role="button"` to a link.
 function ButtonLinkComponent({
   variant,
   size,
