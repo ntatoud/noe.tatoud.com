@@ -15,7 +15,7 @@ catalog:
   '@netlify/edge-functions': 4.0.4
   '@shadcn/lint': 0.2.5
   '@tailwindcss/vite': 4.3.3
-  '@takumi-rs/core': 2.18.1
+  '@takumi-rs/core': 2.22.1
   '@tanstack/devtools-vite': 0.8.5
   '@tanstack/highlight': 1.2.0
   '@tanstack/markdown': 1.0.0
@@ -38,7 +38,7 @@ catalog:
   oxlint: 1.96.0
   react: 19.3.1
   react-dom: 19.3.1
-  takumi-js: 2.18.1
+  takumi-js: 2.22.1
   tailwindcss: 4.3.3
   typescript: 7.1.0-beta
   vite: 8.3.5

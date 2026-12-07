@@ -5,7 +5,6 @@ import { createElement } from 'react'
 
 import type { SitePage } from '@ntatoud/content/inventory'
 
-import { Renderer } from '@takumi-rs/core'
 import type { FontDetails } from '@takumi-rs/core'
 import { render } from 'takumi-js'
 import type { Plugin } from 'vite'
@@ -40,18 +39,15 @@ export function ogImages(options: { pages: ReadonlyArray<OgPage> }): Plugin {
           ),
         )
 
-      // Register fonts on the `Renderer`: takumi-js's `fonts` render option is a no-op in v2.3.0.
       const fonts: FontDetails[] = [
         { name: OG_FONT_FAMILY, weight: 700, data: font(700) },
         { name: OG_FONT_FAMILY, weight: 400, data: font(400) },
       ]
-      const renderer = new Renderer()
-      for (const face of fonts) await renderer.registerFont(face)
 
       for (const { ogImage, title, description, kind } of options.pages) {
         const source = await render(
           createElement(OgCard, { title, description, kind }),
-          { width: 1200, height: 630, format: 'png', renderer },
+          { width: 1200, height: 630, format: 'png', fonts },
         )
         this.emitFile({
           type: 'asset',
