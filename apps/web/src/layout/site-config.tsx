@@ -1,9 +1,13 @@
 import {
   BlueskyIcon,
   Github01Icon,
+  Home09Icon,
   Linkedin01Icon,
   Mail01Icon,
+  Mic01Icon,
   NewTwitterIcon,
+  Note01Icon,
+  PaintBoardIcon,
 } from '@hugeicons/core-free-icons'
 
 import type { RouteTo } from '@/lib/routes'
@@ -11,13 +15,24 @@ import type { RouteTo } from '@/lib/routes'
 type NavItem = {
   label: string
   href: RouteTo
+  icon: typeof Note01Icon
 }
 
 export const navItems: readonly NavItem[] = [
-  { label: 'Blog', href: '/blog' },
-  { label: 'Projects', href: '/projects' },
-  { label: 'Talks', href: '/talks' },
+  { label: 'Blog', href: '/blog', icon: Note01Icon },
+  { label: 'Projects', href: '/projects', icon: PaintBoardIcon },
+  { label: 'Talks', href: '/talks', icon: Mic01Icon },
 ] as const
+
+export const siteLinks: readonly NavItem[] = [
+  { label: 'Home', href: '/', icon: Home09Icon },
+  ...navItems,
+]
+
+export const isCurrentPath = (pathname: string, href: string) =>
+  href === '/'
+    ? pathname === '/'
+    : pathname === href || pathname.startsWith(`${href}/`)
 
 export const CONTACT_EMAIL = 'noe.tatoud@gmail.com'
 

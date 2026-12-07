@@ -20,7 +20,10 @@ const IMAGE_HEIGHT = 630
 
 export const BASE_META_TAGS: MetaTag[] = [
   { charSet: 'utf-8' },
-  { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+  {
+    name: 'viewport',
+    content: 'width=device-width, initial-scale=1, viewport-fit=cover',
+  },
 ]
 
 const PAGES_BY_PATH = new Map(

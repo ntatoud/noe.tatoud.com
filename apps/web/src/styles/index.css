@@ -81,6 +81,12 @@
   --font-serif: 'Young Serif', serif;
   --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --radius: 1rem;
+  /* Room kept free under the content for the floating MobileDock (layout/mobile-dock.tsx). */
+  --dock-inset: max(0.75rem, env(safe-area-inset-bottom));
+  --dock-clearance: 0px;
+  @media (width < 48rem) {
+    --dock-clearance: calc(4.5rem + var(--dock-inset));
+  }
 }
 
 :root {
@@ -135,6 +141,8 @@
 }
 
 @theme {
+  --ease-soft: cubic-bezier(0.3, 1.25, 0.4, 1);
+
   --color-clay-50: oklch(0.97 0.015 50);
   --color-clay-100: oklch(0.93 0.035 48);
   --color-clay-200: oklch(0.87 0.065 45);
@@ -166,6 +174,7 @@
   }
   html {
     @apply h-full;
+    scroll-padding-bottom: var(--dock-clearance);
     overscroll-behavior-y: none;
     color-scheme: light;
     -webkit-font-smoothing: antialiased;
@@ -192,6 +201,14 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+  }
+  /* Until NavigationMenuIndicator mounts (components/ui/navigation-menu.tsx), the current link draws its own chip. */
+  [data-slot='navigation-menu']:not(
+      :has(> [data-slot='navigation-menu-indicator'][data-visible])
+    )
+    [data-slot='navigation-menu-link'][data-current] {
+    border-color: var(--border);
+    background-color: var(--accent);
   }
   /* Set by HEAD_SCRIPT (lib/head-script.ts) until the tag filter hydrates, so the unfiltered list never flashes. */
   html[data-filtering]
