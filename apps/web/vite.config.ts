@@ -27,6 +27,10 @@ export default defineConfig(async () => {
     resolve: {
       tsconfigPaths: true,
     },
+    // Prerender fetches the preview server at localhost, which can resolve to a dead interface on Netlify (TanStack/router#6275).
+    preview: {
+      host: '127.0.0.1',
+    },
     // The build day is the site's "today"; a constant keeps SSR and hydration in agreement.
     define: {
       'import.meta.env.BUILD_DATE': JSON.stringify(
