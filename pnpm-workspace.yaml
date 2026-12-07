@@ -48,6 +48,3 @@ catalog:
 onlyBuiltDependencies:
   - esbuild
   - lefthook
-
-patchedDependencies:
-  '@tanstack/start-plugin-core@1.173.1': patches/@tanstack__start-plugin-core@1.173.1.patch
