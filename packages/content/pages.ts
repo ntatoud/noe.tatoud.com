@@ -10,7 +10,7 @@ export interface ContentPage {
   readonly lastmod?: string
 }
 
-export interface ListingPage {
+interface ListingPage {
   readonly name: ListingName
   readonly path: string
   readonly kind?: PageKind

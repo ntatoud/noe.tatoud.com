@@ -5,7 +5,7 @@ import { Effect, type Schema } from 'effect'
 
 import type { IndexEntry } from '../markdown.ts'
 
-export interface DetailPage {
+interface DetailPage {
   readonly path: string
   readonly title: string
   readonly description?: string | undefined
@@ -38,7 +38,7 @@ interface ContentCollectionDefinition<
   }
 }
 
-export interface DetailDocument<A> extends DetailPage {
+interface DetailDocument<A> extends DetailPage {
   readonly slug: string
   readonly published: boolean
   readonly source: string

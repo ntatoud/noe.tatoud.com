@@ -8,7 +8,7 @@ import { renderMarkdownFiles } from './markdown.ts'
 import { markdownFileName } from './paths.ts'
 import { readContent } from './snapshot.ts'
 
-export type ContentMarkdownOptions = Pick<
+type ContentMarkdownOptions = Pick<
   MarkdownFilesOptions,
   'site' | 'pages' | 'optionalLinks'
 >

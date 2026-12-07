@@ -14,7 +14,7 @@ const KIND_LABELS: Record<PageKind, string> = {
   talk: 'Talk',
 }
 
-export type OgCardProps = {
+type OgCardProps = {
   title: string
   description?: string
   kind?: PageKind | undefined
