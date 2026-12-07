@@ -31,11 +31,11 @@ export const projects = defineContentCollection({
   reader: (documents) =>
     documents
       .map((doc) => doc.data)
-      .filter((project) => project.published)
       .sort((a, b) => {
         if (a.kind !== b.kind) return a.kind === 'personal' ? -1 : 1
         return 0
       }),
+  published: (project) => project.published,
   index: {
     title: 'Projects',
     entry: (project) => ({

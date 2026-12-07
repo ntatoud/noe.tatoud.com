@@ -34,10 +34,8 @@ export const blog = defineContentCollection({
   key: 'blogPosts',
   collection,
   reader: (documents) =>
-    documents
-      .map((doc) => doc.data)
-      .filter((post) => post.published)
-      .sort(newestFirst((post) => post.date)),
+    documents.map((doc) => doc.data).sort(newestFirst((post) => post.date)),
+  published: (post) => post.published,
   index: {
     title: 'Blog',
     entry: (post) => ({

@@ -97,10 +97,11 @@ function serializeHtml(
 
 export function content(): Plugin {
   let warn: (message: string) => void = () => {}
+  let drafts = false
 
   // One read per build; in dev the watcher below drops it.
   let snapshot: Promise<ContentSnapshot> | undefined
-  const getSnapshot = () => (snapshot ??= readContent())
+  const getSnapshot = () => (snapshot ??= readContent({ drafts }))
 
   const loadIndex = async () => {
     const assets = createAssets()
@@ -112,7 +113,7 @@ export function content(): Plugin {
         `export const ${key} = ${serialize(listing, assets.ref)}`,
     )
 
-    // Every document gets a page, drafts included; only the listings filter on `published`.
+    // Every document gets a page, drafts included; only the build's listings filter on `published`.
     for (const { key, detail } of collections) {
       if (!detail) continue
       const entries = detail.documents.map(({ slug }) => {
@@ -164,6 +165,7 @@ export function content(): Plugin {
 
     configResolved(config) {
       warn = (message) => config.logger.warn(`[content] ${message}`)
+      drafts = config.command === 'serve'
     },
 
     resolveId(id) {

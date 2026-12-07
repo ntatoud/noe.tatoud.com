@@ -22,10 +22,11 @@ interface ContentCollectionDefinition<
 > {
   readonly key: K
   readonly collection: Collection<S, A>
-  // Returns the documents' own `data` objects, not copies: published means `data` is in the listing.
   readonly reader: (
     documents: ReadonlyArray<DocumentMeta<A>>,
   ) => ReadonlyArray<A>
+  // Omitted for a collection without drafts: every document is published.
+  readonly published?: (data: A) => boolean
   readonly index: {
     readonly title: string
     readonly entry: (data: A) => IndexEntry
@@ -43,6 +44,11 @@ export interface DetailDocument<A> extends DetailPage {
   readonly published: boolean
   readonly source: string
   readonly data: A
+}
+
+export interface ReadOptions {
+  // Dev lists drafts so they can be previewed in place; the build never does.
+  readonly drafts?: boolean
 }
 
 export interface CollectionSnapshot<
@@ -84,12 +90,17 @@ export const defineContentCollection = <
   definition: ContentCollectionDefinition<S, A, K, Kind, L>,
 ) => {
   const { key, collection, reader, index, listingPage, detail } = definition
+  const isPublished = definition.published ?? (() => true)
 
   const snapshot = (
     documents: ReadonlyArray<DocumentMeta<A>>,
+    { drafts = false }: ReadOptions = {},
   ): CollectionSnapshot<K, A, Kind, L> => {
-    const listing = reader(documents)
-    const listed = new Set<A>(listing)
+    const listing = reader(
+      drafts
+        ? documents
+        : documents.filter((document) => isPublished(document.data)),
+    )
     return {
       key,
       directory: collection.directory,
@@ -103,7 +114,7 @@ export const defineContentCollection = <
           slug,
           source,
           data,
-          published: listed.has(data),
+          published: isPublished(data),
           ...detail.page(data),
         })),
       },
@@ -112,9 +123,11 @@ export const defineContentCollection = <
 
   return {
     ...definition,
-    read: Effect.gen(function* () {
-      const collections = yield* Collections
-      return snapshot(yield* collections.getAll(collection))
-    }),
+    snapshot,
+    read: (options?: ReadOptions) =>
+      Effect.gen(function* () {
+        const collections = yield* Collections
+        return snapshot(yield* collections.getAll(collection), options)
+      }),
   }
 }

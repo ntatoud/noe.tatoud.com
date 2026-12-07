@@ -29,7 +29,6 @@ layer(CollectionsLive)('content readers', (it) => {
         const posts = blog.reader(yield* collections.getAll(blog.collection))
 
         expect(posts.length).toBeGreaterThan(0)
-        expect(posts.every((post) => post.published)).toBe(true)
         expect(posts.every((post) => post.url === `/blog/${post.slug}`)).toBe(
           true,
         )
@@ -82,35 +81,32 @@ layer(CollectionsLive)('content readers', (it) => {
     }),
   )
 
-  it.effect(
-    'projects reader returns only published projects, personal first',
-    () =>
-      Effect.gen(function* () {
-        const collections = yield* Collections
-        const projects = projectsEntry.reader(
-          yield* collections.getAll(projectsEntry.collection),
-        )
+  it.effect('projects reader puts personal projects first', () =>
+    Effect.gen(function* () {
+      const collections = yield* Collections
+      const projects = projectsEntry.reader(
+        yield* collections.getAll(projectsEntry.collection),
+      )
 
-        expect(projects.length).toBeGreaterThan(0)
-        expect(projects.every((project) => project.published)).toBe(true)
-        expect(projects.every((project) => project.slug.length > 0)).toBe(true)
+      expect(projects.length).toBeGreaterThan(0)
+      expect(projects.every((project) => project.slug.length > 0)).toBe(true)
+      expect(
+        projects.every(
+          (project) => project.path === `/projects/${project.slug}`,
+        ),
+      ).toBe(true)
+
+      const firstContribution = projects.findIndex(
+        (project) => project.kind === 'contribution',
+      )
+      if (firstContribution !== -1) {
         expect(
-          projects.every(
-            (project) => project.path === `/projects/${project.slug}`,
-          ),
+          projects
+            .slice(firstContribution)
+            .every((project) => project.kind === 'contribution'),
         ).toBe(true)
-
-        const firstContribution = projects.findIndex(
-          (project) => project.kind === 'contribution',
-        )
-        if (firstContribution !== -1) {
-          expect(
-            projects
-              .slice(firstContribution)
-              .every((project) => project.kind === 'contribution'),
-          ).toBe(true)
-        }
-      }),
+      }
+    }),
   )
 
   it.effect('talks reader sorts by the most recent event date', () =>
