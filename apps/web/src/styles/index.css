@@ -1,3 +1,5 @@
+@layer ui-sdk;
+
 @import 'tailwindcss';
 @import './typeset.css';
 @import './highlight.css';
@@ -37,11 +39,22 @@
   }
 }
 
-.dark .typeset-docs {
-  --color-foreground: oklch(0.9 0.012 75);
+.typeset-docs {
+  @variant dark {
+    --color-foreground: oklch(0.9 0.012 75);
+  }
 }
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark {
+  &:where([data-color-scheme='dark'], [data-color-scheme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-color-scheme='system'], [data-color-scheme='system'] *) {
+      @slot;
+    }
+  }
+}
 
 :root {
   --background: oklch(0.965 0.014 75);
@@ -70,25 +83,27 @@
   --radius: 1rem;
 }
 
-.dark {
-  --background: oklch(0.19 0.012 50);
-  --foreground: oklch(0.93 0.015 75);
-  --card: oklch(0.23 0.014 50);
-  --card-foreground: oklch(0.93 0.015 75);
-  --popover: oklch(0.23 0.014 50);
-  --popover-foreground: oklch(0.93 0.015 75);
-  --primary: oklch(0.7 0.13 42);
-  --primary-foreground: oklch(0.19 0.012 50);
-  --secondary: oklch(0.72 0.09 125);
-  --secondary-foreground: oklch(0.19 0.012 50);
-  --muted: oklch(0.27 0.015 50);
-  --muted-foreground: oklch(0.72 0.02 65);
-  --accent: oklch(0.3 0.02 50);
-  --accent-foreground: oklch(0.93 0.015 75);
-  --destructive: oklch(0.6 0.18 25);
-  --border: oklch(0.32 0.018 50);
-  --input: oklch(0.32 0.018 50);
-  --ring: oklch(0.7 0.13 42);
+:root {
+  @variant dark {
+    --background: oklch(0.19 0.012 50);
+    --foreground: oklch(0.93 0.015 75);
+    --card: oklch(0.23 0.014 50);
+    --card-foreground: oklch(0.93 0.015 75);
+    --popover: oklch(0.23 0.014 50);
+    --popover-foreground: oklch(0.93 0.015 75);
+    --primary: oklch(0.7 0.13 42);
+    --primary-foreground: oklch(0.19 0.012 50);
+    --secondary: oklch(0.72 0.09 125);
+    --secondary-foreground: oklch(0.19 0.012 50);
+    --muted: oklch(0.27 0.015 50);
+    --muted-foreground: oklch(0.72 0.02 65);
+    --accent: oklch(0.3 0.02 50);
+    --accent-foreground: oklch(0.93 0.015 75);
+    --destructive: oklch(0.6 0.18 25);
+    --border: oklch(0.32 0.018 50);
+    --input: oklch(0.32 0.018 50);
+    --ring: oklch(0.7 0.13 42);
+  }
 }
 
 @theme inline {
@@ -156,8 +171,10 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  html.dark {
-    color-scheme: dark;
+  html {
+    @variant dark {
+      color-scheme: dark;
+    }
   }
   ::selection {
     background-color: color-mix(in oklch, var(--primary) 30%, transparent);
@@ -204,7 +221,9 @@
     background-color: oklch(from var(--brand) min(l, 0.72) c h);
   }
 
-  .dark .brand-fill {
-    background-color: var(--brand);
+  .brand-fill {
+    @variant dark {
+      background-color: var(--brand);
+    }
   }
 }

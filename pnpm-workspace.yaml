@@ -5,7 +5,6 @@ packages:
 catalogMode: strict
 
 catalog:
-  '@base-ui/react': 1.9.0
   '@effect/platform-node': 4.2.1
   '@effect/vitest': 4.2.1
   '@fontsource-variable/dm-sans': 5.3.1
@@ -27,6 +26,8 @@ catalog:
   '@types/node': 24.19.2
   '@types/react': 19.3.3
   '@types/react-dom': 19.3.0
+  '@ui-sdk/core': 0.1.0-beta.24
+  '@ui-sdk/react': 0.1.0-beta.24
   '@vitejs/plugin-react': 6.3.1
   class-variance-authority: 0.7.1
   cn: 0.5.2

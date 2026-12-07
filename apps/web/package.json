@@ -10,7 +10,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@base-ui/react": "catalog:",
     "@fontsource-variable/dm-sans": "catalog:",
     "@fontsource/young-serif": "catalog:",
     "@hugeicons/core-free-icons": "catalog:",
@@ -18,6 +17,8 @@
     "@ntatoud/content": "workspace:*",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "catalog:",
+    "@ui-sdk/core": "catalog:",
+    "@ui-sdk/react": "catalog:",
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
     "react": "catalog:",
