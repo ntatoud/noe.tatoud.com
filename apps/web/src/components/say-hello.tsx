@@ -5,6 +5,11 @@ import { HugeiconsIcon } from '@hugeicons/react'
 
 import { Button } from '@/components/ui/button'
 import { ButtonAnchor } from '@/components/ui/button-link'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { CONTACT_EMAIL, emailHref } from '@/layout/site-config'
 import { cn } from '@/lib/utils'
 
@@ -71,19 +76,28 @@ function CopyEmailButton() {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Copy email address"
-        onClick={() => void copy()}
-      >
-        <HugeiconsIcon
-          icon={status === 'copied' ? Tick02Icon : Copy01Icon}
-          size={16}
-        />
-      </Button>
+      <Tooltip closeOnPress={false}>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Copy email address"
+              onClick={() => void copy()}
+            />
+          }
+        >
+          <HugeiconsIcon
+            icon={status === 'copied' ? Tick02Icon : Copy01Icon}
+            size={16}
+          />
+        </TooltipTrigger>
+        <TooltipContent>
+          {status === 'copied' ? 'Copied' : 'Copy email address'}
+        </TooltipContent>
+      </Tooltip>
       <span role="status" className="text-xs">
-        {status === 'copied' && 'Copied'}
+        {status === 'copied' && <span className="sr-only">Copied</span>}
         {status === 'failed' && 'Select the address to copy it'}
       </span>
     </>

@@ -5,6 +5,11 @@ import type { Experience } from '@ntatoud/content'
 import { GraduationCapIcon, SparklesIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from '@/components/ui/hover-card'
 import { formatMonthRange, formatMonthYear, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -113,66 +118,69 @@ function ExperienceLogo({ experience }: { experience: Experience }) {
   )
 }
 
-type PreviewPlacement = {
-  side: 'above' | 'below'
-  align: 'start' | 'end'
-}
-
-// Plain CSS card, `display: none` until shown so its lazy image waits for the first hover.
 function ExperienceLink({
   experience,
-  placement,
   className,
   label,
   children,
 }: {
   experience: Experience
-  placement: PreviewPlacement
   className?: string
   label?: string
   children?: ReactNode
 }) {
-  const { url, preview, title, organization } = experience
-  if (!url) return <div className={cn('group', className)}>{children}</div>
+  if (!experience.url) {
+    return <div className={cn('group', className)}>{children}</div>
+  }
 
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer"
-      aria-label={label}
-      className={cn('group/preview group', className)}
+    <HoverCardTrigger
+      payload={experience}
+      render={
+        <a
+          href={experience.url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={label}
+          className={cn('group', className)}
+        />
+      }
     >
       {children}
-      <span
-        className={cn(
-          'pointer-events-none absolute z-50 hidden w-72 flex-col overflow-hidden rounded-lg bg-popover text-left text-popover-foreground shadow-md ring-1 ring-foreground/10 transition-opacity transition-discrete delay-150 duration-150 group-hover/preview:flex group-focus-visible/preview:flex starting:opacity-0',
-          placement.side === 'above' ? 'bottom-full mb-2' : 'top-full mt-2',
-          placement.align === 'start' ? 'left-0' : 'right-0',
-        )}
-        aria-hidden
-        data-slot="experience-preview"
-      >
-        {preview && (
-          <img
-            src={preview}
-            alt=""
-            width={640}
-            height={360}
-            loading="lazy"
-            className="aspect-video w-full border-b border-border object-cover object-top"
-          />
-        )}
-        <span className="flex flex-col gap-0.5 p-2.5">
-          <span className="text-sm text-foreground">
-            {title} · {organization}
-          </span>
-          <span className="truncate text-xs text-muted-foreground">
-            {new URL(url).host}
-          </span>
-        </span>
-      </span>
-    </a>
+    </HoverCardTrigger>
+  )
+}
+
+function ExperiencePreview() {
+  return (
+    <HoverCardContent<Experience>
+      className="flex w-72 flex-col overflow-hidden"
+      data-name="experience-preview"
+    >
+      {({ payload }) =>
+        payload?.url && (
+          <>
+            {payload.preview && (
+              <img
+                src={payload.preview}
+                alt=""
+                width={640}
+                height={360}
+                className="aspect-video w-full border-b border-border object-cover object-top"
+              />
+            )}
+            <span className="flex flex-col gap-0.5 p-2.5">
+              <span className="text-sm text-foreground">
+                {payload.title} · {payload.organization}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                {new URL(payload.url).host}
+              </span>
+            </span>
+          </>
+        )
+      }
+    </HoverCardContent>
   )
 }
 
@@ -214,10 +222,8 @@ function TimelineMilestone({
       />
       <ExperienceLink
         experience={exp}
-        placement={{ side: 'below', align: alignEnd ? 'end' : 'start' }}
-        // Lifted over the lanes, which come later and would paint over the card.
         className={cn(
-          'absolute z-10 flex w-max items-center gap-2',
+          'absolute flex w-max items-center gap-2',
           alignEnd
             ? 'right-0 translate-x-3.5 flex-row-reverse text-right'
             : 'left-0 -translate-x-3.5',
@@ -256,13 +262,11 @@ function TimelineMilestone({
 function TimelineRole({
   experience: exp,
   next,
-  side,
   alignEnd,
   position,
 }: {
   experience: Experience
   next: Experience | undefined
-  side: PreviewPlacement['side']
   alignEnd: boolean
   position: Position
 }) {
@@ -286,19 +290,13 @@ function TimelineRole({
       <ExperienceLink
         experience={exp}
         label={`${exp.title} at ${exp.organization}`}
-        placement={{ side, align: from > 50 ? 'end' : 'start' }}
-        className="relative block h-full"
-      >
-        {/* Own element: opacity or a filter on the link would also hit its preview card. */}
-        <span
-          className={cn(
-            'block h-full rounded-full transition group-hover:brightness-110',
-            roleFill(exp),
-            exp.kind === 'internship' && 'opacity-50',
-            !exp.endDate && 'rounded-r-none',
-          )}
-        />
-      </ExperienceLink>
+        className={cn(
+          'block h-full rounded-full transition hover:brightness-110',
+          roleFill(exp),
+          exp.kind === 'internship' && 'opacity-50',
+          !exp.endDate && 'rounded-r-none',
+        )}
+      />
       <span
         className={cn(
           'absolute top-4 flex w-max max-w-(--room) flex-col bg-background',
@@ -316,11 +314,9 @@ function TimelineRole({
 
 function TimelineLane({
   lane: { organization, roles },
-  side,
   position,
 }: {
   lane: Lane
-  side: PreviewPlacement['side']
   position: Position
 }) {
   const [first] = roles as [Experience, ...Experience[]]
@@ -342,7 +338,6 @@ function TimelineLane({
       >
         <ExperienceLink
           experience={last}
-          placement={{ side, align: alignEnd ? 'end' : 'start' }}
           className={cn(
             'relative flex items-center gap-2 rounded-md bg-background',
             alignEnd && 'flex-row-reverse',
@@ -361,7 +356,6 @@ function TimelineLane({
             key={exp.slug}
             experience={exp}
             next={roles[index + 1]}
-            side={side}
             alignEnd={alignEnd}
             position={position}
           />
@@ -420,38 +414,39 @@ export function ExperiencesSlice({ experiences }: ExperiencesSliceProps) {
       description="Where I have worked, studied and volunteered so far."
       slot="experiences-slice"
     >
-      <div className="-mx-4 overflow-x-auto px-4 pb-2">
-        <div
-          className={cn(
-            'relative min-w-3xl',
-            milestones.length > 1 ? 'pt-26' : 'pt-16',
-          )}
-          data-slot="experiences-timeline"
-        >
-          {milestones.map((exp, index) => (
-            <TimelineMilestone
-              key={exp.slug}
-              experience={exp}
-              index={index}
-              position={position}
-            />
-          ))}
-
-          <ol className="relative flex flex-col gap-6 pt-4 pb-6">
-            {lanes.map((lane, laneIndex) => (
-              <TimelineLane
-                key={lane.organization}
-                lane={lane}
-                // Open toward the middle: an edge of the scroll container would clip the card.
-                side={laneIndex < lanes.length / 2 ? 'below' : 'above'}
+      <HoverCard delay={200}>
+        <div className="-mx-4 overflow-x-auto px-4 pb-2">
+          <div
+            className={cn(
+              'relative min-w-3xl',
+              milestones.length > 1 ? 'pt-26' : 'pt-16',
+            )}
+            data-slot="experiences-timeline"
+          >
+            {milestones.map((exp, index) => (
+              <TimelineMilestone
+                key={exp.slug}
+                experience={exp}
+                index={index}
                 position={position}
               />
             ))}
-          </ol>
 
-          <TimelineAxis origin={origin} ticks={ticks} position={position} />
+            <ol className="relative flex flex-col gap-6 pt-4 pb-6">
+              {lanes.map((lane) => (
+                <TimelineLane
+                  key={lane.organization}
+                  lane={lane}
+                  position={position}
+                />
+              ))}
+            </ol>
+
+            <TimelineAxis origin={origin} ticks={ticks} position={position} />
+          </div>
         </div>
-      </div>
+        <ExperiencePreview />
+      </HoverCard>
     </Slice>
   )
 }

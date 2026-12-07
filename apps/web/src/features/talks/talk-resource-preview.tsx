@@ -13,6 +13,11 @@ import { HugeiconsIcon } from '@hugeicons/react'
 
 import { Button } from '@/components/ui/button'
 import { ButtonAnchor } from '@/components/ui/button-link'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 const KINDS = {
@@ -43,14 +48,21 @@ export function TalkResourcePreview({ kind, url }: StageResource) {
           {host}
         </span>
         {kind === 'slides' && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="View slides fullscreen"
-            onClick={() => frame.current?.requestFullscreen()}
-          >
-            <HugeiconsIcon icon={FullScreenIcon} size={16} />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="View slides fullscreen"
+                  onClick={() => frame.current?.requestFullscreen()}
+                />
+              }
+            >
+              <HugeiconsIcon icon={FullScreenIcon} size={16} />
+            </TooltipTrigger>
+            <TooltipContent>View fullscreen</TooltipContent>
+          </Tooltip>
         )}
         <ButtonAnchor
           href={url}
