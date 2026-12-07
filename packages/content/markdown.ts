@@ -5,15 +5,12 @@ import { collectionsOf, type ContentSnapshot } from './snapshot.ts'
 
 const ABSOLUTE_SRC = /^(?:https?:|\/\/|\/|data:|#|mailto:)/
 
-export const bodyImageUrl = (
-  documentUrl: string,
-  src: string,
-): string | null =>
+export const bodyImageUrl = (documentUrl: string, src: string): string | null =>
   ABSOLUTE_SRC.test(src) ? null : `${documentUrl}/${src.replace(/^\.\//, '')}`
 
 export type ResolveAsset = (publicUrl: string) => string | null
 
-export interface SiteConfig {
+interface SiteConfig {
   readonly url: string
   readonly name: string
   readonly description: string
@@ -127,7 +124,7 @@ const renderEntry = (site: SiteConfig, entry: IndexEntry) => {
   return tail ? `${head}: ${tail}` : head
 }
 
-export interface IndexSection {
+interface IndexSection {
   readonly title: string
   readonly description?: string | undefined
   readonly entries: ReadonlyArray<IndexEntry>
@@ -193,7 +190,7 @@ export function renderLlmsTxt(options: {
   )}\n`
 }
 
-export interface MarkdownFile {
+interface MarkdownFile {
   readonly fileName: string
   readonly source: string
 }

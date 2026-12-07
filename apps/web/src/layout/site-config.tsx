@@ -8,7 +8,7 @@ import {
 
 import type { RouteTo } from '@/lib/routes'
 
-export type NavItem = {
+type NavItem = {
   label: string
   href: RouteTo
 }
