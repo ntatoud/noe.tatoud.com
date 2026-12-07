@@ -7,7 +7,7 @@ import { toHtml } from '@ntatoud/effect-markdown'
 
 import { Effect, ManagedRuntime } from 'effect'
 
-import type { CollectionSnapshot } from './catalog/define.ts'
+import type { CollectionSnapshot, ReadOptions } from './catalog/define.ts'
 import {
   catalog,
   type CatalogEntry,
@@ -16,7 +16,7 @@ import {
 } from './catalog/index.ts'
 
 export type ContentSnapshot = {
-  readonly [E in CatalogEntry as E['key']]: Effect.Success<E['read']>
+  readonly [E in CatalogEntry as E['key']]: ReturnType<E['snapshot']>
 }
 
 export type AnyCollectionSnapshot = CollectionSnapshot<
@@ -32,7 +32,9 @@ export const collectionsOf = (
 
 const runtime = ManagedRuntime.make(CollectionsLive)
 
-export const readContent = (): Promise<ContentSnapshot> =>
+export const readContent = (
+  options: ReadOptions = {},
+): Promise<ContentSnapshot> =>
   runtime.runPromise(
     Effect.gen(function* () {
       const collections = yield* Effect.forEach(
@@ -40,7 +42,7 @@ export const readContent = (): Promise<ContentSnapshot> =>
         (
           entry,
         ): Effect.Effect<AnyCollectionSnapshot, CollectionError, Collections> =>
-          entry.read,
+          entry.read(options),
         { concurrency: 'unbounded' },
       )
       // `Object.fromEntries` cannot pair each key with its own collection's snapshot type.
