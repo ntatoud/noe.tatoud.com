@@ -1,0 +1,13 @@
+diff --git a/dist/esm/vite/prerender.js b/dist/esm/vite/prerender.js
+index bf09158f4585a05531359abc4859566606c6a3d3..959b579a9aef20655107690f3a21ec7aa63301ab 100644
+--- a/dist/esm/vite/prerender.js
++++ b/dist/esm/vite/prerender.js
+@@ -37,6 +37,8 @@ async function startPreviewServer(viteConfig) {
+ 		return await vite.preview({
+ 			configFile: viteConfig.configFile,
+ 			preview: {
++				// Without an explicit host, prerender fetches to localhost can hit a dead interface in Docker and Netlify builds (TanStack/router#6275, unmerged fix #6305).
++				host: "127.0.0.1",
+ 				port: 0,
+ 				open: false
+ 			}

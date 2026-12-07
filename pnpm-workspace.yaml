@@ -16,13 +16,13 @@ catalog:
   '@shadcn/lint': 0.2.5
   '@tailwindcss/vite': 4.3.5
   '@takumi-rs/core': 2.22.1
-  '@tanstack/devtools-vite': 0.8.5
+  '@tanstack/devtools-vite': 0.8.7
   '@tanstack/highlight': 1.2.12
   '@tanstack/markdown': 1.2.1
-  '@tanstack/react-devtools': 0.10.13
-  '@tanstack/react-router': 1.170.46
-  '@tanstack/react-router-devtools': 1.167.2
-  '@tanstack/react-start': 1.169.4
+  '@tanstack/react-devtools': 0.10.15
+  '@tanstack/react-router': 1.171.0
+  '@tanstack/react-router-devtools': 1.167.5
+  '@tanstack/react-start': 1.170.1
   # Pinned to the Node major in `.nvmrc` and `netlify.toml`, not the latest.
   '@types/node': 24.19.2
   '@types/react': 19.3.3
@@ -50,4 +50,4 @@ onlyBuiltDependencies:
   - lefthook
 
 patchedDependencies:
-  '@tanstack/start-plugin-core@1.171.55': patches/@tanstack__start-plugin-core@1.171.55.patch
+  '@tanstack/start-plugin-core@1.173.1': patches/@tanstack__start-plugin-core@1.173.1.patch
