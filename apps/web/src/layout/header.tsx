@@ -1,40 +1,38 @@
-import { useState } from 'react'
-
 import { Link, useRouterState } from '@tanstack/react-router'
 
-import { Mail01Icon, Menu01Icon } from '@hugeicons/core-free-icons'
+import { Mail01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 
 import { Monogram } from '@/components/monogram'
 import { ThemeToggle } from '@/components/theme-toggle'
-import { Button } from '@/components/ui/button'
-import { ButtonAnchor, ButtonLink } from '@/components/ui/button-link'
+import { ButtonAnchor } from '@/components/ui/button-link'
 import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet'
-import { cn } from '@/lib/utils'
+  NavigationMenu,
+  NavigationMenuIndicator,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+} from '@/components/ui/navigation-menu'
 
-import { emailHref, navItems } from './site-config'
+import { MobileDock } from './mobile-dock'
+import { emailHref, isCurrentPath, navItems } from './site-config'
 
 export function Header() {
-  // The home hero already offers "Say hello" on the same screen.
-  const onHome = useRouterState({
-    select: (state) => state.location.pathname === '/',
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
   })
   return (
     <header className="w-full" data-slot="header">
       <div className="mx-auto flex h-16 max-w-5xl items-center gap-6 px-4">
         <Logo />
-        <PrimaryNav className="hidden md:flex" />
-        <div className="ml-auto hidden items-center gap-2 md:flex">
-          {!onHome && <SayHelloButton />}
+        <PrimaryNav pathname={pathname} className="hidden md:flex" />
+        <div className="ml-auto flex items-center gap-2">
+          {/* The home hero already offers "Say hello" on the same screen. */}
+          {pathname !== '/' && <SayHelloButton />}
           <ThemeToggle />
         </div>
-        <MobileMenu className="md:hidden" />
       </div>
+      <MobileDock pathname={pathname} className="md:hidden" />
     </header>
   )
 }
@@ -53,86 +51,57 @@ function Logo() {
   )
 }
 
-function SayHelloButton({ className }: { className?: string }) {
+function SayHelloButton() {
   return (
-    <ButtonAnchor
-      href={emailHref()}
-      variant="outline"
-      size="sm"
-      className={className}
-      data-slot="header-say-hello"
-    >
-      <HugeiconsIcon icon={Mail01Icon} size={16} data-icon="inline-start" />
-      Say hello
-    </ButtonAnchor>
+    <>
+      <ButtonAnchor
+        href={emailHref()}
+        variant="outline"
+        size="sm"
+        className="hidden md:inline-flex"
+        data-slot="header-say-hello"
+      >
+        <HugeiconsIcon icon={Mail01Icon} size={16} data-icon="inline-start" />
+        Say hello
+      </ButtonAnchor>
+      <ButtonAnchor
+        href={emailHref()}
+        variant="outline"
+        size="icon-sm"
+        aria-label="Say hello"
+        className="md:hidden"
+        data-slot="header-say-hello"
+      >
+        <HugeiconsIcon icon={Mail01Icon} size={16} />
+      </ButtonAnchor>
+    </>
   )
 }
 
-function PrimaryNav({ className }: { className?: string }) {
+function PrimaryNav({
+  pathname,
+  className,
+}: {
+  pathname: string
+  className?: string
+}) {
   return (
-    <nav className={cn('items-center gap-1', className)} aria-label="Primary">
-      {navItems.map((item) => (
-        <ButtonLink
-          key={item.href}
-          to={item.href}
-          variant="nav"
-          data-nav={item.label.toLowerCase()}
-        >
-          {item.label}
-        </ButtonLink>
-      ))}
-    </nav>
-  )
-}
-
-function MobileMenu({ className }: { className?: string }) {
-  const [open, setOpen] = useState(false)
-
-  return (
-    <div className={cn('ml-auto flex items-center', className)}>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Open menu"
-              data-name="menu-button"
-            />
-          }
-        >
-          <HugeiconsIcon icon={Menu01Icon} size={20} />
-        </SheetTrigger>
-        <SheetContent
-          side="top"
-          className="w-full sm:max-w-none"
-          data-name="mobile-menu"
-        >
-          <SheetTitle className="sr-only">Menu</SheetTitle>
-          <div className="flex flex-col gap-4 p-4">
-            <nav className="flex flex-col gap-1" aria-label="Mobile primary">
-              {navItems.map((item) => (
-                <ButtonLink
-                  key={item.href}
-                  to={item.href}
-                  variant="nav"
-                  size="lg"
-                  className="w-full justify-start"
-                  onClick={() => setOpen(false)}
-                  data-nav={item.label.toLowerCase()}
-                >
-                  {item.label}
-                </ButtonLink>
-              ))}
-            </nav>
-
-            <div className="flex items-center justify-between gap-2 border-t border-border pt-4">
-              <SayHelloButton />
-              <ThemeToggle />
-            </div>
-          </div>
-        </SheetContent>
-      </Sheet>
-    </div>
+    <NavigationMenu aria-label="Primary" className={className}>
+      <NavigationMenuList>
+        {navItems.map((item) => (
+          <NavigationMenuItem key={item.href}>
+            <NavigationMenuLink
+              render={<Link to={item.href} preload="intent" />}
+              current={isCurrentPath(pathname, item.href)}
+              layout="bar"
+              data-nav={item.label.toLowerCase()}
+            >
+              {item.label}
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+        ))}
+      </NavigationMenuList>
+      <NavigationMenuIndicator />
+    </NavigationMenu>
   )
 }

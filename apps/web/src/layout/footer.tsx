@@ -15,7 +15,7 @@ const footerLink =
 export function Footer() {
   return (
     <footer
-      className="mt-auto w-full border-t border-border bg-muted/40"
+      className="mt-auto w-full border-t border-border bg-muted/40 pb-(--dock-clearance)"
       data-slot="footer"
     >
       <div className="mx-auto flex max-w-5xl flex-col gap-10 px-4 py-12 sm:flex-row sm:flex-wrap sm:justify-between">
