@@ -6,8 +6,8 @@ catalogMode: strict
 
 catalog:
   '@base-ui/react': 1.9.0
-  '@effect/platform-node': 4.0.6
-  '@effect/vitest': 4.0.6
+  '@effect/platform-node': 4.2.1
+  '@effect/vitest': 4.2.1
   '@fontsource-variable/dm-sans': 5.3.1
   '@fontsource/young-serif': 5.3.1
   '@hugeicons/core-free-icons': 4.4.0
@@ -30,7 +30,7 @@ catalog:
   '@vitejs/plugin-react': 6.3.1
   class-variance-authority: 0.7.1
   cn: 0.5.2
-  effect: 4.0.6
+  effect: 4.2.1
   fallow: 3.54.0
   image-size: 2.3.0
   lefthook: 2.3.1
