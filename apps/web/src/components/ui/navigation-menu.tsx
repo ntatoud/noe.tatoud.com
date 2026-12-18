@@ -3,7 +3,6 @@ import * as React from 'react'
 import * as NavigationMenuPrimitive from '@ui-sdk/react/navigation-menu'
 import { cva, type VariantProps } from 'class-variance-authority'
 
-import { useHydrated } from '@/hooks/use-hydrated'
 import { cn } from '@/lib/utils'
 
 function NavigationMenu({
@@ -70,9 +69,6 @@ function NavigationMenuIndicator({
 }: React.ComponentProps<
   typeof NavigationMenuPrimitive.NavigationMenuIndicator
 >) {
-  // UI SDK beta.24 bug: bound before the root, it misses aria-current changes.
-  const hydrated = useHydrated()
-  if (!hydrated) return null
   return (
     <NavigationMenuPrimitive.NavigationMenuIndicator
       className={cn(
