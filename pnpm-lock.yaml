@@ -25,8 +25,8 @@ catalogs:
       specifier: 1.1.11
       version: 1.1.11
     '@netlify/edge-functions':
-      specifier: 4.0.4
-      version: 4.0.4
+      specifier: 5.1.0
+      version: 5.1.0
     '@shadcn/lint':
       specifier: 0.2.5
       version: 0.2.5
@@ -130,7 +130,7 @@ importers:
     devDependencies:
       '@netlify/edge-functions':
         specifier: 'catalog:'
-        version: 4.0.4
+        version: 5.1.0
       '@shadcn/lint':
         specifier: 'catalog:'
         version: 0.2.5
@@ -663,12 +663,16 @@ packages:
   '@neodrag/core@3.0.0-next.11':
     resolution: {integrity: sha512-3WQWxyrbxiaK9zS5JU2wJsW2gpoQlZBXVghduBh61JpqaeE0T0cte8R0qYK2RuJo3J2TYQYqxO19CpG/C1i5eg==}
 
-  '@netlify/edge-functions@4.0.4':
-    resolution: {integrity: sha512-OGPI1E8hjKcmXejKvzf/t7KQAcZjS1YqNujL9sohLC3iD2kWu8I0p0Athgk4lGjvner4BWegqBfuYLaPL5RveQ==}
+  '@netlify/edge-functions@5.1.0':
+    resolution: {integrity: sha512-fxY8Amhux8pLsJJDn57v0wckbDbFjOBTxhAtHMQ5Ez+IJEeOKnfWBrqI0268UkbAT/djpWOKDpXFCSgfOk1XQA==}
     engines: {node: '>=22.12.0'}
 
-  '@netlify/types@3.3.1':
-    resolution: {integrity: sha512-LwPy3VpwMTETniJEgLr67yP8Rt8eORZaQ/NwVXhOOkv9q1F2SANSoJbfkhEmyLpwQ/aoPTAi0bULBDlFHXwEQA==}
+  '@netlify/runtime-utils@3.2.0':
+    resolution: {integrity: sha512-HKHWxMgvsfrowLaJ7yT9cfwgUW+JqIWnJzI6229jWTayPw9Zo/h25NrRMOym+vAbQrt34j0GAL2Db3uzTnfnRg==}
+    engines: {node: '>=22.12.0'}
+
+  '@netlify/types@4.1.0':
+    resolution: {integrity: sha512-7ZEBvOy3HeOLXfEyFRv22+OZEWXH6AzPckPt6W9chKDKIchOlwgDwdWDbP+SwomRMa6tuu8b1y+mrKCf1C34/Q==}
     engines: {node: '>=22.12.0'}
 
   '@oozcitak/dom@2.0.2':
@@ -3055,11 +3059,14 @@ snapshots:
 
   '@neodrag/core@3.0.0-next.11': {}
 
-  '@netlify/edge-functions@4.0.4':
+  '@netlify/edge-functions@5.1.0':
     dependencies:
-      '@netlify/types': 3.3.1
+      '@netlify/runtime-utils': 3.2.0
+      '@netlify/types': 4.1.0
 
-  '@netlify/types@3.3.1': {}
+  '@netlify/runtime-utils@3.2.0': {}
+
+  '@netlify/types@4.1.0': {}
 
   '@oozcitak/dom@2.0.2':
     dependencies:
