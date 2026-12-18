@@ -15,16 +15,16 @@ catalog:
   '@shadcn/lint': 0.2.5
   '@tailwindcss/vite': 4.3.5
   '@takumi-rs/core': 2.22.1
-  '@tanstack/devtools-vite': 0.8.7
+  '@tanstack/devtools-vite': 0.8.8
   '@tanstack/highlight': 1.2.12
   '@tanstack/markdown': 1.2.1
-  '@tanstack/react-devtools': 0.10.15
+  '@tanstack/react-devtools': 0.10.17
   '@tanstack/react-router': 1.171.0
   '@tanstack/react-router-devtools': 1.167.5
   '@tanstack/react-start': 1.170.1
   # Pinned to the Node major in `.nvmrc` and `netlify.toml`, not the latest.
   '@types/node': 24.19.2
-  '@types/react': 19.3.3
+  '@types/react': 19.3.4
   '@types/react-dom': 19.3.0
   '@ui-sdk/core': 0.1.0-beta.24
   '@ui-sdk/react': 0.1.0-beta.24
@@ -32,17 +32,17 @@ catalog:
   class-variance-authority: 0.7.1
   cn: 0.5.2
   effect: 4.2.1
-  fallow: 3.54.0
+  fallow: 3.59.0
   image-size: 2.3.0
-  lefthook: 2.3.1
-  oxfmt: 0.81.0
-  oxlint: 1.96.0
+  lefthook: 2.3.3
+  oxfmt: 0.83.0
+  oxlint: 1.98.0
   react: 19.3.1
   react-dom: 19.3.1
   takumi-js: 2.22.1
   tailwindcss: 4.3.5
   typescript: 7.1.2
-  vite: 8.4.1
+  vite: 8.4.4
   vitest: 5.1.2
   yaml: 2.9.1
 
