@@ -1,0 +1,40 @@
+---
+title: Zenvie
+description: A wishlist app for friends. Share what you wish for, and reserve gifts without spoiling the surprise.
+date: 2026-11-30
+published: true
+kind: personal
+url: https://zenvie.netlify.app
+repo: https://github.com/ntatoud/zenvie
+tags:
+  - React
+  - TanStack Start
+  - Effect
+  - Postgres
+  - Tailwind CSS
+---
+
+## What Zenvie does
+
+Zenvie is a wishlist app for groups of friends. You list what you would love to receive, for a birthday, for Christmas, or just because. Your friends reserve what they will give, so no gift comes twice.
+
+The one rule behind it all: **the owner of a wishlist never sees who reserved what**, or even that something is reserved.
+
+## Built around the surprise
+
+- **Reservations**: your friends see what is already taken and by whom. You don't.
+- **Shared gifts**: a friend can open their reservation so others chip in. Zenvie only keeps track of who gives what, no money goes through the app.
+- **Secret wishes**: you know what a friend wants, but they never listed it? Add it to their wishlist. Their other friends see it, they never learn it exists.
+- **Circles**: group your friends, like family or colleagues, and choose who sees each wishlist. Someone left out cannot tell it exists.
+
+It speaks English and French, installs on your phone like any other app, and still opens the wishlists you have already loaded when you are offline.
+
+## Under the hood
+
+The front end is a TanStack Start app, and the API is an Effect `HttpApi` server with a contract shared by both sides. Data lives in Postgres, queried with Kysely running on Effect's SQL client. Everything is deployed on Netlify, with a Neon database branch for each deploy preview.
+
+The repository also has its own software factory: agents pick up the issues I mark as ready, open a pull request, and review it. I keep the final say on what gets merged.
+
+## Try it
+
+Zenvie is live and sign-up is open. The source is on GitHub, and [the release notes](https://github.com/ntatoud/zenvie/releases) list what changed in each version.
