@@ -1,6 +1,6 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 
-import { Mail01Icon } from '@hugeicons/core-free-icons'
+import Mail01Icon from '@hugeicons/core-free-icons/Mail01Icon'
 import { HugeiconsIcon } from '@hugeicons/react'
 
 import { Monogram } from '@/components/monogram'

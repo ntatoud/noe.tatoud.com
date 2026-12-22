@@ -2,13 +2,11 @@ import { useRef } from 'react'
 
 import type { StageResource } from '@ntatoud/content'
 
-import {
-  BookOpen01Icon,
-  FullScreenIcon,
-  Globe02Icon,
-  LinkSquare02Icon,
-  Presentation01Icon,
-} from '@hugeicons/core-free-icons'
+import BookOpen01Icon from '@hugeicons/core-free-icons/BookOpen01Icon'
+import FullScreenIcon from '@hugeicons/core-free-icons/FullScreenIcon'
+import Globe02Icon from '@hugeicons/core-free-icons/Globe02Icon'
+import LinkSquare02Icon from '@hugeicons/core-free-icons/LinkSquare02Icon'
+import Presentation01Icon from '@hugeicons/core-free-icons/Presentation01Icon'
 import { HugeiconsIcon } from '@hugeicons/react'
 
 import { Button } from '@/components/ui/button'

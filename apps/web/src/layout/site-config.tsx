@@ -1,14 +1,12 @@
-import {
-  BlueskyIcon,
-  Github01Icon,
-  Home09Icon,
-  Linkedin01Icon,
-  Mail01Icon,
-  Mic01Icon,
-  NewTwitterIcon,
-  Note01Icon,
-  PaintBoardIcon,
-} from '@hugeicons/core-free-icons'
+import BlueskyIcon from '@hugeicons/core-free-icons/BlueskyIcon'
+import Github01Icon from '@hugeicons/core-free-icons/Github01Icon'
+import Home09Icon from '@hugeicons/core-free-icons/Home09Icon'
+import Linkedin01Icon from '@hugeicons/core-free-icons/Linkedin01Icon'
+import Mail01Icon from '@hugeicons/core-free-icons/Mail01Icon'
+import Mic01Icon from '@hugeicons/core-free-icons/Mic01Icon'
+import NewTwitterIcon from '@hugeicons/core-free-icons/NewTwitterIcon'
+import Note01Icon from '@hugeicons/core-free-icons/Note01Icon'
+import PaintBoardIcon from '@hugeicons/core-free-icons/PaintBoardIcon'
 
 import type { RouteTo } from '@/lib/routes'
 

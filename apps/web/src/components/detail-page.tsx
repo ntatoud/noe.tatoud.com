@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 
-import { ArrowLeft02Icon, ArrowRight02Icon } from '@hugeicons/core-free-icons'
+import ArrowLeft02Icon from '@hugeicons/core-free-icons/ArrowLeft02Icon'
+import ArrowRight02Icon from '@hugeicons/core-free-icons/ArrowRight02Icon'
 import { HugeiconsIcon } from '@hugeicons/react'
 
 import { TagLink } from '@/components/tag-link'

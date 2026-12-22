@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 
 import type { Experience } from '@ntatoud/content'
 
-import { GraduationCapIcon, SparklesIcon } from '@hugeicons/core-free-icons'
+import GraduationCapIcon from '@hugeicons/core-free-icons/GraduationCapIcon'
+import SparklesIcon from '@hugeicons/core-free-icons/SparklesIcon'
 import { HugeiconsIcon } from '@hugeicons/react'
 
 import {
