@@ -1,13 +1,12 @@
 import { Link } from '@tanstack/react-router'
 
+import { BUILD_DATE } from '@/lib/format'
 import { inlineLink } from '@/lib/link-styles'
 import { FEEDS } from '@/lib/site'
 
 import { LatestActivity } from './latest-activity'
 import { CONTACT_EMAIL, emailHref, navItems } from './site-config'
 import { SocialLinks } from './social-links'
-
-const buildYear = import.meta.env.BUILD_DATE.slice(0, 4)
 
 const footerLink =
   'rounded-sm underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring'
@@ -68,7 +67,7 @@ export function Footer() {
           </ul>
         </nav>
         <p className="w-full text-xs text-muted-foreground">
-          © {buildYear} Noé Tatoud
+          © {BUILD_DATE.slice(0, 4)} Noé Tatoud
           <LatestActivity linkClassName={footerLink} />
         </p>
       </div>

@@ -2,12 +2,11 @@ import { sitePages } from '@ntatoud/content/inventory'
 import { readContentPages } from '@ntatoud/content/pages'
 import { content } from '@ntatoud/content/vite'
 import { contentMarkdown } from '@ntatoud/content/vite-markdown'
-import { devtools } from '@tanstack/devtools-vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 
 import tailwindcss from '@tailwindcss/vite'
 import viteReact from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
 import { ogImages } from './plugins/og-images.ts'
 import {
@@ -20,6 +19,16 @@ import {
   STATIC_PAGES,
 } from './src/lib/site.ts'
 
+// Components only run on the server (ADR-0012), so there is nothing to hot-swap in the browser.
+const reloadOnServerChange = (): Plugin => ({
+  name: 'reload-on-server-change',
+  hotUpdate({ modules, server }) {
+    if (this.environment.name === 'ssr' && modules.length > 0) {
+      server.environments.client.hot.send({ type: 'full-reload' })
+    }
+  },
+})
+
 export default defineConfig(async () => {
   const pages = sitePages(await readContentPages(), STATIC_PAGES)
 
@@ -31,14 +40,13 @@ export default defineConfig(async () => {
     preview: {
       host: '127.0.0.1',
     },
-    // The build day is the site's "today"; a constant keeps SSR and hydration in agreement.
-    define: {
-      'import.meta.env.BUILD_DATE': JSON.stringify(
-        new Date().toISOString().slice(0, 10),
-      ),
+    build: {
+      // Never as a data URI: the HTML would repeat a preview for every timeline link that opens it.
+      assetsInlineLimit: (file: string) =>
+        file.endsWith('.avif') ? false : undefined,
     },
     plugins: [
-      devtools(),
+      reloadOnServerChange(),
       content(),
       contentMarkdown({
         site: { url: SITE_URL, name: SITE_NAME, description: SITE_DESCRIPTION },
@@ -50,8 +58,10 @@ export default defineConfig(async () => {
       }),
       ogImages({ pages }),
       tailwindcss(),
-      // Crawling alone misses pages nothing links to (off-site cards, feeds, sitemap, 404), so list them (ADR-0011).
+      // Every page is listed (ADR-0011); crawling only makes a broken internal link fail the build.
       tanstackStart({
+        // One round trip less before the first paint.
+        server: { build: { inlineCss: true } },
         pages: [
           ...pages.map(({ path }) => ({ path })),
           ...FILE_ROUTES.map((path) => ({ path })),
@@ -59,10 +69,15 @@ export default defineConfig(async () => {
         ],
         prerender: {
           enabled: true,
+          // `/blog.html`, not `/blog/index.html`: Netlify serves the first at `/blog`, and redirects to a slash for the second.
+          autoSubfolderIndex: false,
+          autoStaticPathsDiscovery: false,
           crawlLinks: true,
+          filter: ({ path }) => !path.includes('?'),
         },
       }),
-      viteReact({ include: /\.(tsx|ts|jsx|js)$/ }),
+      // TanStack Start's dev client refuses to load without its refresh runtime.
+      viteReact(),
     ],
   }
 })

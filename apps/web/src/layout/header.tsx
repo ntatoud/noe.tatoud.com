@@ -6,16 +6,10 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { Monogram } from '@/components/monogram'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { ButtonAnchor } from '@/components/ui/button-link'
-import {
-  NavigationMenu,
-  NavigationMenuIndicator,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-} from '@/components/ui/navigation-menu'
 
 import { MobileDock } from './mobile-dock'
-import { emailHref, isCurrentPath, navItems } from './site-config'
+import { NavLink } from './nav-link'
+import { emailHref, navItems } from './site-config'
 
 export function Header() {
   const pathname = useRouterState({
@@ -25,14 +19,14 @@ export function Header() {
     <header className="w-full" data-slot="header">
       <div className="mx-auto flex h-16 max-w-5xl items-center gap-6 px-4">
         <Logo />
-        <PrimaryNav pathname={pathname} className="hidden md:flex" />
+        <PrimaryNav />
         <div className="ml-auto flex items-center gap-2">
           {/* The home hero already offers "Say hello" on the same screen. */}
           {pathname !== '/' && <SayHelloButton />}
           <ThemeToggle />
         </div>
       </div>
-      <MobileDock pathname={pathname} className="md:hidden" />
+      <MobileDock />
     </header>
   )
 }
@@ -78,30 +72,16 @@ function SayHelloButton() {
   )
 }
 
-function PrimaryNav({
-  pathname,
-  className,
-}: {
-  pathname: string
-  className?: string
-}) {
+function PrimaryNav() {
   return (
-    <NavigationMenu aria-label="Primary" className={className}>
-      <NavigationMenuList>
+    <nav aria-label="Primary" className="hidden md:block">
+      <ul className="flex items-center gap-1">
         {navItems.map((item) => (
-          <NavigationMenuItem key={item.href}>
-            <NavigationMenuLink
-              render={<Link to={item.href} preload="intent" />}
-              current={isCurrentPath(pathname, item.href)}
-              layout="bar"
-              data-nav={item.label.toLowerCase()}
-            >
-              {item.label}
-            </NavigationMenuLink>
-          </NavigationMenuItem>
+          <li key={item.href}>
+            <NavLink item={item} layout="bar" />
+          </li>
         ))}
-      </NavigationMenuList>
-      <NavigationMenuIndicator />
-    </NavigationMenu>
+      </ul>
+    </nav>
   )
 }

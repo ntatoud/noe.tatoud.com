@@ -4,12 +4,12 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { pageMeta } from '@/features/og/metadata'
+import { pageHead } from '@/features/seo/page-head'
 import { STATIC_PAGES } from '@/lib/site'
 
 export const Route = createFileRoute('/styleguide')({
   component: StyleguidePage,
-  head: () => ({ meta: pageMeta(STATIC_PAGES.styleguide.path) }),
+  head: () => pageHead(STATIC_PAGES.styleguide.path),
 })
 
 function StyleguidePage() {

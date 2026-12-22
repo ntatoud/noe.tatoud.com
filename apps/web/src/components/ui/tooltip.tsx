@@ -1,35 +1,34 @@
-import * as React from 'react'
-
-import * as TooltipPrimitive from '@ui-sdk/react/tooltip'
+import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
-function Tooltip({
-  delay = 300,
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Tooltip>) {
-  return <TooltipPrimitive.Tooltip delay={delay} {...props} />
+const sides = {
+  top: 'bottom-full left-1/2 mb-1.5 -translate-x-1/2',
+  // End-aligned: its triggers sit at the right edge, where a centered label would widen the page.
+  'bottom-end': 'top-full right-0 mt-1.5',
 }
 
-function TooltipTrigger({
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.TooltipTrigger>) {
-  return <TooltipPrimitive.TooltipTrigger {...props} />
+type TooltipProps = {
+  // Decorative: the trigger carries the same text as its accessible name.
+  content: ReactNode
+  side?: keyof typeof sides
+  children: ReactNode
 }
 
-function TooltipContent({
-  className,
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.TooltipContent>) {
+export function Tooltip({ content, side = 'top', children }: TooltipProps) {
   return (
-    <TooltipPrimitive.TooltipContent
-      className={cn(
-        'w-fit max-w-xs origin-(--transform-origin) rounded-md bg-foreground px-2.5 py-1 text-xs text-background transition duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none',
-        className,
-      )}
-      {...props}
-    />
+    <span className="group/tooltip relative inline-flex">
+      {children}
+      <span
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute z-50 w-max max-w-xs rounded-md bg-foreground px-2.5 py-1 text-xs text-background opacity-0 transition-opacity duration-150 group-hover/tooltip:opacity-100 group-hover/tooltip:delay-300 group-has-focus-visible/tooltip:opacity-100',
+          sides[side],
+        )}
+        data-slot="tooltip"
+      >
+        {content}
+      </span>
+    </span>
   )
 }
-
-export { Tooltip, TooltipContent, TooltipTrigger }

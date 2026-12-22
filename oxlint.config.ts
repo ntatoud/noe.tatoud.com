@@ -60,12 +60,5 @@ export default defineConfig({
         'shadcn/no-inline-styles': 'off',
       },
     },
-    {
-      // Decorative viewport-relative artwork, no design token fits.
-      files: ['apps/web/src/components/background-glows.tsx'],
-      rules: {
-        'shadcn/no-arbitrary-values': 'off',
-      },
-    },
   ],
 })

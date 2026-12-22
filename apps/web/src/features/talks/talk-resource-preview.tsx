@@ -1,5 +1,3 @@
-import { useRef } from 'react'
-
 import type { StageResource } from '@ntatoud/content'
 
 import BookOpen01Icon from '@hugeicons/core-free-icons/BookOpen01Icon'
@@ -11,11 +9,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 
 import { Button } from '@/components/ui/button'
 import { ButtonAnchor } from '@/components/ui/button-link'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
+import { Tooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 const KINDS = {
@@ -26,7 +20,6 @@ const KINDS = {
 
 // Every resource must allow framing (no `X-Frame-Options` / `frame-ancestors`), or the frame renders empty.
 export function TalkResourcePreview({ kind, url }: StageResource) {
-  const frame = useRef<HTMLIFrameElement>(null)
   const { label, icon, frame: aspect } = KINDS[kind]
   const host = new URL(url).host
 
@@ -46,20 +39,15 @@ export function TalkResourcePreview({ kind, url }: StageResource) {
           {host}
         </span>
         {kind === 'slides' && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="View slides fullscreen"
-                  onClick={() => frame.current?.requestFullscreen()}
-                />
-              }
+          <Tooltip content="View fullscreen" side="bottom-end">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="View slides fullscreen"
+              data-action="fullscreen"
             >
               <HugeiconsIcon icon={FullScreenIcon} size={16} />
-            </TooltipTrigger>
-            <TooltipContent>View fullscreen</TooltipContent>
+            </Button>
           </Tooltip>
         )}
         <ButtonAnchor
@@ -78,7 +66,6 @@ export function TalkResourcePreview({ kind, url }: StageResource) {
         </ButtonAnchor>
       </figcaption>
       <iframe
-        ref={frame}
         src={url}
         title={`${label}: ${host}`}
         loading="lazy"

@@ -15,19 +15,14 @@ catalog:
   '@shadcn/lint': 0.2.5
   '@tailwindcss/vite': 4.3.5
   '@takumi-rs/core': 2.23.2
-  '@tanstack/devtools-vite': 0.8.8
   '@tanstack/highlight': 1.2.12
   '@tanstack/markdown': 1.2.3
-  '@tanstack/react-devtools': 0.10.17
   '@tanstack/react-router': 1.171.0
-  '@tanstack/react-router-devtools': 1.167.5
   '@tanstack/react-start': 1.170.1
   # Pinned to the Node major in `.nvmrc` and `netlify.toml`, not the latest.
   '@types/node': 26.6.12
   '@types/react': 19.3.4
   '@types/react-dom': 19.3.0
-  '@ui-sdk/core': 0.1.0-beta.26
-  '@ui-sdk/react': 0.1.0-beta.26
   '@vitejs/plugin-react': 6.4.0
   class-variance-authority: 0.7.1
   cn: 0.5.2

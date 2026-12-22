@@ -1,3 +1,6 @@
+// The site is only rendered at build time, so the build day is its "today".
+export const BUILD_DATE = new Date().toISOString().slice(0, 10)
+
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   month: 'long',

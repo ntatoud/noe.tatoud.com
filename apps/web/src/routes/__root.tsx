@@ -1,44 +1,39 @@
-import { TanStackDevtools } from '@tanstack/react-devtools'
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
+import { HeadContent, createRootRoute, useRouter } from '@tanstack/react-router'
 
 import dmSansLatin from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url'
 import youngSerifLatin from '@fontsource/young-serif/files/young-serif-latin-400-normal.woff2?url'
-import { Preferences } from '@ui-sdk/react/preferences'
 
 import { ErrorPage } from '@/components/error/error-page'
 import { NotFound } from '@/components/error/not-found'
-import { BASE_META_TAGS } from '@/features/og/metadata'
 import { Footer } from '@/layout/footer'
 import { Header } from '@/layout/header'
-import { colorScheme } from '@/lib/color-scheme'
 import { HEAD_SCRIPT } from '@/lib/head-script'
 import { FEEDS, FEED_TITLE } from '@/lib/site'
 
-import appCss from '@/styles/index.css?url'
+// Also in client.ts, for the build. This one lets the dev server send the styles with the page.
+import '@/styles/index.css'
 
 export const Route = createRootRoute({
   notFoundComponent: NotFound,
   errorComponent: ErrorPage,
 
   head: () => ({
-    meta: BASE_META_TAGS,
+    meta: [
+      { charSet: 'utf-8' },
+      {
+        name: 'viewport',
+        content: 'width=device-width, initial-scale=1, viewport-fit=cover',
+      },
+      { name: 'robots', content: 'index, follow, max-image-preview:large' },
+    ],
     links: [
-      { rel: 'stylesheet', href: appCss },
-      {
+      ...[dmSansLatin, youngSerifLatin].map((href) => ({
         rel: 'preload',
-        href: dmSansLatin,
+        href,
         as: 'font',
         type: 'font/woff2',
-        crossOrigin: 'anonymous',
-      },
-      {
-        rel: 'preload',
-        href: youngSerifLatin,
-        as: 'font',
-        type: 'font/woff2',
-        crossOrigin: 'anonymous',
-      },
+        crossOrigin: 'anonymous' as const,
+      })),
       { rel: 'icon', type: 'image/png', href: '/favicon.png' },
       { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
       ...Object.values(FEEDS).map((feed) => ({
@@ -55,17 +50,13 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-color-scheme="system" suppressHydrationWarning>
+    <html lang="en" data-color-scheme="system">
       <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: HEAD_SCRIPT,
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: HEAD_SCRIPT }} />
         <HeadContent />
+        <ClientScript />
       </head>
       <body className="flex min-h-full flex-col">
-        <Preferences preferences={[colorScheme]} />
         <a
           href="#main"
           className="sr-only rounded-lg border border-ring bg-background px-4 py-2 text-foreground outline-none ring-ring focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:ring-3"
@@ -75,18 +66,20 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <Header />
         {children}
         <Footer />
-        {import.meta.env.DEV && (
-          <TanStackDevtools
-            plugins={[
-              {
-                name: 'TanStack Router',
-                render: <TanStackRouterDevtoolsPanel />,
-              },
-            ]}
-          />
-        )}
-        <Scripts />
       </body>
     </html>
   )
+}
+
+// Not `<Scripts>`: it also serializes the router state, for a hydration that never happens (ADR-0012).
+function ClientScript() {
+  const scripts = useRouter().ssr?.manifest?.routes.__root__?.scripts ?? []
+  return scripts.map(({ attrs, children }) => (
+    <script
+      key={attrs?.src ?? children}
+      {...attrs}
+      async={false}
+      dangerouslySetInnerHTML={children ? { __html: children } : undefined}
+    />
+  ))
 }

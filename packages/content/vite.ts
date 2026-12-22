@@ -1,5 +1,6 @@
 import * as fs from 'node:fs'
 
+import { imageSize } from 'image-size'
 import type { Plugin } from 'vite'
 
 import { contentFilePath, contentRoot, contentUrl } from './content-url.ts'
@@ -64,6 +65,14 @@ function serialize(value: unknown, ref: AssetRef): string {
   return `{${fields.join(',')}}`
 }
 
+// The size reserves the image's space, so lazy loading never moves the text around it.
+function imageAttributes(publicUrl: string): string {
+  const { width, height } = imageSize(
+    fs.readFileSync(contentFilePath(publicUrl)!),
+  )
+  return `width="${width}" height="${height}" loading="lazy" decoding="async" `
+}
+
 function serializeHtml(
   html: string,
   documentUrl: string,
@@ -85,10 +94,14 @@ function serializeHtml(
       continue
     }
 
-    const valueStart = match.index + match[0].indexOf('"') + 1
-    chunks.push(JSON.stringify(html.slice(cursor, valueStart)))
-    chunks.push(identifier)
-    cursor = valueStart + src.length
+    chunks.push(JSON.stringify(html.slice(cursor, match.index)))
+    if (
+      html.lastIndexOf('<img', match.index) > html.lastIndexOf('>', match.index)
+    ) {
+      chunks.push(JSON.stringify(imageAttributes(publicUrl)))
+    }
+    chunks.push(JSON.stringify('src="'), identifier)
+    cursor = match.index + match[0].length - 1
   }
 
   chunks.push(JSON.stringify(html.slice(cursor)))

@@ -4,7 +4,7 @@ import { blogPosts, loadBlogPost } from 'virtual:content'
 
 import { BlogPostPage } from '@/features/blog/blog-post-page'
 import { relatedPosts } from '@/features/blog/related-posts'
-import { pageMeta } from '@/features/og/metadata'
+import { pageHead } from '@/features/seo/page-head'
 import { loadDocument } from '@/lib/load-document'
 
 export const Route = createFileRoute('/blog/$slug')({
@@ -12,7 +12,7 @@ export const Route = createFileRoute('/blog/$slug')({
   loader: async ({ params }) => ({
     post: await loadDocument(loadBlogPost, params.slug),
   }),
-  head: ({ match }) => ({ meta: pageMeta(match.pathname) }),
+  head: ({ match }) => pageHead(match.pathname),
 })
 
 function BlogPostPageRoute() {
