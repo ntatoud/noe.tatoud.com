@@ -40,6 +40,7 @@ The 3D room (ADR-0013) is `apps/web/src/game/`, plain WebGL 2 with no library an
 - The radio's Channels are entries of `CHANNELS` (`game/channels.ts`), which also puts their marks on the dial. `game/radio.ts` keeps the needle, the controls of `radio-tuner.tsx` and the sound button in step.
 - Loading must not block the page: long work goes through `createPacer` (`game/pace.ts`), and everything the room is made of is a step in `BUILDERS` (`game/room.ts`). The loading screen is `layout/loader.tsx`, moved by `lib/loader.ts`.
 - A Cartridge is a game of its own, in its own folder (`comet-rally/`), exporting `start(root)`, which answers how to switch it off. A new one is a line in `cartridges` (`client.ts`), a page with `data-game-cartridge`, an entry in `GAMES` (`games-page.tsx`) and its `STATIC_PAGES` entry and station. Games are original: no name, character, art or music from an existing one.
+- The Season follows the date: `CALENDAR` (`lib/season.ts`) is read by `HEAD_SCRIPT`, which writes `<html data-season>`. Each one is a module of `game/seasons/` (fabrics, view, plant, dog outfit, decor, weather), downloaded alone, plus its tints in `styles/seasons.css`: the day tint carries near-white text, the night one dark text. Its decor stays on the floor in front of the door, clear of the camera of every station. The dev server has a menu to pick one.
 - `[data-cover]` marks what hides the room, so the camera centers on what is left. `[data-points-to]` lights up an object when a card is hovered.
 
 ## Agent skills

@@ -17,6 +17,7 @@ Every page is a place in one pixel-art room. Opening a page moves the camera to 
 - **Pages are read on the objects.** The text on the television, the monitor or an open book is the real HTML, laid on the 3D surface with a perspective matrix while the camera travels and with no transform once it has arrived. It stays selectable, searchable and sharp.
 - **Navigation replaces `<main>` only.** The canvas and the toolbar stay alive between pages, so the camera can travel.
 - **Games are cartridges.** A game on the television is a separate script with its own canvas. Its page loads it, and switches it off when it is left.
+- **The visitor's date picks the Season.** Pages are built once, so the date can only be read in the browser: an inline script does it before the first paint, and the room downloads the one Season it shows. Without JavaScript the page keeps the colors of Nova.
 
 ## Consequences
 

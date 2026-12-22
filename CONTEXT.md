@@ -61,6 +61,10 @@ _Avoid_: modal, drawer, sidebar
 What stands for one organization of the Experiences: its logo, made solid. Schools hang in frames on the wall, all the others stand on the shelf. An organization without a model gets a cup, a school a diploma.
 _Avoid_: trophy, icon
 
+**Season**:
+How the date dresses the site: spring, summer, autumn, winter, and three occasions that interrupt them, Halloween, Christmas and Noé's birthday (June 15). It changes the primary color, the sky, the soft furnishings of the Room, its decor and what the dog wears. Light and dark exist in every Season.
+_Avoid_: theme (that is light or dark), event (an Event is where a Talk is given)
+
 **Channel**:
 One of the radio's frequencies, with its own synthesized music. Between two Channels there is only static. The radio is not a Station: it has no page, only controls on the home page.
 _Avoid_: station (a Station is a place in the Room), track, playlist
@@ -82,11 +86,11 @@ The design system for noe.tatoud.com. Nebula violet and star yellow on a night s
 _Avoid_: theme, skin, brand (use "Nova" or "design system")
 
 **Nebula**:
-The violet of Nova, exposed as the `nebula-*` tonal palette. The primary color by day, the secondary one by night. Never use pure black or white: always tint toward the night sky.
+The violet of Nova, exposed as the `nebula-*` tonal palette. The primary color by day unless the Season tints it, the secondary one by night. Never use pure black or white: always tint toward the night sky.
 _Avoid_: primary color, purple, brand color
 
 **Star**:
-The yellow of Nova, exposed as the `star-*` tonal palette. The primary color by night, the secondary one by day.
+The yellow of Nova, exposed as the `star-*` tonal palette. The primary color by night unless the Season tints it, the secondary one by day.
 _Avoid_: secondary color, gold
 
 **Pixelify Sans**:

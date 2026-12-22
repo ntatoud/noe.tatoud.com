@@ -20,6 +20,7 @@ import { keepsakeName, keepsakes } from './keepsakes'
 import { openBook } from './open-book'
 import { INK } from './paint'
 import type { Vector } from './parts'
+import type { Season } from './seasons/season'
 import { book, coverOf, icon, tape, toys } from './things'
 
 export const organizations = organizationsOf(experiences)
@@ -28,8 +29,8 @@ const colorOf = ({ color }: Organization) =>
   color ? Number.parseInt(color.slice(1), 16) : INK.navy
 
 // In several steps, for the page to stay responsive between them.
-export const BUILDERS: readonly (() => readonly Actor[])[] = [
-  () => furniture(new Date()),
+export const BUILDERS: readonly ((season: Season) => readonly Actor[])[] = [
+  (season) => furniture(new Date(), season),
   () => [
     fixture('radio', radio(false)),
     fixture('radio-needle', radioNeedle(), { sheer: true }),
@@ -46,6 +47,7 @@ export const BUILDERS: readonly (() => readonly Actor[])[] = [
     ),
   () => talks.map((talk, index) => tape(talk.slug, index)),
   dog,
+  ({ decor }) => decor(),
   toys,
   () =>
     keepsakes(

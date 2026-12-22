@@ -1,7 +1,7 @@
 export const TOP = 0
 export const EAST = 1
 export const SOUTH = 2
-const WEST = 3
+export const WEST = 3
 const NORTH = 4
 const BOTTOM = 5
 const CURVED = 6

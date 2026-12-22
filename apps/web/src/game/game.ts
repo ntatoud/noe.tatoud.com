@@ -32,9 +32,11 @@ import {
   STATIONS,
   stationOf,
 } from './room'
+import type { Season } from './seasons/season'
 import { bark, play, prepareBark } from './sound'
 import { ROOM } from './space'
 import { createStage } from './stage'
+import { createWeather } from './weather'
 
 const RADIANS = Math.PI / 180
 
@@ -98,18 +100,23 @@ function measure(isHome: boolean): Rect {
 
 export type Game = Awaited<ReturnType<typeof createGame>>
 
-async function furnish(canvas: HTMLCanvasElement) {
+async function furnish(canvas: HTMLCanvasElement, season: Season) {
   const pace = createPacer()
   const actors: Actor[] = []
   for (const build of BUILDERS) {
-    actors.push(...build())
+    actors.push(...build(season))
     await pace()
   }
   return createStage(canvas, actors, SHELL_SIZE)
 }
 
-export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
-  const stage = await furnish(canvas)
+export async function createGame(
+  canvas: HTMLCanvasElement,
+  season: Season,
+  hooks: Hooks,
+) {
+  const stage = await furnish(canvas, season)
+  const weather = createWeather(season.weather)
   const particles = createParticles()
   const animator = createAnimator()
   const { animate, wait } = animator
@@ -497,6 +504,7 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     beat += 1
     const dog = stage.find('dog')
     dog.squash = 1 + Math.sin(beat / 4) * 0.025
+    for (const body of stage.floaters()) body.lift = 1 + Math.sin(beat / 7)
     if (beat % 6 === 0) {
       const { x, y, z } = stage.find('mug')
       particles.steam([x, y, z + 9])
@@ -552,7 +560,9 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       dark,
       marked,
       sky: [pose.yaw * 3, pose.pitch * -3, beat / 6],
-      specks: particles.specks(),
+      specks: isCalm()
+        ? particles.specks()
+        : [...weather(beat * 0.09), ...particles.specks()],
     })
     placeSigns()
   }

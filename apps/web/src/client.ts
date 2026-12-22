@@ -3,7 +3,9 @@ import 'virtual:content'
 import '@/features/games/comet-rally.webp'
 import '@/styles/index.css'
 import { createGame, type Game } from '@/game/game'
+import { loadSeason } from '@/game/seasons'
 import { createLoader } from '@/lib/loader'
+import type { SeasonName } from '@/lib/season'
 
 const root = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
@@ -70,7 +72,8 @@ async function openRoom() {
   if (!canvas || root.dataset.game !== 'on') return null
   // The text comes first: it is readable while the room loads.
   await nextPaint()
-  game = await createGame(canvas, {
+  const season = await loadSeason(root.dataset.season as SeasonName)
+  game = await createGame(canvas, season, {
     isDark,
     toggleTheme,
     go: (path) => location.assign(path),
@@ -167,6 +170,9 @@ function setUpPage() {
 
 setUpPage()
 delete root.dataset.filtering
+
+if (import.meta.env.DEV)
+  void import('@/lib/pick-season').then((picker) => picker.setUpSeasonPicker())
 
 const pages = new Map<string, Promise<Document>>()
 

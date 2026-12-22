@@ -1,6 +1,7 @@
 import { type Actor, fixture } from './actor'
-import { INK, shade } from './paint'
+import { byPlace, INK, type PlacePainter, shade } from './paint'
 import { ball, glow, type Part, tilted, type Vector, X, Y, Z } from './parts'
+import type { Season } from './seasons/season'
 
 export const COAT = {
   light: 0xe3eaf6,
@@ -13,31 +14,6 @@ export const COAT = {
   ear: 0xdba3b2,
   tongue: 0xf0879f,
 }
-
-type Fur = (x: number, y: number, z: number) => number
-
-// Its markings are smaller than anything else in the room.
-const FINE = 2
-
-// Painted by place rather than by face, so that patches run from one shape to the next.
-const furry = (part: Part, fur: Fur): Part => ({
-  ...part,
-  charts: part.charts.map((chart) => {
-    const middle = (texel: number) => (texel + 0.5) / FINE - 0.5
-    const point = (u: number, v: number) => chart.point(middle(u), middle(v))
-    return {
-      ...chart,
-      width: chart.width * FINE,
-      height: chart.height * FINE,
-      code: (u, v) => fur(...point(u, v)),
-      point,
-      normal: (u, v) => chart.normal(middle(u), middle(v)),
-      triangles: chart.triangles.map((value, index) =>
-        index % 5 > 2 ? value * FINE : value,
-      ),
-    }
-  }),
-})
 
 type Oval = readonly [
   across: number,
@@ -70,7 +46,7 @@ const PATCHES: readonly Oval[] = [
   [-7, 2.6, 1.5, 1.2, COAT.black],
 ]
 
-const merle: Fur = (_, y, z) => colorAt(PATCHES, y, z, COAT.silver)
+const merle: PlacePainter = (_, y, z) => colorAt(PATCHES, y, z, COAT.silver)
 
 const both = (make: (side: number) => readonly Part[]) =>
   [-1, 1].flatMap((side) => make(side))
@@ -90,7 +66,7 @@ const tuft = (
 
 // Two dark lines make three toes.
 const paw =
-  (middle: number, tip: number): Fur =>
+  (middle: number, tip: number): PlacePainter =>
   (x, y) =>
     y > tip && Math.abs(Math.abs(x - middle) - 0.6) < 0.25
       ? shade(COAT.tan, 0.6)
@@ -98,12 +74,15 @@ const paw =
 
 // Lies like a sphinx, nose towards positive `y`.
 const body: readonly Part[] = [
-  furry(ball(0, -6.6, 5.6, 5.8, 6, 5.6, 0), merle),
-  furry(ball(0, -0.6, 6, 5.2, 6.6, 5.6, 0), merle),
+  byPlace(ball(0, -6.6, 5.6, 5.8, 6, 5.6, 0), merle),
+  byPlace(ball(0, -0.6, 6, 5.2, 6.6, 5.6, 0), merle),
   ...both((side) => [
-    furry(ball(side * 4.6, -6.6, 3.4, 2.6, 4.2, 3.4, 0), merle),
-    furry(ball(side * 5.2, -2.2, 1.3, 1.6, 2.4, 1.3, 0), paw(side * 5.2, -0.6)),
-    furry(ball(side * 3, 7.6, 1.6, 1.9, 3.8, 1.6, 0), paw(side * 3, 10.6)),
+    byPlace(ball(side * 4.6, -6.6, 3.4, 2.6, 4.2, 3.4, 0), merle),
+    byPlace(
+      ball(side * 5.2, -2.2, 1.3, 1.6, 2.4, 1.3, 0),
+      paw(side * 5.2, -0.6),
+    ),
+    byPlace(ball(side * 3, 7.6, 1.6, 1.9, 3.8, 1.6, 0), paw(side * 3, 10.6)),
     tuft([side * 3.4, 2.6, 11], 7.6, [4, side * 8], COAT.silver, 2.8),
     tuft([side * 1.8, 5.2, 10.4], 7.4, [8, side * 8], COAT.white, 2.6),
   ]),
@@ -134,7 +113,7 @@ const MARKS: readonly Oval[] = [
   [3.4, 5, 2.6, 2, COAT.black],
 ]
 
-const face: Fur = (x, y, z) => {
+const face: PlacePainter = (x, y, z) => {
   if (y < 0.6) return z > -2 ? COAT.black : COAT.silver
   return colorAt(MARKS, Math.abs(x), z, COAT.silver)
 }
@@ -144,7 +123,8 @@ const SMILE: readonly Oval[] = [
   [0.8, -4.1, 0.9, 0.3, INK.soot],
 ]
 
-const muzzle: Fur = (x, _, z) => colorAt(SMILE, Math.abs(x), z, COAT.white)
+const muzzle: PlacePainter = (x, _, z) =>
+  colorAt(SMILE, Math.abs(x), z, COAT.white)
 
 // Large and upright, pink inside with a black rim.
 function ear(side: number): readonly Part[] {
@@ -161,8 +141,8 @@ function ear(side: number): readonly Part[] {
 }
 
 const head: readonly Part[] = [
-  furry(ball(0, 0, 0, 7, 6.2, 6.2, 0), face),
-  furry(ball(0, 5.6, -2.8, 2.5, 2.2, 1.9, 0), muzzle),
+  byPlace(ball(0, 0, 0, 7, 6.2, 6.2, 0), face),
+  byPlace(ball(0, 5.6, -2.8, 2.5, 2.2, 1.9, 0), muzzle),
   ball(0, 1.6, -4.4, 4.4, 3.6, 2.6, COAT.white),
   ball(0, 7.6, -1.9, 1.1, 0.8, 0.8, INK.soot),
   ball(0.3, 8.2, -1.6, 0.35, 0.3, 0.25, COAT.light),
@@ -181,13 +161,13 @@ const facing = (parts: readonly Part[], degrees: number) =>
 
 const BED = { x: 136, y: 186, z: 1 }
 
-export const dog = (): Actor[] => [
-  fixture('dog', facing([...body, ...tail], 88), BED),
+export const dog = ({ outfit }: Season): Actor[] => [
+  fixture('dog', facing([...body, ...tail, ...(outfit.neck ?? [])], 88), BED),
   fixture(
     'dog-head',
     // Tilted, as when it hears its name.
     facing(
-      head.map((part) => tilted(part, Y, 7)),
+      [...head, ...outfit.head].map((part) => tilted(part, Y, 7)),
       48,
     ),
     { x: BED.x + 5.5, y: BED.y + 1.5, z: BED.z + 14.5 },

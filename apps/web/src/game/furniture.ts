@@ -19,6 +19,7 @@ import {
   type Vector,
   Y,
 } from './parts'
+import type { Fabric, Planet, Season, View } from './seasons/season'
 import { ROOM } from './space'
 
 const WALL = 6
@@ -87,16 +88,10 @@ const isGround = (u: number, v: number, height: number) => {
   return v > height - 9 - Math.round(ridge)
 }
 
-type Planet = { ring: number; bands: readonly [number, number, number] }
-
 // By day it is only a pale shape in the blue.
 const DAY_PLANET: Planet = {
   ring: 0xe9f3ff,
   bands: [0xc9d9ff, 0xb4c8fb, 0xa3b8f6],
-}
-const NIGHT_PLANET: Planet = {
-  ring: INK.star,
-  bands: [INK.pink, 0xd765b4, INK.plum],
 }
 
 function planetAt(x: number, y: number, { ring, bands }: Planet) {
@@ -136,13 +131,12 @@ function cloudAt(u: number, v: number) {
   return null
 }
 
-function dayAt(u: number, v: number, height: number) {
+function dayAt({ day }: View, u: number, v: number, height: number) {
   if (isGround(u, v, height))
     return noise(Math.floor(u / 4), Math.floor(v / 3), 6) > 0.7
-      ? 0xb9a3ee
-      : 0xd3c4fb
-  const sky =
-    v < 12 ? 0x6ba4f6 : v < 24 ? 0x8bbcfb : v < 36 ? 0xb0d4fd : 0xffe2c6
+      ? day.ground[1]
+      : day.ground[0]
+  const sky = day.sky[Math.min(3, Math.floor(v / 12))]
   return (
     cloudAt(u, v) ??
     sunAt(u - 10, v - 11) ??
@@ -151,30 +145,30 @@ function dayAt(u: number, v: number, height: number) {
   )
 }
 
-function nightAt(u: number, v: number, height: number) {
+function nightAt({ night }: View, u: number, v: number, height: number) {
   if (isGround(u, v, height))
     return noise(Math.floor(u / 4), Math.floor(v / 3), 6) > 0.7
-      ? 0x2a2660
-      : 0x393478
-  const sky = v < 14 ? 0x090a22 : v < 30 ? 0x10103a : 0x1d1850
+      ? night.ground[1]
+      : night.ground[0]
+  const sky = night.sky[v < 14 ? 0 : v < 30 ? 1 : 2]
   const star = noise(u, v, 5)
   return (
     crescentAt(u - 10, v - 11) ??
-    planetAt(u - 32, v - 17, NIGHT_PLANET) ??
+    planetAt(u - 32, v - 17, night.planet) ??
     (star > 0.975 ? 0xf3efff : star > 0.95 ? 0x6d68b8 : sky)
   )
 }
 
-function windowParts(): Part[] {
+function windowParts({ view, fabric }: Season): Part[] {
   const { x0, x1, z0, z1 } = WINDOW
   const width = x1 - x0
   const height = z1 - z0
-  const view: Paint = (_, u, v) =>
-    dual(glow(dayAt(u, v, height)), glow(nightAt(u, v, height)))
+  const outside: Paint = (_, u, v) =>
+    dual(glow(dayAt(view, u, v, height)), glow(nightAt(view, u, v, height)))
   const frame = byFace(shade(INK.mist, 1.04), INK.mist, INK.lilac)
   const middle = x0 + width / 2
   return [
-    box(x0, -5, z0, width, 1, height, view),
+    box(x0, -5, z0, width, 1, height, outside),
     box(x0 - 3, -1, z0 - 3, 3, 3, height + 6, frame),
     box(x1, -1, z0 - 3, 3, 3, height + 6, frame),
     box(x0, -1, z1, width, 3, 3, frame),
@@ -185,14 +179,14 @@ function windowParts(): Part[] {
     ...[x0 - 12, x1].flatMap((x) => [
       box(x, 1, z0 - 9, 12, 4, height + 14, (face, u, v) =>
         face === TOP
-          ? INK.violet
+          ? fabric.main
           : u % 4 === 0
-            ? shade(INK.violet, 0.8)
+            ? shade(fabric.main, 0.8)
             : v > height + 9
-              ? INK.mist
+              ? fabric.trim
               : u % 4 === 1
-                ? shade(INK.violet, 1.1)
-                : INK.violet,
+                ? shade(fabric.main, 1.1)
+                : fabric.main,
       ),
     ]),
   ]
@@ -695,71 +689,27 @@ export const radioNeedle = (): Part[] => [
   box(DIAL.x - 0.4, DIAL.y, DIAL.z, 0.8, 0.4, DIAL.height, glow(0xd9405f)),
 ]
 
-function rug(): Part[] {
+function rug({ main, deep, trim, spark }: Fabric): Part[] {
   const width = 104
   const depth = 84
   return [
     box(84, 118, 0, width, depth, 1, (face, u, v) => {
-      if (face !== TOP) return INK.grape
-      if (u < 2 || u > width - 3) return v % 2 ? INK.mist : INK.lilac
+      if (face !== TOP) return deep
+      if (u < 2 || u > width - 3) return v % 2 ? trim : shade(trim, 0.86)
       const rim = Math.min(u - 2, width - 3 - u, v, depth - 1 - v)
-      if (rim < 4) return INK.grape
-      if (rim < 6) return INK.mist
-      if (rim < 7) return INK.grape
+      if (rim < 4) return deep
+      if (rim < 6) return trim
+      if (rim < 7) return deep
       const a = Math.abs(((u + 4) % 24) - 12)
       const b = Math.abs(((v + 6) % 24) - 12)
-      if (a + b < 4) return INK.star
-      if (a + b < 6) return INK.grape
-      return a + b > 14 && a + b < 17 ? INK.mist : INK.violet
+      if (a + b < 4) return spark
+      if (a + b < 6) return deep
+      return a + b > 14 && a + b < 17 ? trim : main
     }),
   ]
 }
 
-const LEAF = [0x5d8a4a, 0x6f9c55, 0x4b7440]
-
-function leaf(
-  [x, y, z]: readonly [number, number, number],
-  angle: number,
-  length: number,
-  color: number,
-): Part[] {
-  return [...Array(length).keys()].map((step) => {
-    const reach = step * 1.6
-    const wide = 1 + 2.6 * Math.sin(((step + 0.6) / length) * Math.PI)
-    return ball(
-      x + Math.cos(angle) * reach,
-      y + Math.sin(angle) * reach,
-      z + step * 1.5 - (step * step) / (length * 0.75),
-      wide,
-      wide,
-      0.9,
-      step % 3 === 0 ? shade(color, 1.12) : color,
-    )
-  })
-}
-
-function bigPlant(): Part[] {
-  const [x, y] = [18, 204]
-  const stems = [...Array(11).keys()].flatMap((index) => {
-    const angle = index * 2.4
-    const base = 24 + index * 3.4
-    return leaf(
-      [x + Math.cos(angle) * 2, y + Math.sin(angle) * 2, base],
-      angle,
-      index > 7 ? 7 : 9,
-      LEAF[index % LEAF.length],
-    )
-  })
-  return [
-    drum(x, y, 0, 7, 10, 18, (face, _, v) =>
-      face === TOP ? INK.bark : v < 3 ? shade(INK.violet, 1.1) : INK.violet,
-    ),
-    drum(x, y, 16, 1.5, 1, 40, INK.indigo),
-    ...stems,
-  ]
-}
-
-function armchair(): Part[] {
+function armchair({ main, trim }: Fabric): Part[] {
   const [x, y] = [92, 122]
   const cloth =
     (color: number): Paint =>
@@ -782,13 +732,12 @@ function armchair(): Part[] {
     box(x + 8, y + 9, 14, 25, 26, 4, cushion),
     box(x + 9, y + 9, 18, 23, 4, 15, cushion),
     box(x + 13, y + 13, 18, 13, 5, 12, (face, u, v) =>
-      face === SOUTH && (u + v) % 6 < 2 ? INK.mist : INK.violet,
+      face === SOUTH && (u + v) % 6 < 2 ? trim : main,
     ),
   ]
 }
 
-function pennants(): Part[] {
-  const colors = [INK.violet, INK.star, INK.blue, INK.cyan, INK.mist]
+function pennants(colors: readonly number[]): Part[] {
   return [...Array(11).keys()].flatMap((index) => {
     const y = 112 + index * 9
     const sag = Math.round(Math.sin((index / 10) * Math.PI) * 5)
@@ -919,24 +868,24 @@ const span = ROOM.y + WALL * 2
 // Floor and walls come first: the renderer leaves them without an outline.
 export const SHELL_SIZE = 5
 
-export const furniture = (now: Date): Actor[] => [
+export const furniture = (now: Date, season: Season): Actor[] => [
   fixture('floor', floor()),
   fixture('north-wall', northWall(), { outward: OUT.north }),
   fixture('west-wall', wall(-WALL, -WALL, WALL, span), { outward: OUT.west }),
   fixture('east-wall', wall(ROOM.x, -WALL, WALL, span), { outward: OUT.east }),
   fixture('south-wall', wall(0, ROOM.y, ROOM.x, WALL), { outward: OUT.south }),
-  fixture('window', windowParts(), { outward: OUT.north }),
+  fixture('window', windowParts(season), { outward: OUT.north }),
   fixture('door', door(), { outward: OUT.north }),
   fixture('doormat', doormat()),
   fixture('mailbox', mailbox(), { outward: OUT.north }),
   fixture('poster', poster(), { outward: OUT.north }),
   fixture('clock', clock(now), { outward: OUT.north }),
   fixture('pinboard', pinboard(), { outward: OUT.north }),
-  fixture('pennants', pennants(), { outward: OUT.west }),
+  fixture('pennants', pennants(season.pennants), { outward: OUT.west }),
   fixture('coat-rack', coatRack(), { outward: OUT.east }),
   fixture('star-chart', chart(), { outward: OUT.east }),
   fixture('pictures', pictures(), { outward: OUT.south }),
-  fixture('rug', rug()),
+  fixture('rug', rug(season.fabric)),
   fixture('bookcase', bookcase()),
   fixture('old-books', oldBooks()),
   fixture('desk', desk()),
@@ -952,6 +901,6 @@ export const furniture = (now: Date): Actor[] => [
   fixture('keepsake-shelf', keepsakeShelf()),
   fixture('lamp', floorLamp(), { sheer: true }),
   fixture('desk-chair', deskChair(), { x: 84, y: 63 }),
-  fixture('plant', bigPlant()),
-  fixture('armchair', armchair()),
+  fixture('plant', season.plant()),
+  fixture('armchair', armchair(season.fabric)),
 ]
