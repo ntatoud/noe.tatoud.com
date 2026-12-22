@@ -31,7 +31,7 @@ import {
   STATIONS,
   stationOf,
 } from './room'
-import { play } from './sound'
+import { bark, play, prepareBark } from './sound'
 import { ROOM } from './space'
 import { createStage } from './stage'
 
@@ -266,9 +266,9 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     innerWidth
 
   async function pet() {
+    void bark()
     const head = stage.find('dog-head')
     if (head.lift > 0) return
-    play('yap')
     if (!isCalm()) particles.hearts([head.x, head.y, 26], pixelsPerUnit())
     await animate(260, (t) => {
       head.lift = t * 1.8
@@ -606,6 +606,7 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     },
     async start(report: (progress: number) => void) {
       await stage.lightUp(report)
+      void prepareBark()
       canvas.dataset.ready = ''
       isStale = true
       requestAnimationFrame(frame)
