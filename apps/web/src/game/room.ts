@@ -7,7 +7,14 @@ import {
 
 import { fixture } from './actor'
 import type { Pose, Surface } from './camera'
-import { furniture, radio, SCREEN, TV } from './furniture'
+import {
+  furniture,
+  radio,
+  RADIO_MIDDLE,
+  radioNeedle,
+  SCREEN,
+  TV,
+} from './furniture'
 import { keepsakeName, keepsakes } from './keepsakes'
 import { openBook } from './open-book'
 import { INK } from './paint'
@@ -22,6 +29,7 @@ const colorOf = ({ color }: Organization) =>
 export const actors = (now: Date) => [
   ...furniture(now),
   fixture('radio', radio(false)),
+  fixture('radio-needle', radioNeedle(), { sheer: true }),
   ...openBook(),
   ...blogPosts.map((post, index) => book(post.slug, index)),
   ...projects.map((project, index) =>
@@ -126,6 +134,12 @@ export const OVERVIEW: Pose = {
   fov: 14,
 }
 
+// Not a Station: the radio has no page, only controls.
+export const RADIO_VIEW = {
+  pose: facing([RADIO_MIDDLE[0], RADIO_MIDDLE[1], 39], 90, 8, 64),
+  sign: [RADIO_MIDDLE[0], RADIO_MIDDLE[1], 64] as Vector,
+}
+
 // The cat looks after pages that do not exist.
 export const LOST = facing([130, 164, 8], 45, 22, 62)
 
@@ -172,6 +186,7 @@ const SWITCHES: Record<string, string> = {
   lamp: 'Lamp',
   'desk-lamp': 'Lamp',
   radio: 'Radio',
+  'radio-needle': 'Radio',
   cat: 'Cat, off duty',
 }
 

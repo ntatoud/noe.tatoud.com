@@ -1,4 +1,5 @@
 // Every sound is synthesized: no audio file to download.
+import { receive } from './channels'
 
 let context: AudioContext | null = null
 let output: GainNode | null = null
@@ -22,34 +23,56 @@ type Tone = {
   wave?: OscillatorType
   volume?: number
   delay?: number
+  attack?: number
+  // Of a low-pass filter, in hertz.
+  cutoff?: number
 }
 
-function tone({
-  from,
-  to = from,
-  length,
-  wave = 'triangle',
-  volume = 0.2,
-  delay = 0,
-}: Tone) {
+// Where a sound goes and when it starts; by default, out of the speaker and now.
+type Desk = { into: AudioNode; at: number }
+
+function tone(
+  {
+    from,
+    to = from,
+    length,
+    wave = 'triangle',
+    volume = 0.2,
+    delay = 0,
+    attack = 0.008,
+    cutoff,
+  }: Tone,
+  desk?: Desk,
+) {
   const { context, output } = speaker()
-  const start = context.currentTime + delay
+  const start = (desk?.at ?? context.currentTime) + delay
   const oscillator = context.createOscillator()
   const gain = context.createGain()
   oscillator.type = wave
   oscillator.frequency.setValueAtTime(from, start)
   oscillator.frequency.exponentialRampToValueAtTime(to, start + length)
   gain.gain.setValueAtTime(0, start)
-  gain.gain.linearRampToValueAtTime(volume, start + 0.008)
+  gain.gain.linearRampToValueAtTime(volume, start + attack)
   gain.gain.exponentialRampToValueAtTime(0.001, start + length)
-  oscillator.connect(gain).connect(output)
+  if (cutoff) {
+    const filter = context.createBiquadFilter()
+    filter.frequency.value = cutoff
+    oscillator.connect(filter).connect(gain)
+  } else oscillator.connect(gain)
+  gain.connect(desk?.into ?? output)
   oscillator.start(start)
   oscillator.stop(start + length + 0.05)
 }
 
-function rustle(length: number, pitch: number, volume: number, delay = 0) {
+function rustle(
+  length: number,
+  pitch: number,
+  volume: number,
+  delay = 0,
+  desk?: Desk,
+) {
   const { context, output } = speaker()
-  const start = context.currentTime + delay
+  const start = (desk?.at ?? context.currentTime) + delay
   const size = Math.ceil(context.sampleRate * length)
   const buffer = context.createBuffer(1, size, context.sampleRate)
   const samples = buffer.getChannelData(0)
@@ -63,7 +86,10 @@ function rustle(length: number, pitch: number, volume: number, delay = 0) {
   filter.frequency.setValueAtTime(pitch, start)
   filter.frequency.linearRampToValueAtTime(pitch * 1.8, start + length)
   gain.gain.value = volume
-  source.connect(filter).connect(gain).connect(output)
+  source
+    .connect(filter)
+    .connect(gain)
+    .connect(desk?.into ?? output)
   source.start(start)
 }
 
@@ -95,55 +121,118 @@ export function play(name: SoundName) {
   if (isOn) SOUNDS[name]()
 }
 
-const BEAT = 0.42
-const CHORDS = [
-  [262, 330, 392, 494],
-  [220, 262, 330, 392],
-  [175, 220, 262, 330],
-  [196, 247, 294, 349],
-]
-const MELODY = [784, 880, 1047, 659, 587]
-
-let bar = 0
-let radio = 0
-
-// Four soft chords in a loop, with a few random notes of the same scale on top.
-function playBar() {
-  const chord = CHORDS[bar % CHORDS.length]
-  tone({ from: chord[0] / 2, length: BEAT * 3, wave: 'sine', volume: 0.16 })
-  chord.forEach((from, index) =>
-    tone({ from, length: BEAT * 2.4, delay: index * BEAT, volume: 0.045 }),
-  )
-  for (const beat of [0.5, 1.5, 2, 3.5]) {
-    if (Math.random() < 0.45)
-      tone({
-        from: MELODY[Math.floor(Math.random() * MELODY.length)],
-        length: BEAT * 1.6,
-        wave: 'sine',
-        delay: beat * BEAT,
-        volume: 0.05,
-      })
-  }
-  bar += 1
+// What a channel plays with.
+export type Band = {
+  tone: (tone: Tone) => void
+  rustle: (length: number, pitch: number, volume: number, delay: number) => void
 }
 
-export function setSound(on: boolean) {
-  isOn = on
-  tune()
+type Channel = NonNullable<ReturnType<typeof receive>['channel']>
+
+// Bars are written a little ahead, so a slow frame never breaks the rhythm.
+const AHEAD = 0.4
+
+let frequency = 0
+let onAir: { channel: Channel; volume: GainNode; stop: () => void } | null =
+  null
+let hiss: GainNode | null = null
+
+const glide = ({ gain }: GainNode, to: number, seconds = 0.05) =>
+  gain.setTargetAtTime(to, speaker().context.currentTime, seconds)
+
+function broadcast(channel: Channel) {
+  const { context, output } = speaker()
+  const volume = context.createGain()
+  volume.gain.value = 0
+  volume.connect(output)
+  let bar = 0
+  let next = context.currentTime + 0.06
+  const write = () => {
+    while (next < context.currentTime + AHEAD) {
+      const desk = { into: volume, at: next }
+      channel.playBar(
+        {
+          tone: (options) => tone(options, desk),
+          rustle: (length, pitch, loudness, delay) =>
+            rustle(length, pitch, loudness, delay, desk),
+        },
+        bar,
+      )
+      bar += 1
+      next += channel.beat * 4
+    }
+  }
+  write()
+  const timer = window.setInterval(write, 100)
+  return {
+    channel,
+    volume,
+    // Also cuts the notes already written.
+    stop() {
+      clearInterval(timer)
+      glide(volume, 0, 0.02)
+      setTimeout(() => volume.disconnect(), 150)
+    },
+  }
+}
+
+// The static between two channels: it runs all along, most of the time in silence.
+function createHiss() {
+  const { context, output } = speaker()
+  const buffer = context.createBuffer(
+    1,
+    context.sampleRate * 3,
+    context.sampleRate,
+  )
+  const samples = buffer.getChannelData(0)
+  for (let index = 0; index < samples.length; index++)
+    samples[index] =
+      (Math.random() * 2 - 1) * (Math.random() < 0.0004 ? 3 : 0.5)
+  const source = context.createBufferSource()
+  const filter = context.createBiquadFilter()
+  const volume = context.createGain()
+  source.buffer = buffer
+  source.loop = true
+  filter.type = 'bandpass'
+  filter.frequency.value = 2200
+  filter.Q.value = 0.6
+  volume.gain.value = 0
+  source.connect(filter).connect(volume).connect(output)
+  source.start()
+  return volume
+}
+
+function tune() {
+  const { channel, clarity } = receive(frequency)
+  if (onAir && onAir.channel !== channel) {
+    onAir.stop()
+    onAir = null
+  }
+  if (channel) {
+    onAir ??= broadcast(channel)
+    glide(onAir.volume, clarity ** 2)
+  }
+  hiss ??= createHiss()
+  glide(hiss, (1 - clarity) * 0.11)
 }
 
 // The radio also stops while the page is in the background.
-function tune() {
-  clearInterval(radio)
-  if (!isOn || document.hidden) {
-    void context?.suspend()
+function refresh() {
+  if (isOn && !document.hidden) {
+    tune()
     return
   }
-  speaker()
-  playBar()
-  radio = window.setInterval(playBar, BEAT * 4 * 1000)
+  onAir?.stop()
+  onAir = null
+  void context?.suspend()
+}
+
+export function setRadio(on: boolean, to: number) {
+  isOn = on
+  frequency = to
+  refresh()
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (isOn) tune()
+  if (isOn) refresh()
 })
