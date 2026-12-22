@@ -5,7 +5,7 @@ publish = "apps/web/dist/client"
 edge_functions = "netlify/edge-functions"
 
 [build.environment]
-NODE_VERSION = "24"
+NODE_VERSION = "26"
 
 # Declared first so the /assets/* rule below can override these.
 [[headers]]
