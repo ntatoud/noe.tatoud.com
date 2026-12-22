@@ -36,6 +36,18 @@ export const STATIC_PAGES = {
     description:
       'Conference talks and hands-on workshops by Noé Tatoud on React, design systems and teaching kids to code.',
   },
+  games: {
+    path: '/games',
+    title: 'Games | Noé Tatoud',
+    description:
+      'Small browser games made by Noé Tatoud, played on the television of the room.',
+  },
+  cometRally: {
+    path: '/games/comet-rally',
+    title: 'Comet Rally | Noé Tatoud',
+    description:
+      'A tiny two-moon rally in the browser. Send the comet past the far moon while a planet bends its way.',
+  },
   experiences: {
     path: '/experiences',
     title: 'Experience | Noé Tatoud',

@@ -30,6 +30,7 @@ export function HomePage({
     { to: '/blog', label: 'Blog', about: titles(posts) },
     { to: '/projects', label: 'Projects', about: titles(projects) },
     { to: '/talks', label: 'Talks', about: titles(talks) },
+    { to: '/games', label: 'Games', about: 'Comet Rally' },
     {
       to: '/experiences',
       label: 'Experience',

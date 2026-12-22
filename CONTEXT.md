@@ -42,8 +42,12 @@ The home page and the backdrop of every other page: one 3D pixel-art studio, dra
 _Avoid_: scene, map, level
 
 **Station**:
-A place in the Room that stands for a page: the bookcase is the Blog, the computer the Projects, the television the Talks, the shelf the Experiences, the mailbox the Contact page. Opening a page moves the camera to its Station.
+A place in the Room that stands for a page: the bookcase is the Blog, the computer the Projects, the television the Talks, the console under it the Games, the shelf the Experiences, the mailbox the Contact page. Opening a page moves the camera to its Station.
 _Avoid_: hotspot, zone
+
+**Cartridge**:
+A small game played on the television, picked from the menu of the console. It is only downloaded when its page is open. The first one is Comet Rally: two moons send a comet back and forth around a planet.
+_Avoid_: Game (that is the Room's own code, `apps/web/src/game/`)
 
 **Sign**:
 The label floating above a Station on the home page. It is a plain link, so the Room can be crossed with a keyboard or a screen reader.

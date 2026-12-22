@@ -75,6 +75,13 @@ const facing = (
   span: number,
 ): Pose => ({ x, y, z, yaw, pitch, span, fov: 22 })
 
+const TV_SCREEN: Surface = {
+  at: [TV.x + 1, TV.y + TV.width / 2, TV.z + TV.height / 2],
+  yaw: 0,
+  width: TV.width,
+  height: TV.height,
+}
+
 export const STATIONS: Readonly<Record<string, Station>> = {
   '/blog': {
     label: 'Bookshelf',
@@ -106,12 +113,14 @@ export const STATIONS: Readonly<Record<string, Station>> = {
     sign: [26, 158, 80],
     actors: ['tv-stand', 'tv', 'tv-picture'],
     items: 'tape:',
-    surface: {
-      at: [TV.x + 1, TV.y + TV.width / 2, TV.z + TV.height / 2],
-      yaw: 0,
-      width: TV.width,
-      height: TV.height,
-    },
+    surface: TV_SCREEN,
+  },
+  '/games': {
+    label: 'Console',
+    pose: facing([24, 158, 46], 14, 14, 108),
+    sign: [30, 184, 20],
+    actors: ['console'],
+    surface: TV_SCREEN,
   },
   '/experiences': {
     label: 'Keepsakes',
