@@ -18,6 +18,6 @@ Every page is a place in one pixel-art room. Opening a page moves the camera to 
 
 ## Consequences
 
-- A page without an entry in `STATIONS` shows the cat, like the 404.
+- A page without an entry in `STATIONS` shows the dog, like the 404.
 - An object that moves away from its place leaves its baked shadow behind. Fine for a short jump, not for furniture that moves for good.
 - `prefers-reduced-motion` removes the camera travel and every animation.

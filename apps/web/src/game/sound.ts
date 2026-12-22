@@ -103,16 +103,21 @@ const SOUNDS = {
     rustle(0.03, 3000, 0.7)
     tone({ from: 1100, to: 700, length: 0.03, wave: 'square', volume: 0.05 })
   },
-  purr: () =>
-    [...Array(14).keys()].forEach((index) =>
+  // Two small barks: up, then down, with some breath.
+  yap: () =>
+    [0, 0.19].forEach((delay, index) => {
+      const bark = { wave: 'sawtooth', volume: 0.1 } as const
+      const pitch = 620 + index * 90
+      tone({ ...bark, from: pitch, to: pitch * 1.7, length: 0.06, delay })
       tone({
-        from: index % 8 < 4 ? 52 : 46,
-        length: 0.08,
-        wave: 'sawtooth',
-        delay: index * 0.07,
-        volume: 0.16,
-      }),
-    ),
+        ...bark,
+        from: pitch * 1.6,
+        to: pitch * 0.7,
+        length: 0.1,
+        delay: delay + 0.04,
+      })
+      rustle(0.09, 1500, 0.35, delay)
+    }),
 }
 
 type SoundName = keyof typeof SOUNDS

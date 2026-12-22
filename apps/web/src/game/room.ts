@@ -7,6 +7,7 @@ import {
 
 import { fixture } from './actor'
 import type { Pose, Surface } from './camera'
+import { dog } from './dog'
 import {
   furniture,
   radio,
@@ -19,7 +20,7 @@ import { keepsakeName, keepsakes } from './keepsakes'
 import { openBook } from './open-book'
 import { INK } from './paint'
 import type { Vector } from './parts'
-import { book, cat, coverOf, icon, tape, toys } from './things'
+import { book, coverOf, icon, tape, toys } from './things'
 
 export const organizations = organizationsOf(experiences)
 
@@ -36,7 +37,7 @@ export const actors = (now: Date) => [
     icon(project.slug, `${project.title} ${project.description ?? ''}`, index),
   ),
   ...talks.map((talk, index) => tape(talk.slug, index)),
-  ...cat(),
+  ...dog(),
   ...toys(),
   ...keepsakes(
     organizations.map((organization) => ({
@@ -140,8 +141,8 @@ export const RADIO_VIEW = {
   sign: [RADIO_MIDDLE[0], RADIO_MIDDLE[1], 64] as Vector,
 }
 
-// The cat looks after pages that do not exist.
-export const LOST = facing([130, 164, 8], 45, 22, 62)
+// The dog looks after pages that do not exist.
+export const LOST = facing([130, 164, 12], 45, 22, 62)
 
 type RoomDocument = {
   path: string
@@ -187,7 +188,8 @@ const SWITCHES: Record<string, string> = {
   'desk-lamp': 'Lamp',
   radio: 'Radio',
   'radio-needle': 'Radio',
-  cat: 'Cat, off duty',
+  dog: 'Chihuahua, off duty',
+  'dog-head': 'Chihuahua, off duty',
 }
 
 export function nameOf(id: string) {

@@ -49,7 +49,8 @@ export function createParticles() {
     })
 
   return {
-    hearts([x, y, z]: Vector) {
+    // Their dots touch each other at any distance.
+    hearts([x, y, z]: Vector, pixelsPerUnit: number) {
       for (const [index, side] of [-7, 5, -1].entries())
         for (const [across, up] of HEART)
           emit({
@@ -60,7 +61,7 @@ export function createParticles() {
             ],
             speed: [0, 0, 11],
             color: 0xd9604f,
-            size: 2,
+            size: Math.max(2, Math.ceil(pixelsPerUnit * 1.3)),
             age: -index * 0.25,
             life: 1.1,
           })
