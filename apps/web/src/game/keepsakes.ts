@@ -30,7 +30,7 @@ const cutter =
     )
 
 // The front ignores the light: the exact color of the brand by day, a dimmer one by night.
-const flatColor = (color: number) => dual(glow(color), glow(shade(color, 0.8)))
+const flatColor = (color: number) => dual(glow(color), glow(shade(color, 0.7)))
 
 const brand =
   (color: number): Painter =>

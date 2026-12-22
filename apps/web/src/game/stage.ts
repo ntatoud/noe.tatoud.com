@@ -143,7 +143,7 @@ export async function createStage(
     lens: Lens
     dark: number
     marked: ReadonlySet<string>
-    sky: readonly [x: number, y: number, twinkle: number]
+    sky: readonly [x: number, y: number, time: number]
     specks: readonly Speck[]
   }) {
     const { lens, dark, marked, sky, specks } = options

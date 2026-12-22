@@ -356,6 +356,33 @@
   }
 }
 
+/* Registered, so that the sky can fade from day to night. */
+@property --sky-high {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --sky {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --sky-low {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --sky-glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --sky-haze {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
 /* The game: the page stops scrolling and becomes a screen, with the room behind everything. */
 @layer components {
   [data-game] {
@@ -363,20 +390,21 @@
       position: fixed;
       inset: 0;
       overflow: hidden;
-      /* Two nebulas, far behind the stars. */
+      /* Two nebulas by night, the sun and a pink haze by day. */
       background:
         radial-gradient(
           60rem 34rem at 82% 12%,
-          oklch(0.5 0.19 310 / 0.42),
+          var(--sky-glow),
           transparent 70%
         ),
         radial-gradient(
           50rem 34rem at 12% 88%,
-          oklch(0.5 0.13 235 / 0.36),
+          var(--sky-haze),
           transparent 70%
         ),
-        var(--outside);
-      transition: background-color 400ms;
+        linear-gradient(var(--sky-high), var(--sky) 55%, var(--sky-low));
+      transition-duration: 600ms;
+      transition-property: --sky-high, --sky, --sky-low, --sky-glow, --sky-haze;
     }
 
     .room {
@@ -412,7 +440,7 @@
       place-content: center;
       justify-items: center;
       gap: 0.75rem;
-      color: oklch(0.96 0.015 288);
+      color: var(--on-sky);
       pointer-events: none;
     }
     .room[data-ready] ~ .loader {
@@ -447,7 +475,7 @@
       display: flex;
       justify-content: space-around;
       width: var(--stars);
-      color: var(--color-star-300);
+      color: var(--primary);
       clip-path: inset(0 0 0 calc(var(--progress) * 100%));
       transition: clip-path 160ms linear;
     }
@@ -780,7 +808,7 @@
       align-items: flex-end;
       gap: 0.125rem;
       padding: 0.5rem 0.75rem;
-      background: color-mix(in oklch, var(--outside) 84%, transparent);
+      background: color-mix(in oklch, var(--frame) 84%, transparent);
       color: oklch(0.86 0.04 288);
       font-size: 0.875rem;
       pointer-events: none;
