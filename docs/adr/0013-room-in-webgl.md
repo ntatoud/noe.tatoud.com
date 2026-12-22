@@ -16,6 +16,7 @@ Every page is a place in one pixel-art room. Opening a page moves the camera to 
 - **The canvas is small.** One pixel of the room is two or three of the screen, which is both the style and why it runs well on an integrated GPU.
 - **Pages are read on the objects.** The text on the television, the monitor or an open book is the real HTML, laid on the 3D surface with a perspective matrix while the camera travels and with no transform once it has arrived. It stays selectable, searchable and sharp.
 - **Navigation replaces `<main>` only.** The canvas and the toolbar stay alive between pages, so the camera can travel.
+- **Games are cartridges.** A game on the television is a separate script with its own canvas. Its page loads it, and switches it off when it is left.
 
 ## Consequences
 

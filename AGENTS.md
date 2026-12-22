@@ -18,7 +18,7 @@ Personal site and blog, noe.tatoud.com. pnpm monorepo, TanStack Start on Vite, E
 
 ## Static site
 
-Production is only the files in `apps/web/dist/client` (ADR-0011): a route that is not prerendered is a 404 there. A page without a document goes into `STATIC_PAGES`, a server route into `FILE_ROUTES` (`apps/web/src/lib/site.ts`). `pnpm --filter @ntatoud/web check:static` after a build proves every page, OG image and markdown twin exists, that each page's canonical link, `og:url` and `og:image` match its entry, and that every route in `routeTree.gen.ts` is an inventory page, a file route or `/404`.
+Production is only the files in `apps/web/dist/client` (ADR-0011): a route that is not prerendered is a 404 there. A page without a document goes into `STATIC_PAGES`, a server route into `FILE_ROUTES` (`apps/web/src/lib/site.ts`). `pnpm --filter @ntatoud/web check:static` after a build proves every page, OG image, markdown twin and local `<img>` exists (an image imported by a page is also a side-effect import in `client.ts`), that each page's canonical link, `og:url` and `og:image` match its entry, and that every route in `routeTree.gen.ts` is an inventory page, a file route or `/404`.
 
 Head tags come from the Page Inventory: every route's `head` is `pageHead(path)` from `@/features/seo/page-head` (title, description, canonical, Open Graph, JSON-LD), and the root route emits only site-wide tags. An unknown path throws. A new standalone page is one `STATIC_PAGES` entry, which brings its head tags, OG card, markdown twin and sitemap entry. `/404` is the one exception, with a hand-written `noindex` `head`.
 
@@ -38,6 +38,7 @@ The 3D room (ADR-0013) is `apps/web/src/game/`, plain WebGL 2 with no library an
 - A Panel with `data-surface` lies on an object (television, monitor, open book): CSS decides its rectangle, `aim` in `game.ts` puts the camera where the object fills it, and `pinned` keeps the two together during the travel. The proportions exist twice, as `--ratio` in `room.css` and as the object's size in `game/`; change both.
 - The radio's Channels are entries of `CHANNELS` (`game/channels.ts`), which also puts their marks on the dial. `game/radio.ts` keeps the needle, the controls of `radio-tuner.tsx` and the sound button in step.
 - Loading must not block the page: long work goes through `createPacer` (`game/pace.ts`), and everything the room is made of is a step in `BUILDERS` (`game/room.ts`). The loading screen is `layout/loader.tsx`, moved by `lib/loader.ts`.
+- A Cartridge is a game of its own, in its own folder (`comet-rally/`), exporting `start(root)`, which answers how to switch it off. A new one is a line in `cartridges` (`client.ts`), a page with `data-game-cartridge`, an entry in `GAMES` (`games-page.tsx`) and its `STATIC_PAGES` entry and station. Games are original: no name, character, art or music from an existing one.
 - `[data-cover]` marks what hides the room, so the camera centers on what is left. `[data-points-to]` lights up an object when a card is hovered.
 
 ## Agent skills

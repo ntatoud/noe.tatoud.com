@@ -20,6 +20,8 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StyleguideRouteImport } from './routes/styleguide'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
+import { Route as GamesIndexRouteImport } from './routes/games/index'
+import { Route as GamesCometRallyRouteImport } from './routes/games/comet-rally'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsSlugRouteImport } from './routes/projects/$slug'
 import { Route as TalksIndexRouteImport } from './routes/talks/index'
@@ -80,6 +82,16 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GamesIndexRoute = GamesIndexRouteImport.update({
+  id: '/games/',
+  path: '/games/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamesCometRallyRoute = GamesCometRallyRouteImport.update({
+  id: '/games/comet-rally',
+  path: '/games/comet-rally',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
   id: '/projects/',
   path: '/projects/',
@@ -112,9 +124,11 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/styleguide': typeof StyleguideRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/games/comet-rally': typeof GamesCometRallyRoute
   '/projects/$slug': typeof ProjectsSlugRoute
   '/talks/$slug': typeof TalksSlugRoute
   '/blog/': typeof BlogIndexRoute
+  '/games/': typeof GamesIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/talks/': typeof TalksIndexRoute
 }
@@ -129,9 +143,11 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/styleguide': typeof StyleguideRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/games/comet-rally': typeof GamesCometRallyRoute
   '/projects/$slug': typeof ProjectsSlugRoute
   '/talks/$slug': typeof TalksSlugRoute
   '/blog': typeof BlogIndexRoute
+  '/games': typeof GamesIndexRoute
   '/projects': typeof ProjectsIndexRoute
   '/talks': typeof TalksIndexRoute
 }
@@ -147,9 +163,11 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/styleguide': typeof StyleguideRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/games/comet-rally': typeof GamesCometRallyRoute
   '/projects/$slug': typeof ProjectsSlugRoute
   '/talks/$slug': typeof TalksSlugRoute
   '/blog/': typeof BlogIndexRoute
+  '/games/': typeof GamesIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/talks/': typeof TalksIndexRoute
 }
@@ -166,9 +184,11 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/styleguide'
     | '/blog/$slug'
+    | '/games/comet-rally'
     | '/projects/$slug'
     | '/talks/$slug'
     | '/blog/'
+    | '/games/'
     | '/projects/'
     | '/talks/'
   fileRoutesByTo: FileRoutesByTo
@@ -183,9 +203,11 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/styleguide'
     | '/blog/$slug'
+    | '/games/comet-rally'
     | '/projects/$slug'
     | '/talks/$slug'
     | '/blog'
+    | '/games'
     | '/projects'
     | '/talks'
   id:
@@ -200,9 +222,11 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/styleguide'
     | '/blog/$slug'
+    | '/games/comet-rally'
     | '/projects/$slug'
     | '/talks/$slug'
     | '/blog/'
+    | '/games/'
     | '/projects/'
     | '/talks/'
   fileRoutesById: FileRoutesById
@@ -218,9 +242,11 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StyleguideRoute: typeof StyleguideRoute
   BlogSlugRoute: typeof BlogSlugRoute
+  GamesCometRallyRoute: typeof GamesCometRallyRoute
   ProjectsSlugRoute: typeof ProjectsSlugRoute
   TalksSlugRoute: typeof TalksSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
+  GamesIndexRoute: typeof GamesIndexRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   TalksIndexRoute: typeof TalksIndexRoute
 }
@@ -304,6 +330,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/games/': {
+      id: '/games/'
+      path: '/games'
+      fullPath: '/games/'
+      preLoaderRoute: typeof GamesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/games/comet-rally': {
+      id: '/games/comet-rally'
+      path: '/games/comet-rally'
+      fullPath: '/games/comet-rally'
+      preLoaderRoute: typeof GamesCometRallyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/projects/': {
       id: '/projects/'
       path: '/projects'
@@ -346,9 +386,11 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StyleguideRoute: StyleguideRoute,
   BlogSlugRoute: BlogSlugRoute,
+  GamesCometRallyRoute: GamesCometRallyRoute,
   ProjectsSlugRoute: ProjectsSlugRoute,
   TalksSlugRoute: TalksSlugRoute,
   BlogIndexRoute: BlogIndexRoute,
+  GamesIndexRoute: GamesIndexRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   TalksIndexRoute: TalksIndexRoute,
 }

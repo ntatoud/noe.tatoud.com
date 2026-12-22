@@ -1,5 +1,6 @@
 // Side-effect imports: they emit the content images and the stylesheet into the client build (ADR-0012).
 import 'virtual:content'
+import '@/features/games/comet-rally.webp'
 import '@/styles/index.css'
 import { createGame, type Game } from '@/game/game'
 import { createLoader } from '@/lib/loader'
@@ -132,10 +133,36 @@ function filterPosts(page: HTMLElement, tag: string) {
   page.querySelector('h2')!.textContent = `Posts tagged ${tag}`
 }
 
+// Each game is only downloaded when its cartridge is in.
+const cartridges: Record<
+  string,
+  () => Promise<{ start: (root: HTMLElement) => () => void }>
+> = {
+  'comet-rally': () => import('@/comet-rally/comet-rally'),
+}
+
+let switchOff = () => {}
+
+async function insertCartridge() {
+  switchOff()
+  switchOff = () => {}
+  const root = document.querySelector<HTMLElement>('[data-game-cartridge]')
+  const load = cartridges[root?.dataset.gameCartridge ?? '']
+  if (!root || !load || !document.documentElement.dataset.game) return
+  try {
+    const { start } = await load()
+    if (root.isConnected) switchOff = start(root)
+  } catch (error) {
+    console.error(error)
+    root.dataset.state = 'broken'
+  }
+}
+
 function setUpPage() {
   const blogPage = document.querySelector<HTMLElement>('[data-slot=blog-page]')
   const tag = new URLSearchParams(location.search).get('tag')
   if (blogPage && tag) filterPosts(blogPage, tag)
+  void insertCartridge()
 }
 
 setUpPage()
@@ -203,7 +230,8 @@ function moveFocus(from: string) {
   const sign = document.querySelector<HTMLElement>(
     `[data-spot="/${from.split('/')[1]}"]`,
   )
-  const target = panelBody() ?? sign
+  const first = document.querySelector<HTMLElement>('main [data-first]')
+  const target = first ?? panelBody() ?? sign
   target?.focus({ preventScroll: true })
 }
 

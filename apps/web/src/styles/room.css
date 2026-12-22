@@ -140,6 +140,62 @@
     gap: 1.25rem;
   }
 
+  /* The menu of the console. */
+  .cartridges {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .cartridge {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    outline: none;
+    @apply pixel-frame;
+    &:hover,
+    &:focus-visible {
+      @apply pixel-frame-focus;
+    }
+  }
+  .cartridge-cover {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    image-rendering: pixelated;
+  }
+  .cartridge-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem 0;
+    font-size: 1.375rem;
+    @apply font-display;
+  }
+  .cartridge-about {
+    padding: 0.25rem 1rem 1rem;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+  .cartridge-empty {
+    display: grid;
+    place-items: center;
+    min-height: 8rem;
+    border: 3px dashed var(--border);
+    color: var(--muted-foreground);
+    @apply font-display;
+  }
+
+  /* A game: without the room, only its title card is left. */
+  .cartridge-screen,
+  .cartridge-hud,
+  .cartridge-card:not([data-screen='title']),
+  .needs-room {
+    display: none;
+  }
+
   .dialog {
     margin: 2rem auto;
     max-width: 36rem;
@@ -513,6 +569,83 @@
       .panel-body {
         padding-inline: max(1.25rem, calc((100% - 42rem) / 2));
       }
+    }
+
+    .without-room {
+      display: none;
+    }
+    .needs-room {
+      display: block;
+      margin-top: 1.25rem;
+    }
+    /* A game fills the television. */
+    .panel[data-surface][data-size] .panel-body:has(.cartridge-game) {
+      display: grid;
+      overflow: hidden;
+      padding: 0;
+    }
+    .cartridge-game {
+      position: relative;
+      overflow: hidden;
+      background: oklch(0.2 0.06 280);
+      user-select: none;
+    }
+    .cartridge-screen {
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+    .cartridge-card,
+    .cartridge-card:not([data-screen='title']) {
+      display: none;
+      position: absolute;
+      z-index: 4;
+      inset: auto auto 1.5rem 1.5rem;
+      width: min(34rem, calc(100% - 3rem));
+      max-height: calc(100% - 3rem);
+      overflow-y: auto;
+      padding: 1.25rem 1.5rem 1.5rem;
+      background: color-mix(in oklch, var(--card) 90%, transparent);
+      @apply pixel-frame;
+    }
+    [data-state='title'] [data-screen='title'],
+    [data-state='broken'] [data-screen='title'],
+    [data-state='pause'] [data-screen='pause'],
+    [data-state='end'] [data-screen='end'] {
+      display: block !important;
+    }
+    [data-state='broken'] {
+      .needs-room {
+        display: none;
+      }
+      .without-room {
+        display: block;
+      }
+    }
+    [data-state='play'] .cartridge-hud {
+      display: block;
+    }
+    .cartridge-score {
+      position: absolute;
+      inset: 1rem 0 auto;
+      font-size: 2rem;
+      text-align: center;
+      pointer-events: none;
+      @apply font-display;
+    }
+    .cartridge-pause {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      padding: 0.625rem;
+      background: var(--card);
+      cursor: pointer;
+      @apply pixel-frame;
     }
 
     .panel-body {

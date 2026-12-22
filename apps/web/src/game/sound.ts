@@ -103,6 +103,12 @@ const SOUNDS = {
     rustle(0.03, 3000, 0.7)
     tone({ from: 1100, to: 700, length: 0.03, wave: 'square', volume: 0.05 })
   },
+  rally: () => tone({ from: 420, to: 560, length: 0.07, volume: 0.12 }),
+  point: () =>
+    [587, 880].forEach((from, index) =>
+      tone({ from, length: 0.3, delay: index * 0.09, volume: 0.12 }),
+    ),
+  miss: () => tone({ from: 260, to: 130, length: 0.3, volume: 0.12 }),
   // Two small barks: up, then down, with some breath.
   yap: () =>
     [0, 0.19].forEach((delay, index) => {

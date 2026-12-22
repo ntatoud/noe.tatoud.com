@@ -50,6 +50,12 @@ for (const { path, ogImage, markdown } of pages) {
 
   if (existsSync(file(html))) {
     const document = readFileSync(file(html), 'utf8')
+    // An image only the server build knows about is not published.
+    for (const [, src] of document.matchAll(
+      /<img\b[^>]*?\bsrc="\/([^"/][^"]*)"/g,
+    )) {
+      if (!existsSync(file(src))) missing.push(`${src} (image of ${html})`)
+    }
     const expected = {
       'rel="canonical"': SITE_URL + path,
       'property="og:url"': SITE_URL + path,

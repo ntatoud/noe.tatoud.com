@@ -339,10 +339,23 @@ function tvStand(): Part[] {
       box(2, y, 0, 3, 3, 2, INK.bark),
       box(26, y, 0, 3, 3, 2, INK.bark),
     ]),
-    box(4, 162, 5, 23, 30, 8, (face, u, v) => {
-      if (face !== EAST) return INK.soot
-      if (v > 1 && v < 5 && u > 3 && u < 18) return 0x1f1a20
-      return v === 3 && u > 21 && u < 27 ? glow(0x73e0c0) : INK.soot
+  ]
+}
+
+// A games console with its pad in front, and a light that says it is on.
+function gamesConsole(): Part[] {
+  return [
+    box(4, 162, 5, 21, 30, 7, (face, u, v) => {
+      if (face === TOP)
+        return u > 3 && u < 17 && v % 3 === 1 ? INK.lilac : INK.mist
+      if (face !== EAST) return INK.lilac
+      if (v === 3 && u > 3 && u < 17) return INK.soot
+      return v > 1 && v < 5 && u > 21 && u < 25 ? glow(INK.star) : INK.mist
+    }),
+    box(26, 170, 5, 4, 12, 2, (face, u, v) => {
+      if (face !== TOP) return INK.violet
+      if (v === 2 || v === 9) return u === 1 || u === 2 ? INK.soot : INK.violet
+      return INK.violet
     }),
   ]
 }
@@ -840,6 +853,7 @@ export const furniture = (now: Date): Actor[] => [
   fixture('desk-things', deskThings()),
   fixture('desk-lamp', deskLamp(), { sheer: true }),
   fixture('tv-stand', tvStand()),
+  fixture('console', gamesConsole()),
   fixture('monitor', monitor()),
   fixture('screen', screen()),
   fixture('tv', television()),
