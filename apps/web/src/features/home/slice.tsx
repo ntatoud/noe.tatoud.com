@@ -1,4 +1,4 @@
-import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
+import ArrowRight02Icon from '@hugeicons/core-free-icons/ArrowRight02Icon'
 import { HugeiconsIcon } from '@hugeicons/react'
 
 import { ButtonLink } from '@/components/ui/button-link'

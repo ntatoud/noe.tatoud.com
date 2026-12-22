@@ -1,6 +1,7 @@
 import type { Project } from '@ntatoud/content'
 
-import { HandshakeIcon, Rocket01Icon } from '@hugeicons/core-free-icons'
+import HandshakeIcon from '@hugeicons/core-free-icons/HandshakeIcon'
+import Rocket01Icon from '@hugeicons/core-free-icons/Rocket01Icon'
 
 import {
   CardDescription,

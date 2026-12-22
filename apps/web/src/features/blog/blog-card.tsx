@@ -1,6 +1,6 @@
 import type { BlogPost } from '@ntatoud/content'
 
-import { Image02Icon } from '@hugeicons/core-free-icons'
+import Image02Icon from '@hugeicons/core-free-icons/Image02Icon'
 import { HugeiconsIcon } from '@hugeicons/react'
 
 import {

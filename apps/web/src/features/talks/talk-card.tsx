@@ -1,6 +1,7 @@
 import type { StageItem } from '@ntatoud/content'
 
-import { Mic01Icon, Wrench01Icon } from '@hugeicons/core-free-icons'
+import Mic01Icon from '@hugeicons/core-free-icons/Mic01Icon'
+import Wrench01Icon from '@hugeicons/core-free-icons/Wrench01Icon'
 
 import {
   CardDescription,

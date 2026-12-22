@@ -1,6 +1,8 @@
 import { useId, useState, type ReactNode } from 'react'
 
-import { Copy01Icon, Mail01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import Copy01Icon from '@hugeicons/core-free-icons/Copy01Icon'
+import Mail01Icon from '@hugeicons/core-free-icons/Mail01Icon'
+import Tick02Icon from '@hugeicons/core-free-icons/Tick02Icon'
 import { HugeiconsIcon } from '@hugeicons/react'
 
 import { Button } from '@/components/ui/button'

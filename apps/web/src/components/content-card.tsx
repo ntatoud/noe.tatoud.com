@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { Link } from '@tanstack/react-router'
 
-import { ArrowUpRight02Icon } from '@hugeicons/core-free-icons'
+import ArrowUpRight02Icon from '@hugeicons/core-free-icons/ArrowUpRight02Icon'
 import { HugeiconsIcon } from '@hugeicons/react'
 
 import { Badge } from '@/components/ui/badge'

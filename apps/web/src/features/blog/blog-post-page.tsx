@@ -1,6 +1,6 @@
 import type { BlogPost, BlogPostDetail } from '@ntatoud/content'
 
-import { ArrowUpRight02Icon } from '@hugeicons/core-free-icons'
+import ArrowUpRight02Icon from '@hugeicons/core-free-icons/ArrowUpRight02Icon'
 import { HugeiconsIcon } from '@hugeicons/react'
 
 import { DetailPage } from '@/components/detail-page'
