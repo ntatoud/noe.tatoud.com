@@ -42,6 +42,9 @@ const clamp = (value: number, low: number, high: number) =>
 
 const screenSize = () => ({ width: innerWidth, height: innerHeight })
 
+// How long a page opened from the room ignores the pointer, in milliseconds.
+const ARRIVAL = 600
+
 const placeOf = (path: string) => `/${path.split('/')[1]}`
 
 const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/'
@@ -194,7 +197,15 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     panel.toggleAttribute('data-travelling', transform !== 'none')
   }
 
+  // The second tap of a double tap must not open what has just come under the finger.
+  function settle() {
+    const panel = document.querySelector('.panel')
+    panel?.setAttribute('data-arriving', '')
+    setTimeout(() => panel?.removeAttribute('data-arriving'), ARRIVAL)
+  }
+
   function visit(next: string, isFirst = false) {
+    if (isHome() && !isFirst) settle()
     const isDeeper = next.length > path.length
     path = next
     marked = new Set()
@@ -309,6 +320,7 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
   }
 
   function tap(point: Point) {
+    if (document.querySelector('.panel[data-arriving]')) return
     const id = stage.pick(lens.rayAt(point.x, point.y))?.id ?? ''
     if (id in switches) {
       play('click')

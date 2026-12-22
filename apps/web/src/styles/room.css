@@ -493,6 +493,9 @@
       margin: 0;
       max-width: none;
       animation: panel-in 260ms steps(7) 60ms backwards;
+      &[data-arriving] {
+        pointer-events: none;
+      }
     }
     /* What lies on an object fills it; its proportions are those of SCREEN, TV and PAGE in the game. */
     .panel[data-surface][data-size] {
