@@ -78,7 +78,9 @@ function measure(isHome: boolean): Rect {
   const left = nav && !isNarrow ? nav.offsetLeft + nav.offsetWidth : 0
   if (!cover?.offsetWidth) return rect(left, 0, innerWidth, innerHeight)
   const { offsetLeft, offsetTop, offsetWidth } = cover
-  if (isNarrow) {
+  const isOpen = cover.hasAttribute('open')
+  const isBeside = isOpen && offsetWidth < innerWidth * 0.8
+  if (isNarrow && !isBeside) {
     // The strip above the panel is thin: rather crop the furniture than shrink it.
     const height = Math.max(200, offsetTop - 56)
     const middle = (56 + offsetTop) / 2
@@ -86,7 +88,6 @@ function measure(isHome: boolean): Rect {
   }
   if (!isHome) return rect(left, 0, offsetLeft, innerHeight)
   // The dialog only covers a corner, so the room moves away without shrinking as much.
-  const isOpen = cover.hasAttribute('open')
   const aside = isOpen ? (offsetLeft + offsetWidth) * 0.7 : left
   return rect(aside, 0, innerWidth, innerHeight)
 }
