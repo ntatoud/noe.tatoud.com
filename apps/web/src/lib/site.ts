@@ -28,7 +28,7 @@ export const STATIC_PAGES = {
     path: '/projects',
     title: 'Projects | Noé Tatoud',
     description:
-      'Side projects and open-source work by Noé Tatoud, from a React renderer for HTTP servers to the Start UI starter kit.',
+      'Side projects and open-source work by Noé Tatoud, from a wishlist app for friends to the Start UI starter kit.',
   },
   talks: {
     path: '/talks',

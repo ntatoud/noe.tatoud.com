@@ -1,0 +1,45 @@
+---
+title: Courriel
+description: A keyboard-friendly desktop mail client for Gmail that lets your coding agent sort your inbox, with your approval.
+date: 2026-12-16
+published: true
+kind: personal
+repo: https://github.com/ntatoud/courriel
+tags:
+  - React
+  - TanStack Start
+  - Effect
+  - Electron
+  - MCP
+---
+
+## What Courriel does
+
+Courriel is a desktop mail client for Gmail. It reads and files your mail straight in Gmail over IMAP, and your credentials stay on your device.
+
+It covers the everyday work of an inbox:
+
+- **Keyboard first**: move through your mail and sort it without the mouse, with shortcuts you can change.
+- **Several accounts**: connect more than one Gmail account and switch between them from the sidebar.
+- **Less noise**: promotions, social and other automatic mail sit apart from the inbox, and you can unsubscribe from a sender and trash its mail in one go.
+- **Room for mistakes**: actions show at once, before Gmail answers, and you can undo them.
+
+## Let an agent sort your mail
+
+Courriel comes with an [MCP](/blog/what-is-mcp) server, so an agent on the same computer, like Claude Code or Codex, can search, read, label and archive your mail. It is off by default.
+
+Handing an inbox to an agent calls for some limits:
+
+- **It cannot send anything.** No new message, no reply, no draft.
+- **It never sees your app password.**
+- **It has to ask.** Deleting mail, unsubscribing, or changing a filter or a signature opens a dialog in Courriel. No answer means no, and no setting turns it off.
+
+A message can still carry instructions meant for the agent. Courriel marks what it hands over as untrusted, but an agent with other tools could be talked into using them, so keep an eye on what it does elsewhere.
+
+## Under the hood
+
+The interface is a TanStack Start app, and the API is an Effect `HttpApi` server. Electron runs both in a single process.
+
+## Where it stands
+
+Courriel is young and moving fast. There is no packaged download yet: to try it on macOS or Linux, build it from the source on GitHub.
