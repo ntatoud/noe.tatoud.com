@@ -77,12 +77,13 @@ uniform sampler2D u_depth;
 uniform vec2 u_range;
 uniform float u_plain;
 uniform vec3 u_sky;
+uniform float u_dark;
 out vec4 o_color;
 float random(vec2 at) {
   return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453);
 }
 // One star or none in each square, some with rays; they drift with the camera and twinkle.
-vec4 skyAt(vec2 pixel) {
+vec4 starAt(vec2 pixel) {
   vec2 at = floor(pixel + u_sky.xy);
   vec2 square = floor(at / 22.0);
   float chance = random(square);
@@ -95,6 +96,31 @@ vec4 skyAt(vec2 pixel) {
   if (max(away.x, away.y) > 0.0) shine *= 0.55;
   vec3 tone = chance < 0.2 ? vec3(1.0, 0.85, 0.45) : vec3(0.92, 0.9, 1.0);
   return vec4(tone * shine, shine);
+}
+const vec2 FIELD = vec2(150.0, 74.0);
+// One cloud or none in each field: bumps on a flat base, carried by the wind.
+vec4 cloudAt(vec2 pixel) {
+  vec2 at = floor(pixel + u_sky.xy + vec2(u_sky.z * 0.7, 0.0));
+  float row = floor(at.y / FIELD.y);
+  at.x += floor(random(vec2(row, 4.2)) * FIELD.x);
+  vec2 field = floor(at / FIELD);
+  if (random(field + 1.7) > 0.55) return vec4(0.0);
+  float size = 0.6 + 0.4 * random(field + 5.3);
+  vec2 from = at - field * FIELD - vec2(FIELD.x * 0.5, 22.0);
+  if (from.y < 0.0) return vec4(0.0);
+  float inside = -1.0;
+  for (int bump = 0; bump < 5; bump++) {
+    float chance = random(field + float(bump) * 2.9);
+    float side = float(bump) - 2.0;
+    float wide = (8.0 + chance * 13.0 - abs(side) * 1.5) * size;
+    inside = max(inside, wide - length(from - vec2(side * 13.0 * size, 0.0)));
+  }
+  if (inside < 0.0) return vec4(0.0);
+  bool isShaded = from.y < 3.0 || (from.y < 6.0 && mod(from.x + from.y, 2.0) < 1.0);
+  return vec4(isShaded ? vec3(0.83, 0.82, 0.98) : vec3(0.98, 0.97, 1.0), 1.0);
+}
+vec4 skyAt(vec2 pixel) {
+  return mix(cloudAt(pixel) * 0.9, starAt(pixel), u_dark);
 }
 float distanceAt(ivec2 at) {
   float depth = texelFetch(u_depth, at, 0).r * 2.0 - 1.0;
@@ -155,8 +181,8 @@ type Frame = {
   near: number
   far: number
   dark: number
-  // How far the stars have drifted, in pixels, and their twinkle.
-  sky: readonly [x: number, y: number, twinkle: number]
+  // How far the sky has drifted, in pixels, and the time that moves its stars and clouds.
+  sky: readonly [x: number, y: number, time: number]
   items: readonly DrawItem[]
   specks: readonly Speck[]
 }
@@ -478,6 +504,7 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
     gl.uniform2f(ink.at('u_range'), frame.near, frame.far)
     gl.uniform1f(ink.at('u_plain'), plain)
     gl.uniform3fv(ink.at('u_sky'), frame.sky)
+    gl.uniform1f(ink.at('u_dark'), frame.dark)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 

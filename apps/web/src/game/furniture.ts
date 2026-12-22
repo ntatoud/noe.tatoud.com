@@ -61,7 +61,7 @@ function floor(): Part[] {
   ]
 }
 
-const paper = wallpaper(INK.dusk, 0x9a9be0)
+const paper = wallpaper(0x6f78c9, 0xb9bcf2)
 
 function northWall(): Part[] {
   const isGlass = (u: number, v: number) => {
@@ -79,28 +79,87 @@ const wall = (x: number, y: number, width: number, depth: number): Part[] => [
   box(x, y, 0, width, depth, ROOM.z, paper),
 ]
 
-function moonAt(u: number, v: number, height: number) {
+const isGround = (u: number, v: number, height: number) => {
   const ridge = 3 * Math.sin(u / 7) + 2 * Math.sin(u / 3.1 + 1)
-  if (v <= height - 9 - Math.round(ridge)) return null
-  return noise(Math.floor(u / 4), Math.floor(v / 3), 6) > 0.7
-    ? dual(glow(0x9a8fd0), glow(0x4a4488))
-    : dual(glow(0xb9aee6), glow(0x5e57a0))
+  return v > height - 9 - Math.round(ridge)
 }
 
-function planetAt(x: number, y: number) {
+type Planet = { ring: number; bands: readonly [number, number, number] }
+
+// By day it is only a pale shape in the blue.
+const DAY_PLANET: Planet = {
+  ring: 0xe9f3ff,
+  bands: [0xc9d9ff, 0xb4c8fb, 0xa3b8f6],
+}
+const NIGHT_PLANET: Planet = {
+  ring: INK.star,
+  bands: [INK.pink, 0xd765b4, INK.plum],
+}
+
+function planetAt(x: number, y: number, { ring, bands }: Planet) {
   const tilt = y + x * 0.35
   const isRing = Math.abs(tilt) < 1 && Math.abs(x) < 13
   const isPlanet = Math.hypot(x, y) < 7.5
-  if (isRing && (!isPlanet || tilt > -0.4)) return glow(INK.star)
+  if (isRing && (!isPlanet || tilt > -0.4)) return ring
   if (!isPlanet) return null
-  return glow(y < -2 ? INK.pink : y < 3 ? 0xd765b4 : INK.plum)
+  return bands[y < -2 ? 0 : y < 3 ? 1 : 2]
 }
 
-function skyAt(v: number) {
-  if (v < 14) return dual(glow(0x3a2f94), glow(0x15143c))
-  return v < 30
-    ? dual(glow(0x5140b4), glow(0x1f1c54))
-    : dual(glow(0x7257cc), glow(0x2e2670))
+// Above the ground, in the pane next to the planet: the sun by day, a crescent by night.
+function sunAt(x: number, y: number) {
+  const far = Math.hypot(x, y)
+  if (far < 5) return 0xfff6c9
+  return far < 6.5 ? INK.star : far < 9 ? 0xc9e2ff : null
+}
+
+const crescentAt = (x: number, y: number) =>
+  Math.hypot(x, y) < 5.5 && Math.hypot(x - 3, y + 2) > 5 ? 0xfff0c2 : null
+
+const CLOUDS = [
+  { u: 13, v: 33, width: 9 },
+  { u: 36, v: 29, width: 6 },
+  { u: 29, v: 4, width: 7 },
+]
+
+// Ragged on top, flat below.
+function cloudAt(u: number, v: number) {
+  for (const cloud of CLOUDS) {
+    const across = (u - cloud.u) / cloud.width
+    const up = cloud.v - v
+    const top =
+      5 * Math.sqrt(1 - Math.min(1, across ** 2)) - (u % 5 === 0 ? 1 : 0)
+    if (up >= 0 && up < top) return up < 1 ? 0xd9e2ff : 0xfbfaff
+  }
+  return null
+}
+
+function dayAt(u: number, v: number, height: number) {
+  if (isGround(u, v, height))
+    return noise(Math.floor(u / 4), Math.floor(v / 3), 6) > 0.7
+      ? 0xb9a3ee
+      : 0xd3c4fb
+  const sky =
+    v < 12 ? 0x6ba4f6 : v < 24 ? 0x8bbcfb : v < 36 ? 0xb0d4fd : 0xffe2c6
+  return (
+    cloudAt(u, v) ??
+    sunAt(u - 10, v - 11) ??
+    planetAt(u - 32, v - 17, DAY_PLANET) ??
+    sky
+  )
+}
+
+function nightAt(u: number, v: number, height: number) {
+  if (isGround(u, v, height))
+    return noise(Math.floor(u / 4), Math.floor(v / 3), 6) > 0.7
+      ? 0x2a2660
+      : 0x393478
+  const sky = v < 14 ? 0x090a22 : v < 30 ? 0x10103a : 0x1d1850
+  const star = noise(u, v, 5)
+  return (
+    crescentAt(u - 10, v - 11) ??
+    planetAt(u - 32, v - 17, NIGHT_PLANET) ??
+    (star > 0.975 ? 0xf3efff : star > 0.95 ? 0x6d68b8 : sky)
+  )
 }
 
 function windowParts(): Part[] {
@@ -108,9 +167,7 @@ function windowParts(): Part[] {
   const width = x1 - x0
   const height = z1 - z0
   const view: Paint = (_, u, v) =>
-    moonAt(u, v, height) ??
-    planetAt(u - 30, v - 16) ??
-    (noise(u, v, 5) > 0.965 ? glow(0xf3efff) : skyAt(v))
+    dual(glow(dayAt(u, v, height)), glow(nightAt(u, v, height)))
   const frame = byFace(shade(INK.mist, 1.04), INK.mist, INK.lilac)
   const middle = x0 + width / 2
   return [
@@ -389,7 +446,7 @@ function door(): Part[] {
     if (Math.hypot(u - width / 2 + 0.5, (v - 18) * 0.95) < 7)
       return v === 18 || u === width / 2
         ? INK.grape
-        : dual(glow(0x8fb4ff), glow(0x39466f))
+        : dual(glow(0xa9d2ff), glow(0x181c48))
     const panel = u > 5 && u < width - 6 && v > 52 && v < 84
     if (panel) return u === 6 || v === 53 ? INK.grape : shade(INK.violet, 0.94)
     if (v > 36 && v < 41 && u > 11 && u < width - 12)

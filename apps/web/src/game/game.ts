@@ -497,7 +497,7 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
   function dim(seconds: number) {
     const target = hooks.isDark() ? 1 : 0
     if (dark === target) return false
-    const step = isCalm() ? 1 : seconds * 3
+    const step = isCalm() ? 1 : seconds / 0.6
     dark = dark < target ? Math.min(1, dark + step) : Math.max(0, dark - step)
     return true
   }

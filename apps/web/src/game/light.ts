@@ -8,11 +8,13 @@ const unit = ([x, y, z]: Vector): Vector => {
 
 type Lamp = { at: Vector; color: Vector; reach: number }
 
+// Only lit by night: the floor lamp, the desk lamp, the monitor, the television and the moon in the window.
 const LAMPS: readonly Lamp[] = [
-  { at: [12, 105, 62], color: [1.05, 0.72, 0.34], reach: 230 },
-  { at: [45, 24, 60], color: [0.85, 0.6, 0.28], reach: 90 },
-  { at: [83, 46, 70], color: [0.16, 0.4, 0.46], reach: 90 },
-  { at: [50, 168, 52], color: [0.18, 0.3, 0.52], reach: 100 },
+  { at: [12, 105, 62], color: [1.95, 1.2, 0.36], reach: 220 },
+  { at: [45, 24, 60], color: [1.5, 1, 0.3], reach: 95 },
+  { at: [83, 46, 70], color: [0.22, 0.5, 0.66], reach: 90 },
+  { at: [50, 168, 52], color: [0.3, 0.4, 0.86], reach: 110 },
+  { at: [166, 12, 80], color: [0.16, 0.28, 0.56], reach: 130 },
 ]
 
 export const WINDOW = { x0: 144, x1: 188, z0: 50, z1: 104 }
@@ -23,14 +25,14 @@ const TO_WINDOW = unit([0.34, -1, 0.86])
 type Sky = { ambient: Vector; sun: Vector; beam: Vector }
 
 const DAY: Sky = {
-  ambient: [0.63, 0.6, 0.69],
-  sun: [0.48, 0.43, 0.32],
-  beam: [0.34, 0.27, 0.08],
+  ambient: [0.82, 0.8, 0.84],
+  sun: [0.5, 0.43, 0.28],
+  beam: [0.6, 0.56, 0],
 }
 const NIGHT: Sky = {
-  ambient: [0.5, 0.46, 0.64],
-  sun: [0.03, 0.04, 0.08],
-  beam: [0.1, 0.16, 0.3],
+  ambient: [0.27, 0.27, 0.46],
+  sun: [0.02, 0.03, 0.07],
+  beam: [0.24, 0.32, 0.46],
 }
 
 const HEMISPHERE = (

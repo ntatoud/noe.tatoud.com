@@ -91,8 +91,13 @@
   --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   /* Read by the vendored typeset. */
   --radius: 0px;
-  /* What surrounds the room. */
-  --outside: oklch(0.36 0.13 284);
+  /* The sky around the room, from top to bottom, with two glows in it. */
+  --sky-high: oklch(0.66 0.13 268);
+  --sky: oklch(0.79 0.09 278);
+  --sky-low: oklch(0.91 0.055 40);
+  --sky-glow: oklch(0.96 0.09 92 / 0.85);
+  --sky-haze: oklch(0.88 0.08 340 / 0.6);
+  --on-sky: oklch(0.25 0.08 284);
   --frame: oklch(0.24 0.085 284);
 }
 
@@ -118,7 +123,12 @@
     --border: oklch(0.34 0.06 282);
     --input: oklch(0.34 0.06 282);
     --ring: oklch(0.86 0.155 88);
-    --outside: oklch(0.16 0.055 278);
+    --sky-high: oklch(0.14 0.05 278);
+    --sky: oklch(0.165 0.06 280);
+    --sky-low: oklch(0.21 0.085 286);
+    --sky-glow: oklch(0.5 0.19 310 / 0.36);
+    --sky-haze: oklch(0.5 0.13 235 / 0.3);
+    --on-sky: oklch(0.96 0.015 288);
     --frame: oklch(0.1 0.035 278);
   }
 }
