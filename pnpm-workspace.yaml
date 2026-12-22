@@ -46,6 +46,6 @@ catalog:
   vitest: 5.1.2
   yaml: 2.9.1
 
-onlyBuiltDependencies:
-  - esbuild
-  - lefthook
+allowBuilds:
+  esbuild: true
+  lefthook: true
