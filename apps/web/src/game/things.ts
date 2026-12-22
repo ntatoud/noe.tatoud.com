@@ -8,6 +8,7 @@ import {
   EAST,
   glow,
   type Paint,
+  type Painter,
   type Part,
   SOUTH,
   TOP,
@@ -328,23 +329,25 @@ const duck: readonly Part[] = [
   ball(0, 0, 3.4, 5, 4, 3.4, 0xf4c63d),
   ball(-4, 0, 5, 2, 2, 1.6, 0xe0ad2c),
   ball(2, 0, 8.4, 3, 3, 3, 0xf4c63d),
-  ball(5, 0.6, 7.8, 1.8, 1.5, 0.8, 0xe2763a),
+  ball(5, 0, 7.8, 1.8, 1.5, 0.8, 0xe2763a),
   ball(3.6, 2.2, 9.2, 0.7, 0.7, 0.8, INK.soot),
+  ball(3.6, -2.2, 9.2, 0.7, 0.7, 0.8, INK.soot),
 ]
 
+// Without its lids, a drum shows its inside.
+const hollow =
+  (color: number, base = color): Painter =>
+  (face, _, v) =>
+    face !== SOUTH ? -1 : v > 4 ? base : color
+
 const mug: readonly Part[] = [
-  drum(0, 0, 0, 3.4, 3.6, 8, (face, u, v) =>
-    face === TOP
-      ? Math.hypot(u - 3, v - 3) < 2.8
-        ? 0x5b3626
-        : INK.paper
-      : v === 2 || v === 3
-        ? INK.violet
-        : INK.paper,
-  ),
-  box(-1, 3, 2, 2, 3, 1, INK.paper),
-  box(-1, 5, 2, 2, 1, 4, INK.paper),
-  box(-1, 3, 5, 2, 3, 1, INK.paper),
+  drum(0, 0, 0, 3.7, 4.3, 8, hollow(INK.paper, INK.violet)),
+  drum(0, 0, 8, 4.3, 3.4, 0.3, hollow(INK.paper)),
+  drum(0, 0, 6.8, 3.4, 3.4, 1.5, hollow(INK.lilac)),
+  drum(0, 0, 6.8, 3.4, 3.4, 0.2, 0x5b3626),
+  box(3.6, -0.8, 5.6, 2.8, 1.6, 1.2, INK.paper),
+  box(6.4, -0.8, 2.2, 1.2, 1.6, 4.6, INK.paper),
+  box(3.6, -0.8, 2.2, 2.8, 1.6, 1.2, INK.paper),
 ]
 
 const gamepad: readonly Part[] = [
@@ -379,7 +382,7 @@ const fern: readonly Part[] = [
 
 // Decoration, always in the same place.
 export const toys = (): Actor[] => [
-  fixture('mug', mug, { x: 118, y: 19, z: DESK.z, turn: 1 }),
+  fixture('mug', mug, { x: 118, y: 19, z: DESK.z }),
   fixture('duck', duck, { x: 112, y: 32, z: DESK.z, turn: 1 }),
   fixture('gamepad', gamepad, { x: 122, y: 118, z: 1 }),
   fixture('fern', fern, { x: 184, y: 12, z: 34 }),
