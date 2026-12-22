@@ -10,11 +10,13 @@ import { navItems } from './site-config'
 export function Header() {
   return (
     <header className="hud" data-slot="header">
-      <Link to="/" aria-label="Noé Tatoud, home" className="hud-name">
+      <Link to="/" className="hud-name">
         <span aria-hidden className="hud-monogram">
           N
         </span>
-        Noé Tatoud
+        <span>
+          Noé Tatoud<span className="sr-only">, home</span>
+        </span>
       </Link>
       <nav aria-label="Primary" className="hud-nav" data-slot="hud-nav">
         <ul>

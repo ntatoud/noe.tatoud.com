@@ -1,9 +1,11 @@
 import type { Actor } from './actor'
 import type { Lens } from './camera'
 import { illuminate } from './light'
+import { createPacer } from './pace'
 import {
   type Bounds,
   boundsOf,
+  type Chart,
   enter,
   type Part,
   type Ray,
@@ -19,7 +21,7 @@ type Body = Actor & {
   bounds: Bounds
 }
 
-const SLICE = 10
+const sizeOf = ({ width, height }: Chart) => width * height
 
 type Hit = { id: string; at: Vector }
 
@@ -48,12 +50,23 @@ function modelMatrix({ x, y, z, turn, lift, slide, squash, scale }: Actor) {
   ])
 }
 
-export function createStage(
+export type Stage = Awaited<ReturnType<typeof createStage>>
+
+export async function createStage(
   canvas: HTMLCanvasElement,
   actors: readonly Actor[],
   // Drawn first and never outlined: floor and walls.
   plain: number,
 ) {
+  const pace = createPacer()
+  const context = canvas.getContext('webgl2', {
+    alpha: true,
+    antialias: false,
+    depth: false,
+  })
+  if (!context) throw new Error('[game] WebGL 2 is not available')
+  await pace()
+
   const space = createSpace()
   const bodies: Body[] = actors.map((actor, index) =>
     Object.assign(actor, {
@@ -63,16 +76,10 @@ export function createStage(
   )
   const byId = new Map(bodies.map((body) => [body.id, body]))
   const size = { width: 1, height: 1 }
-  let renderer = start()
+  let renderer = start(context)
   let lighting = 0
 
-  function start() {
-    const gl = canvas.getContext('webgl2', {
-      alpha: true,
-      antialias: false,
-      depth: false,
-    })
-    if (!gl) throw new Error('[game] WebGL 2 is not available')
+  function start(gl: WebGL2RenderingContext) {
     const made = createRenderer(gl, plain)
     made.load(bodies.map((body) => body.parts))
     return made
@@ -84,23 +91,37 @@ export function createStage(
     return body
   }
 
-  // Short tasks, so the page stays responsive meanwhile.
-  async function lightUp() {
+  async function lightUp(report?: (progress: number) => void) {
     lighting += 1
     const run = lighting
-    let since = performance.now()
-    for (const body of bodies) {
-      for (const slot of renderer.slotsOf(body.number)) {
-        renderer.upload(slot, illuminate(slot.chart, body, space))
-        if (performance.now() - since < SLICE) continue
-        await new Promise((resume) => setTimeout(resume))
+    const pause = createPacer()
+    const work = bodies.flatMap((body) =>
+      renderer.slotsOf(body.number).map((slot) => ({ body, slot })),
+    )
+    const total = work.reduce((sum, { slot }) => sum + sizeOf(slot.chart), 0)
+    let done = 0
+    for (const { body, slot } of work) {
+      const { chart } = slot
+      const rows = illuminate(chart, body, space)
+      let row = rows.next()
+      while (!row.done) {
+        await pause()
         if (run !== lighting) return
-        since = performance.now()
+        row = rows.next()
       }
+      // Repainted meanwhile: it already has its light.
+      if (slot.chart === chart) renderer.upload(slot, row.value)
+      done += sizeOf(chart)
+      report?.(done / total)
     }
   }
 
-  for (const body of bodies) if (!body.sheer && !body.hidden) space.add(body)
+  function lightNow(chart: Chart, body: Body) {
+    const rows = illuminate(chart, body, space)
+    let row = rows.next()
+    while (!row.done) row = rows.next()
+    return row.value
+  }
 
   // Same shapes with another paint: a screen that changes, a clock that ticks.
   function repaint(id: string, parts: readonly Part[]) {
@@ -112,7 +133,8 @@ export function createStage(
       const slot = slots.find(({ chart: old }) => old === before[index])
       if (!slot) return
       slot.chart = chart
-      renderer.upload(slot, illuminate(chart, body, space))
+      // Before that, `lightUp` will come to it.
+      if (lighting > 0) renderer.upload(slot, lightNow(chart, body))
     })
     body.parts = parts
   }
@@ -179,10 +201,16 @@ export function createStage(
 
   canvas.addEventListener('webglcontextlost', (event) => event.preventDefault())
   canvas.addEventListener('webglcontextrestored', () => {
-    renderer = start()
+    renderer = start(context)
     renderer.resize(size.width, size.height)
     void lightUp()
   })
+
+  for (const body of bodies) {
+    if (!body.sheer && !body.hidden) space.add(body)
+    await pace()
+  }
+  await renderer.compiled()
 
   return {
     find: (id: string): Actor => find(id),

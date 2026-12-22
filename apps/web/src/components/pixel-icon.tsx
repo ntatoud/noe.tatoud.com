@@ -1,3 +1,5 @@
+import { pixelPath } from '@/lib/pixel-path'
+
 // Drawn on a 12 by 12 grid, one character per pixel, to match the room.
 const ICONS = {
   home: `
@@ -409,18 +411,6 @@ export type IconName = keyof typeof ICONS
 
 const SIZE = 12
 
-// One path for the whole icon, with a rectangle for each horizontal run.
-const outline = (drawing: string) =>
-  drawing
-    .trim()
-    .split('\n')
-    .flatMap((row, y) =>
-      [...row.matchAll(/#+/g)].map(
-        ({ index, 0: run }) => `M${index} ${y}h${run.length}v1h-${run.length}z`,
-      ),
-    )
-    .join('')
-
 type PixelIconProps = { name: IconName; className?: string }
 
 export function PixelIcon({ name, className = 'size-4' }: PixelIconProps) {
@@ -433,7 +423,7 @@ export function PixelIcon({ name, className = 'size-4' }: PixelIconProps) {
       className={className}
       data-icon={name}
     >
-      <path d={outline(ICONS[name])} />
+      <path d={pixelPath(ICONS[name])} />
     </svg>
   )
 }

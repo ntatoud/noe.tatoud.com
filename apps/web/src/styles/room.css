@@ -273,6 +273,7 @@
     @apply font-display;
   }
   .controls,
+  .loader,
   .room,
   .room-tip,
   .sound-on,
@@ -342,6 +343,70 @@
       &:active {
         cursor: grabbing;
       }
+    }
+
+    /* Fills the part of the screen that no text covers. */
+    .loader {
+      --progress: 0;
+      --dog: 6.5rem;
+      --stars: 9rem;
+      position: fixed;
+      inset: 0 0 0 31.5rem;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 0.75rem;
+      color: oklch(0.96 0.015 288);
+      pointer-events: none;
+    }
+    .room[data-ready] ~ .loader {
+      opacity: 0;
+      visibility: hidden;
+      transition:
+        opacity 240ms steps(4),
+        visibility 0s 240ms;
+    }
+    .loader-track {
+      position: relative;
+      width: calc(var(--dog) + var(--stars));
+      border-bottom: 3px solid var(--color-nebula-400);
+    }
+    .loader-dog {
+      width: var(--dog);
+      translate: calc(var(--progress) * var(--stars)) 0;
+      transition: translate 160ms linear;
+    }
+    .loader-legs {
+      animation: trot 320ms steps(1) infinite;
+      &:last-child {
+        visibility: hidden;
+        animation-delay: -160ms;
+      }
+    }
+    /* The dog eats them: they are cut where its nose is. */
+    .loader-stars {
+      position: absolute;
+      top: calc(var(--dog) * 0.27);
+      left: var(--dog);
+      display: flex;
+      justify-content: space-around;
+      width: var(--stars);
+      color: var(--color-star-300);
+      clip-path: inset(0 0 0 calc(var(--progress) * 100%));
+      transition: clip-path 160ms linear;
+    }
+    .loader-lines {
+      font-size: 1.125rem;
+      @apply font-display;
+    }
+    body:has(.panel) .loader {
+      inset: 0 min(27rem, 46vw) 0 5.5rem;
+    }
+    body:has(.panel[data-size='read']) .loader {
+      right: min(50rem, 60vw);
+    }
+    body:has(.panel[data-surface]) .loader {
+      display: none;
     }
 
     .hud {
@@ -437,6 +502,9 @@
 
     /* A book from the future: its two pages are one screen. */
     .panel[data-surface][data-skin='book'] {
+      .panel-label {
+        opacity: 1;
+      }
       --bar: transparent;
       --on-bar: var(--muted-foreground);
       .panel-bar {
@@ -723,6 +791,18 @@
           padding-inline: 1.25rem;
         }
       }
+      .loader {
+        inset: 4rem 0 45dvh;
+      }
+      body:has(.panel) .loader {
+        --dog: 4.875rem;
+        inset: 4rem 0 auto;
+        height: calc(max(6.5rem, 22dvh) - 4rem);
+      }
+      body:has(.panel) .loader-lines,
+      body:has(.panel[data-size='read']) .loader {
+        display: none;
+      }
       .dialog {
         right: 9px;
         bottom: calc(3.5rem + 12px + env(safe-area-inset-bottom));
@@ -756,6 +836,14 @@
   }
 }
 
+@keyframes trot {
+  from {
+    visibility: visible;
+  }
+  50% {
+    visibility: hidden;
+  }
+}
 @keyframes panel-in {
   from {
     opacity: 0;

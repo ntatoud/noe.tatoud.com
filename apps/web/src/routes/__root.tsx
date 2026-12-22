@@ -6,6 +6,7 @@ import pixelifyLatin from '@fontsource-variable/pixelify-sans/files/pixelify-san
 import { ErrorPage } from '@/components/error/error-page'
 import { NotFound } from '@/components/error/not-found'
 import { Header } from '@/layout/header'
+import { Loader } from '@/layout/loader'
 import { HEAD_SCRIPT } from '@/lib/head-script'
 import { FEEDS, FEED_TITLE } from '@/lib/site'
 
@@ -61,6 +62,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         </a>
         {/* Drawn by src/game; everything it shows is also in the markup. */}
         <canvas className="room" data-slot="room" aria-hidden />
+        <Loader />
         <Header />
         {children}
         <span aria-hidden hidden className="room-tip" data-slot="room-tip" />

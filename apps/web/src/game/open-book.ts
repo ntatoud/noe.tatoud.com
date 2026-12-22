@@ -3,7 +3,7 @@ import type { Surface } from './camera'
 import type { createAnimator } from './effects'
 import { INK, shade } from './paint'
 import { box, dual, EAST, glow, type Paint, type Vector } from './parts'
-import type { createStage } from './stage'
+import type { Stage } from './stage'
 
 const PAGE = { width: 33, height: 44 }
 const AT: Vector = [64, 56, 71]
@@ -63,7 +63,7 @@ const part = (t: number, from: number, to: number) =>
   ease(Math.min(1, Math.max(0, (t - from) / (to - from))))
 
 export function createReader(
-  stage: ReturnType<typeof createStage>,
+  stage: Stage,
   { animate }: ReturnType<typeof createAnimator>,
 ) {
   const left = stage.find('open-book-left')

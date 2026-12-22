@@ -2,7 +2,7 @@ import type { Lens } from './camera'
 import { channelAfter, CHANNELS, FM, receive } from './channels'
 import { DIAL, radio, RADIO_MIDDLE } from './furniture'
 import { setRadio } from './sound'
-import type { createStage } from './stage'
+import type { Stage } from './stage'
 
 const root = document.documentElement
 
@@ -13,10 +13,7 @@ const part = <T extends HTMLElement>(name: string) =>
 const dialInput = () => part<HTMLInputElement>('-frequency')
 
 // The radio on the cabinet: its needle in the room, its controls in the page, and what it plays.
-export function createRadio(
-  stage: ReturnType<typeof createStage>,
-  onChange: () => void,
-) {
+export function createRadio(stage: Stage, onChange: () => void) {
   let isOn = false
   let isOpen = false
   let frequency = CHANNELS[0].frequency

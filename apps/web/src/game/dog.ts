@@ -2,7 +2,7 @@ import { type Actor, fixture } from './actor'
 import { INK, shade } from './paint'
 import { ball, type Bounds, glow, type Part, type Vector } from './parts'
 
-const COAT = {
+export const COAT = {
   light: 0xe3eaf6,
   silver: 0xa3b1cf,
   slate: 0x5f6988,

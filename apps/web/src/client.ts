@@ -1,7 +1,8 @@
 // Side-effect imports: they emit the content images and the stylesheet into the client build (ADR-0012).
 import 'virtual:content'
 import '@/styles/index.css'
-import { createGame } from '@/game/game'
+import { createGame, type Game } from '@/game/game'
+import { createLoader } from '@/lib/loader'
 
 const root = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
@@ -50,32 +51,44 @@ function isDark() {
   )
 }
 
-function startGame() {
-  const canvas = document.querySelector<HTMLCanvasElement>('[data-slot=room]')
-  if (!canvas || root.dataset.game !== 'on') return null
-  try {
-    return createGame(canvas, {
-      isDark,
-      toggleTheme,
-      go: (path) => location.assign(path),
-    })
-  } catch (error) {
-    // The page is complete without the room: show it as a plain document.
-    console.error(error)
-    delete root.dataset.game
-    return null
-  }
+let game: Game | null = null
+
+const nextPaint = () =>
+  new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
+
+// The page is complete without the room: show it as a plain document.
+function giveUp(error: unknown) {
+  console.error(error)
+  game = null
+  delete root.dataset.game
+  return null
 }
 
-const game = startGame()
+async function openRoom() {
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-slot=room]')
+  if (!canvas || root.dataset.game !== 'on') return null
+  // The text comes first: it is readable while the room loads.
+  await nextPaint()
+  game = await createGame(canvas, {
+    isDark,
+    toggleTheme,
+    go: (path) => location.assign(path),
+  })
+  game.visit(location.pathname, true)
+  game.start(createLoader()).catch(giveUp)
+  return game
+}
+
+// For the buttons: a click made while the room is built counts too.
+const room = openRoom().catch(giveUp)
 
 const actions: Record<string, (button: HTMLElement) => unknown> = {
   'toggle-theme': toggleTheme,
-  'toggle-sound': () => game?.toggleSound(),
-  'open-radio': () => game?.openRadio(),
-  'previous-channel': () => game?.seek(-1),
-  'next-channel': () => game?.seek(1),
-  recenter: () => game?.recenter(),
+  'toggle-sound': async () => (await room)?.toggleSound(),
+  'open-radio': async () => (await room)?.openRadio(),
+  'previous-channel': async () => (await room)?.seek(-1),
+  'next-channel': async () => (await room)?.seek(1),
+  recenter: async () => (await room)?.recenter(),
   'copy-email': copyEmail,
   fullscreen: (button) =>
     button.closest('figure')?.querySelector('iframe')?.requestFullscreen(),
@@ -127,8 +140,6 @@ function setUpPage() {
 
 setUpPage()
 delete root.dataset.filtering
-game?.visit(location.pathname, true)
-game?.start()
 
 const pages = new Map<string, Promise<Document>>()
 
@@ -176,7 +187,7 @@ const panelBody = () =>
 
 // Without the game the page itself scrolls.
 const scroller = () =>
-  (game && panelBody()) ?? document.scrollingElement ?? root
+  (root.dataset.game ? panelBody() : null) ?? document.scrollingElement ?? root
 
 function markCurrentPlace(path: string) {
   for (const link of document.querySelectorAll('[data-slot=hud-nav] a')) {

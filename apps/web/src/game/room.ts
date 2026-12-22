@@ -5,7 +5,7 @@ import {
   organizationsOf,
 } from '@/features/experiences/organizations'
 
-import { fixture } from './actor'
+import { type Actor, fixture } from './actor'
 import type { Pose, Surface } from './camera'
 import { dog } from './dog'
 import {
@@ -27,24 +27,33 @@ export const organizations = organizationsOf(experiences)
 const colorOf = ({ color }: Organization) =>
   color ? Number.parseInt(color.slice(1), 16) : INK.navy
 
-export const actors = (now: Date) => [
-  ...furniture(now),
-  fixture('radio', radio(false)),
-  fixture('radio-needle', radioNeedle(), { sheer: true }),
-  ...openBook(),
-  ...blogPosts.map((post, index) => book(post.slug, index)),
-  ...projects.map((project, index) =>
-    icon(project.slug, `${project.title} ${project.description ?? ''}`, index),
-  ),
-  ...talks.map((talk, index) => tape(talk.slug, index)),
-  ...dog(),
-  ...toys(),
-  ...keepsakes(
-    organizations.map((organization) => ({
-      ...organization,
-      color: colorOf(organization),
-    })),
-  ),
+// In several steps, for the page to stay responsive between them.
+export const BUILDERS: readonly (() => readonly Actor[])[] = [
+  () => furniture(new Date()),
+  () => [
+    fixture('radio', radio(false)),
+    fixture('radio-needle', radioNeedle(), { sheer: true }),
+    ...openBook(),
+  ],
+  () => blogPosts.map((post, index) => book(post.slug, index)),
+  () =>
+    projects.map((project, index) =>
+      icon(
+        project.slug,
+        `${project.title} ${project.description ?? ''}`,
+        index,
+      ),
+    ),
+  () => talks.map((talk, index) => tape(talk.slug, index)),
+  dog,
+  toys,
+  () =>
+    keepsakes(
+      organizations.map((organization) => ({
+        ...organization,
+        color: colorOf(organization),
+      })),
+    ),
 ]
 
 type Station = {
