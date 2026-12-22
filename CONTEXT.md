@@ -57,6 +57,10 @@ _Avoid_: modal, drawer, sidebar
 What stands for one organization of the Experiences: its logo, made solid. Schools hang in frames on the wall, all the others stand on the shelf. An organization without a model gets a cup, a school a diploma.
 _Avoid_: trophy, icon
 
+**Channel**:
+One of the radio's frequencies, with its own synthesized music. Between two Channels there is only static. The radio is not a Station: it has no page, only controls on the home page.
+_Avoid_: station (a Station is a place in the Room), track, playlist
+
 **Talk**:
 A reusable piece of speaking content — a title, description, kind (talk/workshop), optional slides/docs resource, and a markdown body. A talk is delivered at one or more Events.
 _Avoid_: presentation, session

@@ -1,4 +1,5 @@
 import { type Actor, fixture } from './actor'
+import { CHANNELS, FM } from './channels'
 import { WINDOW } from './light'
 import { art, byFace, framed, INK, noise, planks, shade, wood } from './paint'
 import {
@@ -511,23 +512,67 @@ function floorLamp(): Part[] {
   ]
 }
 
+const RADIO = { x: 142, y: 6, z: 34, width: 32, depth: 9, height: 14 }
+
+// The glass in front of the needle, on the south side of the radio: one texel per megahertz.
+export const DIAL = {
+  x: RADIO.x + 10,
+  y: RADIO.y + RADIO.depth,
+  z: RADIO.z + 6,
+  width: 20,
+  height: 6,
+}
+
+export const RADIO_MIDDLE = [
+  RADIO.x + RADIO.width / 2,
+  RADIO.y + RADIO.depth,
+  RADIO.z + RADIO.height / 2,
+] as const
+
+const CHANNEL_MARKS = CHANNELS.map(({ frequency }) =>
+  Math.floor(((frequency - FM.low) / (FM.high - FM.low)) * DIAL.width),
+)
+
+// A tick every two megahertz above, the channels below.
+function dialAt(across: number, down: number, isOn: boolean) {
+  const isTick = down === 0 && across % 2 === 1
+  const isChannel = down > 3 && CHANNEL_MARKS.includes(across)
+  if (isTick || isChannel) return isOn ? glow(0xc9702e) : INK.oak
+  return isOn ? glow(0xffd98a) : INK.lilac
+}
+
 export function radio(isOn: boolean): Part[] {
+  const { x, y, z, width, depth, height } = RADIO
+  const left = DIAL.x - x
+  const isWithin = (value: number, low: number, high: number) =>
+    value >= low && value < high
+  const front: Painter = (_, u, v) => {
+    if (isWithin(u, 2, 9) && isWithin(v, 2, 12))
+      return (u + v) % 2 ? INK.soot : INK.lilac
+    if (isWithin(u, left, left + DIAL.width) && isWithin(v, 2, 2 + DIAL.height))
+      return dialAt(u - left, v - 2, isOn)
+    if (isWithin(u, 27, 30) && isWithin(v, 9, 12)) return INK.mist
+    return v === 10 && isWithin(u, 10, 25) ? INK.grape : INK.violet
+  }
   return [
-    box(144, 6, 34, 24, 9, 14, (face, u, v) => {
-      if (face !== SOUTH) return INK.violet
-      if (u > 1 && u < 11 && v > 2 && v < 12)
-        return (u + v) % 2 ? INK.soot : INK.lilac
-      if (u > 12 && u < 22 && v > 2 && v < 6)
-        return isOn ? glow(u % 3 ? 0xffd98a : 0xf29a4a) : INK.lilac
-      if (v > 7 && v < 11 && (u === 14 || u === 15 || u === 19 || u === 20))
-        return INK.mist
-      return INK.violet
-    }),
+    box(x, y, z, width, depth, height, byFace(INK.violet, front, INK.violet)),
     ...[...Array(14).keys()].map((step) =>
-      box(165 + step * 0.45, 8, 48 + step, 1, 1, 1.5, INK.silver),
+      box(
+        x + width - 5 + step * 0.45,
+        y + 2,
+        z + height + step,
+        1,
+        1,
+        1.5,
+        INK.silver,
+      ),
     ),
   ]
 }
+
+export const radioNeedle = (): Part[] => [
+  box(DIAL.x - 0.4, DIAL.y, DIAL.z, 0.8, 0.4, DIAL.height, glow(0xd9405f)),
+]
 
 function rug(): Part[] {
   const width = 104

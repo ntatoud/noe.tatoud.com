@@ -72,6 +72,9 @@ const game = startGame()
 const actions: Record<string, (button: HTMLElement) => unknown> = {
   'toggle-theme': toggleTheme,
   'toggle-sound': () => game?.toggleSound(),
+  'open-radio': () => game?.openRadio(),
+  'previous-channel': () => game?.seek(-1),
+  'next-channel': () => game?.seek(1),
   recenter: () => game?.recenter(),
   'copy-email': copyEmail,
   fullscreen: (button) =>

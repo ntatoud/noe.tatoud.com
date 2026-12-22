@@ -5,6 +5,7 @@ import { PixelIcon } from '@/components/pixel-icon'
 import { ButtonLink } from '@/components/ui/button-link'
 
 import { LatestActivity } from './latest-activity'
+import { RadioTuner } from './radio-tuner'
 
 type HomePageProps = {
   posts: readonly BlogPost[]
@@ -86,8 +87,20 @@ export function HomePage({
               </Link>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              className="sign"
+              data-spot="radio"
+              data-action="open-radio"
+            >
+              <span className="sign-label">Radio</span>
+            </button>
+          </li>
         </ul>
       </nav>
+
+      <RadioTuner />
 
       <ul className="controls" aria-label="Controls" data-slot="controls">
         <li>

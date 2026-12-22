@@ -10,11 +10,12 @@ import {
   type Surface,
 } from './camera'
 import { createAnimator, isCalm } from './effects'
-import { clock, radio, SHELL_SIZE } from './furniture'
+import { clock, SHELL_SIZE } from './furniture'
 import { listen, type Point } from './input'
 import { createReader, SPREAD } from './open-book'
 import { createParticles } from './particles'
 import type { Vector } from './parts'
+import { createRadio } from './radio'
 import {
   actors,
   documentAt,
@@ -24,14 +25,14 @@ import {
   nameOf,
   organizations,
   OVERVIEW,
+  RADIO_VIEW,
   STATIONS,
   stationOf,
 } from './room'
-import { play, setSound } from './sound'
+import { play } from './sound'
 import { ROOM } from './space'
 import { createStage } from './stage'
 
-const root = document.documentElement
 const RADIANS = Math.PI / 180
 
 const clamp = (value: number, low: number, high: number) =>
@@ -73,7 +74,7 @@ function measure(isHome: boolean): Rect {
   const nav = document.querySelector<HTMLElement>('[data-slot=hud-nav]')
   const isNarrow = nav !== null && nav.offsetWidth > innerWidth * 0.8
   const left = nav && !isNarrow ? nav.offsetLeft + nav.offsetWidth : 0
-  if (!cover) return rect(left, 0, innerWidth, innerHeight)
+  if (!cover?.offsetWidth) return rect(left, 0, innerWidth, innerHeight)
   const { offsetLeft, offsetTop, offsetWidth } = cover
   if (isNarrow) {
     // The strip above the panel is thin: rather crop the furniture than shrink it.
@@ -96,7 +97,8 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
   const reader = createReader(stage, animator)
 
   let path = '/'
-  let isSounding = false
+  // Asked for from another page: it opens once the room is back.
+  let isRadioNext = false
   let goal: Pose = { ...OVERVIEW }
   let pose: Pose = { ...OVERVIEW, yaw: 100, pitch: 62, span: 760 }
   let goalFree: Rect = { x: 0, y: 0, ...screenSize() }
@@ -108,6 +110,10 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
   let reading: { panel: HTMLElement; surface: Surface; rect: Rect } | null =
     null
 
+  const radio = createRadio(stage, () => {
+    isStale = true
+  })
+
   const isHome = () => path === '/'
   const station = () => STATIONS[placeOf(path)]
 
@@ -115,6 +121,11 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     ...OVERVIEW,
     // A tall screen shows the room by its width, so it can come closer.
     span: innerHeight > innerWidth ? 420 : OVERVIEW.span,
+  })
+
+  const radioPose = (): Pose => ({
+    ...RADIO_VIEW.pose,
+    span: innerHeight > innerWidth ? 38 : RADIO_VIEW.pose.span,
   })
 
   function jumpIfCalm() {
@@ -147,7 +158,8 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     const place = station()
     reading = null
     goalFree = measure(isHome())
-    if (isHome()) goal = overview()
+    if (radio.isOpen()) goal = radioPose()
+    else if (isHome()) goal = overview()
     else if (panel && place) {
       const rect = rectOf(panel)
       const surface = place.surface ?? SPREAD
@@ -172,6 +184,9 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     path = next
     marked = new Set()
     canvas.dataset.place = isHome() ? 'room' : 'station'
+    if (isHome() && isRadioNext) radio.open()
+    else radio.close()
+    isRadioNext = false
     aim()
 
     if (isFirst && reading) {
@@ -193,16 +208,27 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       return
     }
     play('back')
-    goal = overview()
+    radio.close()
+    aim()
     jumpIfCalm()
   }
 
-  function toggleSound() {
-    isSounding = !isSounding
-    root.dataset.sound = isSounding ? 'on' : 'off'
-    setSound(isSounding)
-    stage.repaint('radio', radio(isSounding))
+  function openRadio() {
+    if (!isHome()) {
+      // Browsers only let sound start during the click itself.
+      radio.turnOn()
+      isRadioNext = true
+      hooks.go('/')
+      return
+    }
+    radio.open()
+    play('zoom')
+    marked = new Set()
+    aim()
+    jumpIfCalm()
   }
+
+  const useRadio = () => (radio.isOpen() ? radio.toggle() : openRadio())
 
   async function pet() {
     const head = stage.find('cat-head')
@@ -222,7 +248,8 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
   const switches: Record<string, () => unknown> = {
     lamp: hooks.toggleTheme,
     'desk-lamp': hooks.toggleTheme,
-    radio: toggleSound,
+    radio: useRadio,
+    'radio-needle': useRadio,
     cat: pet,
     'cat-head': pet,
   }
@@ -270,6 +297,10 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       void switches[id]()
       return
     }
+    if (radio.isOpen()) {
+      recenter()
+      return
+    }
     const target = stationOf(id)
     if (target && target === placeOf(path)) useHere(id)
     else if (target) hooks.go(target)
@@ -279,7 +310,9 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
   // What lights up: a whole station from afar, one of its objects up close.
   function groupOf(id: string): readonly string[] {
     if (id.startsWith('cat')) return ['cat', 'cat-head']
+    if (id.startsWith('radio')) return ['radio', 'radio-needle']
     if (id in switches) return [id]
+    if (radio.isOpen()) return []
     const target = stationOf(id)
     if (!target) return []
     if (target === placeOf(path)) return id.includes(':') ? [id] : []
@@ -318,7 +351,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     hover,
     tap,
     turn(dx, dy) {
-      if (reading) return
+      if (reading || radio.isOpen()) return
       const base = isHome() ? null : (station()?.pose ?? LOST)
       goal.yaw += dx * 0.35
       goal.pitch = clamp(goal.pitch + dy * 0.25, 4, 82)
@@ -326,7 +359,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
         goal.yaw = base.yaw + clamp(angleBetween(base.yaw, goal.yaw), -45, 45)
     },
     slide(dx, dy) {
-      if (!isHome()) return
+      if (!isHome() || radio.isOpen()) return
       const units = goal.span / Math.min(goalFree.width, goalFree.height)
       const [sin, cos] = [
         Math.sin(goal.yaw * RADIANS),
@@ -337,7 +370,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       goal.y = clamp(goal.y + cos * dx * units - sin * up, 0, ROOM.y)
     },
     zoom(factor, point) {
-      if (reading) return
+      if (reading || radio.isOpen()) return
       const base = isHome() ? null : (station()?.pose ?? LOST)
       const [low, high] = base ? [base.span * 0.4, base.span * 1.5] : [70, 560]
       const span = clamp(goal.span * factor, low, high)
@@ -350,7 +383,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       goal.z += (hit.at[2] - goal.z) * pulled
     },
     press(code) {
-      if (code === 'KeyC') recenter()
+      if (code === 'KeyC' || (code === 'Escape' && radio.isOpen())) recenter()
       else if (code === 'Escape' && !isHome()) hooks.go(parentOf(path))
       else return false
       return true
@@ -410,7 +443,8 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 
   function placeSigns() {
     for (const sign of document.querySelectorAll<HTMLElement>('[data-spot]')) {
-      const place = STATIONS[sign.dataset.spot ?? '']
+      const { spot = '' } = sign.dataset
+      const place = spot === 'radio' ? RADIO_VIEW : STATIONS[spot]
       if (!place) continue
       const { x, y, isAhead } = lens.toScreen(place.sign)
       sign.style.translate = `calc(${x.toFixed(1)}px - 50%) calc(${y.toFixed(1)}px - 100%)`
@@ -435,7 +469,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
         30 + Math.random() * 60,
         20 + Math.random() * 40,
       ])
-    if (beat % 9 === 0 && isSounding) particles.note([158, 14, 52])
+    if (beat % 9 === 0 && radio.isPlaying()) particles.note([158, 14, 52])
     if (beat % 300 === 0) stage.repaint('clock', clock(new Date()))
   }
 
@@ -459,6 +493,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     if (isTravelling) {
       lens = lensOf(pose, free, screenSize())
       pinPanel()
+      radio.pin(lens)
     }
     const isOpening = openWalls(seconds)
     const isAnimating = animator.isBusy() || particles.isBusy()
@@ -498,9 +533,11 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       pose = { ...goal }
     } else goalFree = measure(isHome())
     free = goalFree
-    if (isHome()) goal.span = overview().span
+    if (radio.isOpen()) goal = radioPose()
+    else if (isHome()) goal.span = overview().span
     lens = lensOf(pose, free, screenSize())
     pinPanel()
+    radio.pin(lens)
     isStale = true
   }
 
@@ -518,7 +555,9 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 
   return {
     visit,
-    toggleSound,
+    toggleSound: radio.toggle,
+    openRadio,
+    seek: radio.seek,
     recenter,
     // Marks the object a card is about, from the list in the panel.
     point(target: string | null) {
