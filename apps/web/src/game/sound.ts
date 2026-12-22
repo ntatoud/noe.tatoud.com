@@ -1,4 +1,5 @@
-// Every sound is synthesized: no audio file to download.
+// Every sound is synthesized, except the bark of the dog.
+import barkFile from './bark.wav'
 import { receive } from './channels'
 
 let context: AudioContext | null = null
@@ -109,27 +110,48 @@ const SOUNDS = {
       tone({ from, length: 0.3, delay: index * 0.09, volume: 0.12 }),
     ),
   miss: () => tone({ from: 260, to: 130, length: 0.3, volume: 0.12 }),
-  // Two small barks: up, then down, with some breath.
-  yap: () =>
-    [0, 0.19].forEach((delay, index) => {
-      const bark = { wave: 'sawtooth', volume: 0.1 } as const
-      const pitch = 620 + index * 90
-      tone({ ...bark, from: pitch, to: pitch * 1.7, length: 0.06, delay })
-      tone({
-        ...bark,
-        from: pitch * 1.6,
-        to: pitch * 0.7,
-        length: 0.1,
-        delay: delay + 0.04,
-      })
-      rustle(0.09, 1500, 0.35, delay)
-    }),
 }
 
 type SoundName = keyof typeof SOUNDS
 
 export function play(name: SoundName) {
   if (isOn) SOUNDS[name]()
+}
+
+// A real chihuahua, in the public domain: https://freesound.org/people/TheKingOfGeeks360/sounds/842355/
+async function loadBark() {
+  const response = await fetch(barkFile)
+  if (!response.ok) throw new Error(`The bark answered ${response.status}`)
+  // Decodes before the first click, when a real context may not start yet.
+  const decoder = new OfflineAudioContext(1, 1, 24000)
+  return decoder.decodeAudioData(await response.arrayBuffer())
+}
+
+let recording: Promise<AudioBuffer | null> | null = null
+
+export function prepareBark() {
+  recording ??= loadBark().catch((error: unknown) => {
+    console.error(error)
+    recording = null
+    return null
+  })
+  return recording
+}
+
+// The dog barks even when the sound is off.
+export async function bark() {
+  // Browsers only let sound start during the click itself.
+  const { context, output } = speaker()
+  const buffer = await prepareBark()
+  if (!buffer) return
+  const source = context.createBufferSource()
+  const gain = context.createGain()
+  source.buffer = buffer
+  // Never quite the same bark twice.
+  source.playbackRate.value = 0.96 + Math.random() * 0.12
+  gain.gain.value = 0.25
+  source.connect(gain).connect(output)
+  source.start()
 }
 
 // What a channel plays with.
@@ -235,6 +257,8 @@ function refresh() {
   }
   onAir?.stop()
   onAir = null
+  // A bark wakes the speaker up: the static must not come back with it.
+  if (hiss) glide(hiss, 0, 0)
   void context?.suspend()
 }
 
