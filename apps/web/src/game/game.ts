@@ -42,6 +42,9 @@ const clamp = (value: number, low: number, high: number) =>
 
 const screenSize = () => ({ width: innerWidth, height: innerHeight })
 
+// How long a page opened from the room ignores the pointer, in milliseconds.
+const ARRIVAL = 600
+
 const placeOf = (path: string) => `/${path.split('/')[1]}`
 
 const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/'
@@ -194,7 +197,24 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     panel.toggleAttribute('data-travelling', transform !== 'none')
   }
 
+  // The second tap of a double tap must not open what has just come under the finger.
+  function settle() {
+    const panel = document.querySelector('.panel')
+    panel?.setAttribute('data-arriving', '')
+    setTimeout(() => panel?.removeAttribute('data-arriving'), ARRIVAL)
+  }
+
+  // Where the camera starts when the site opens on this page.
+  function standBack() {
+    if (reading) {
+      pose = { ...goal }
+      free = goalFree
+    } else if (!isHome())
+      pose = { ...goal, span: goal.span * 1.8, yaw: goal.yaw + 26 }
+  }
+
   function visit(next: string, isFirst = false) {
+    if (isHome() && !isFirst) settle()
     const isDeeper = next.length > path.length
     path = next
     marked = new Set()
@@ -204,12 +224,8 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     isRadioNext = false
     aim()
 
-    if (isFirst && reading) {
-      pose = { ...goal }
-      free = goalFree
-    } else if (isFirst && !isHome())
-      pose = { ...goal, span: goal.span * 1.8, yaw: goal.yaw + 26 }
-    if (!isFirst) play(documentAt(path) ? 'page' : isDeeper ? 'zoom' : 'back')
+    if (isFirst) standBack()
+    else play(documentAt(path) ? 'page' : isDeeper ? 'zoom' : 'back')
 
     reflect(isFirst)
     jumpIfCalm()
@@ -309,6 +325,7 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
   }
 
   function tap(point: Point) {
+    if (document.querySelector('.panel[data-arriving]')) return
     const id = stage.pick(lens.rayAt(point.x, point.y))?.id ?? ''
     if (id in switches) {
       play('click')

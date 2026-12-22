@@ -77,6 +77,8 @@ export function listen(canvas: HTMLCanvasElement, on: Handlers) {
   }
   canvas.addEventListener('pointerup', lift)
   canvas.addEventListener('pointercancel', lift)
+  // The browser's own click comes after the tap, and would land on the page that the tap has just opened.
+  canvas.addEventListener('touchend', (event) => event.preventDefault())
   canvas.addEventListener('pointerleave', () => on.hover(null))
   canvas.addEventListener('contextmenu', (event) => event.preventDefault())
   canvas.addEventListener(
