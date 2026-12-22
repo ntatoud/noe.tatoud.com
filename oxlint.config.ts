@@ -23,18 +23,6 @@ export default defineConfig({
     'unicorn/filename-case': ['error', { case: 'kebabCase' }],
     'no-rest-spread-properties': 'off',
     'ntatoud/one-line-comments': 'error',
-    'no-restricted-imports': [
-      'error',
-      {
-        paths: [
-          {
-            name: '@hugeicons/core-free-icons',
-            message:
-              'Import each icon from its own path (`@hugeicons/core-free-icons/Mail01Icon`): the root is a single module that lands whole in the entry chunk.',
-          },
-        ],
-      },
-    ],
 
     // Pages may place a component but not restyle it: styling is a variant in `components/ui/`.
     'shadcn/no-restyle': ['error', { allow: ['layout'] }],

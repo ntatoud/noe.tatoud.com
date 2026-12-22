@@ -192,15 +192,9 @@ catalogs:
     '@fontsource-variable/dm-sans':
       specifier: 5.3.1
       version: 5.3.1
-    '@fontsource/young-serif':
+    '@fontsource-variable/pixelify-sans':
       specifier: 5.3.1
       version: 5.3.1
-    '@hugeicons/core-free-icons':
-      specifier: 4.5.1
-      version: 4.5.1
-    '@hugeicons/react':
-      specifier: 1.1.11
-      version: 1.1.11
     '@netlify/edge-functions':
       specifier: 5.1.1
       version: 5.1.1
@@ -320,15 +314,9 @@ importers:
       '@fontsource-variable/dm-sans':
         specifier: 'catalog:'
         version: 5.3.1
-      '@fontsource/young-serif':
+      '@fontsource-variable/pixelify-sans':
         specifier: 'catalog:'
         version: 5.3.1
-      '@hugeicons/core-free-icons':
-        specifier: 'catalog:'
-        version: 4.5.1
-      '@hugeicons/react':
-        specifier: 'catalog:'
-        version: 1.1.11(react@19.3.1)
       '@ntatoud/content':
         specifier: workspace:*
         version: link:../../packages/content
@@ -611,16 +599,8 @@ packages:
   '@fontsource-variable/dm-sans@5.3.1':
     resolution: {integrity: sha512-0BcrkzE8zG/6tShi1iXIZ2HXRflTtgtKICxRGOOls/+oxrOhDRbDGdmHvRIe4DY6XcDVP6fukIQJGBSmNEygeg==}
 
-  '@fontsource/young-serif@5.3.1':
-    resolution: {integrity: sha512-Iw7FslB3GCn4MhW0+TeJR+MlI00xdo7lBE4lv9zhya+n7FHlSXNGyQ1R/fSflA2SgJt1q7tJbxqlL3R/lkrxwA==}
-
-  '@hugeicons/core-free-icons@4.5.1':
-    resolution: {integrity: sha512-tufgZAhqSRbGedE6mFWB1lCWwsYa+qnKty6k78H8wJ/fNaAlY64YqP5i8eT9Mnm1I/JJGNRg93ILRmgsgKEMYA==}
-
-  '@hugeicons/react@1.1.11':
-    resolution: {integrity: sha512-Y5Ric97LUUqLG90nGruzqRtmZqid1V2QvvCaTZ7bHRs8ahmHLBCVBPc01mhwNaGSiyuAwv33DMd9kkuKmHut3Q==}
-    peerDependencies:
-      react: '>=16.0.0'
+  '@fontsource-variable/pixelify-sans@5.3.1':
+    resolution: {integrity: sha512-sg5jnOgspD2IsMOf0U/NTCEcBPK9SYywJNqmiZj03mn1UNdsm5m4vZZ8Mhd4RbpQYXFIB4Z/ELSs4Rdk1aju6A==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -2515,13 +2495,7 @@ snapshots:
 
   '@fontsource-variable/dm-sans@5.3.1': {}
 
-  '@fontsource/young-serif@5.3.1': {}
-
-  '@hugeicons/core-free-icons@4.5.1': {}
-
-  '@hugeicons/react@1.1.11(react@19.3.1)':
-    dependencies:
-      react: 19.3.1
+  '@fontsource-variable/pixelify-sans@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

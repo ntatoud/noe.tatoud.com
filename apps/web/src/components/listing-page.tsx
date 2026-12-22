@@ -1,47 +1,46 @@
 import type { ReactNode } from 'react'
 
-import { cn } from '@/lib/utils'
+import { Panel, type Skin } from '@/components/panel'
 
 type ListingPageProps = {
   slot: string
+  skin: Skin
+  label: string
   title: string
   subtitle: string
   listTitle: string
   intro?: ReactNode
-  columns: 2 | 3
+  outro?: ReactNode
   children: ReactNode
 }
 
 export function ListingPage({
   slot,
+  skin,
+  label,
   title,
   subtitle,
   listTitle,
   intro,
-  columns,
+  outro,
   children,
 }: ListingPageProps) {
   return (
-    <main
-      id="main"
-      className="mx-auto max-w-5xl px-4 pt-12 pb-20 sm:pt-16"
-      data-slot={slot}
+    <Panel
+      slot={slot}
+      skin={skin}
+      size="list"
+      label={label}
+      back={{ to: '/', label: 'Room' }}
     >
-      <h1 className="text-4xl tracking-tight sm:text-5xl">{title}</h1>
-      <p className="mt-4 max-w-2xl text-lg text-pretty text-muted-foreground">
-        {subtitle}
-      </p>
+      <h1 className="text-4xl">{title}</h1>
+      <p className="mt-3 text-pretty text-muted-foreground">{subtitle}</p>
       {intro}
       <h2 className="sr-only">{listTitle}</h2>
-      <ul
-        className={cn(
-          'mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2',
-          columns === 3 && 'lg:grid-cols-3',
-        )}
-        data-slot={`${slot}-list`}
-      >
+      <ul className="panel-list mt-6" data-slot={`${slot}-list`}>
         {children}
       </ul>
-    </main>
+      {outro}
+    </Panel>
   )
 }

@@ -1,8 +1,5 @@
 import type { StageItem } from '@ntatoud/content'
 
-import Mic01Icon from '@hugeicons/core-free-icons/Mic01Icon'
-import Wrench01Icon from '@hugeicons/core-free-icons/Wrench01Icon'
-
 import {
   CardDescription,
   CardTags,
@@ -39,17 +36,17 @@ export function TalkCard({ talk }: TalkCardProps) {
       </div>
       <CardTitle>{talk.title}</CardTitle>
       <CardDescription>{talk.description}</CardDescription>
-      <CardTags tags={talk.tags} pinToBottom={false} />
+      <CardTags tags={talk.tags} />
       {event && (
-        <div className="mt-auto flex items-center gap-2 border-t border-border/50 pt-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border/50 bg-muted text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 pt-1">
+          <span className="flex size-8 shrink-0 items-center justify-center bg-muted text-xs text-muted-foreground">
             {event.logo ? (
               <img
                 src={event.logo}
                 alt=""
                 width={32}
                 height={32}
-                className="size-full rounded-md object-cover"
+                className="size-full object-cover"
               />
             ) : (
               initials(event.event)
@@ -73,9 +70,9 @@ export function TalkKindChip({ kind }: { kind: StageItem['kind'] }) {
   const isWorkshop = kind === 'workshop'
   return (
     <KindChip
-      icon={isWorkshop ? Wrench01Icon : Mic01Icon}
+      icon={isWorkshop ? 'wrench' : 'microphone'}
       label={TALK_KIND_LABEL[kind]}
-      tone={isWorkshop ? 'clay' : 'olive'}
+      tone={isWorkshop ? 'star' : 'nebula'}
     />
   )
 }

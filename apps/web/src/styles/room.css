@@ -1,0 +1,708 @@
+/* Frames made of box shadows: they leave the four corner pixels out, which draws the notched corner of old games. */
+@utility pixel-frame {
+  --px: 3px;
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--frame),
+    0 var(--px) 0 0 var(--frame),
+    calc(var(--px) * -1) 0 0 0 var(--frame),
+    var(--px) 0 0 0 var(--frame);
+}
+
+@utility pixel-frame-focus {
+  --px: 3px;
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--ring),
+    0 var(--px) 0 0 var(--ring),
+    calc(var(--px) * -1) 0 0 0 var(--ring),
+    var(--px) 0 0 0 var(--ring),
+    0 0 0 calc(var(--px) * 2) var(--background);
+}
+
+@utility pixel-key {
+  --px: 3px;
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--frame),
+    0 var(--px) 0 0 var(--frame),
+    calc(var(--px) * -1) 0 0 0 var(--frame),
+    var(--px) 0 0 0 var(--frame),
+    inset 0 calc(var(--px) * -1) 0 0 rgb(0 0 0 / 0.22),
+    inset 0 var(--px) 0 0 rgb(255 255 255 / 0.16);
+}
+
+@utility pixel-key-down {
+  --px: 3px;
+  padding-top: var(--px);
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--frame),
+    0 var(--px) 0 0 var(--frame),
+    calc(var(--px) * -1) 0 0 0 var(--frame),
+    var(--px) 0 0 0 var(--frame),
+    inset 0 var(--px) 0 0 rgb(0 0 0 / 0.22);
+}
+
+/* Each skin of the panel names its bar; the text below always sits on the card color. */
+@layer components {
+  .panel {
+    --bar: var(--color-nebula-600);
+    --on-bar: oklch(0.97 0.015 288);
+    --panel-ink: var(--card-foreground);
+    display: flex;
+    flex-direction: column;
+    max-width: 48rem;
+    margin: 2rem auto;
+    background: var(--card);
+    color: var(--panel-ink);
+    @apply pixel-frame;
+  }
+  .panel[data-skin='book'] {
+    --bar: oklch(0.42 0.17 290);
+    border-left: 12px solid var(--bar);
+  }
+  .panel[data-skin='screen'] {
+    --bar: oklch(0.42 0.09 235);
+  }
+  .panel[data-skin='tv'] {
+    --bar: oklch(0.26 0.06 284);
+  }
+  .panel[data-skin='brass'] {
+    --bar: oklch(0.85 0.15 88);
+    --on-bar: oklch(0.24 0.08 284);
+  }
+  .panel[data-skin='letter'] {
+    --bar: oklch(0.93 0.03 288);
+    --on-bar: oklch(0.24 0.08 284);
+  }
+  .panel[data-skin='paper'] {
+    --bar: oklch(0.36 0.12 270);
+  }
+
+  .panel-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.75rem;
+    height: 3rem;
+    padding: 0 0.75rem 0 0.375rem;
+    background: var(--bar);
+    color: var(--on-bar);
+    box-shadow: 0 3px 0 0 var(--frame);
+    @apply font-display;
+  }
+  /* The shine of an engraved plate. */
+  .panel[data-skin='brass'] .panel-bar {
+    background: linear-gradient(
+      105deg,
+      var(--bar) 0 42%,
+      oklch(0.93 0.1 92) 0 47%,
+      var(--bar) 0 50%,
+      oklch(0.93 0.1 92) 0 52%,
+      var(--bar) 0
+    );
+  }
+  .panel[data-skin='letter'] .panel-bar {
+    background:
+      repeating-linear-gradient(
+          115deg,
+          oklch(0.55 0.2 290) 0 14px,
+          var(--bar) 0 28px,
+          oklch(0.65 0.12 225) 0 42px,
+          var(--bar) 0 56px
+        )
+        bottom / 100% 6px no-repeat,
+      var(--bar);
+  }
+  .panel[data-skin='tv'] .panel-bar {
+    background: repeating-linear-gradient(
+      var(--bar) 0 3px,
+      oklch(0.31 0.07 284) 0 6px
+    );
+  }
+  .panel-label {
+    overflow: hidden;
+    margin-left: auto;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.85;
+  }
+  .panel-body {
+    min-width: 0;
+    padding: 1.5rem 1.25rem 3rem;
+    outline: none;
+    @media (width >= 48rem) {
+      padding: 2rem 2rem 3.5rem;
+    }
+  }
+
+  /* As many columns as the panel has room for. */
+  .panel-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+    gap: 1.25rem;
+  }
+
+  .dialog {
+    margin: 2rem auto;
+    max-width: 36rem;
+    background: var(--card);
+    color: var(--card-foreground);
+    @apply pixel-frame;
+  }
+  .dialog-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin: -1.25rem 0 0 0.75rem;
+    padding: 0.125rem 0.75rem;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 1.125rem;
+    list-style: none;
+    cursor: pointer;
+    outline: none;
+    @apply font-display pixel-key;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &:focus-visible {
+      @apply pixel-frame-focus;
+    }
+  }
+  .dialog:not([open]) .dialog-open,
+  .dialog[open] .dialog-closed {
+    display: none;
+  }
+  .dialog-text {
+    padding: 0.875rem 1.25rem 1.25rem;
+  }
+
+  .hud-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding-right: 0.75rem;
+    background: var(--card);
+    color: var(--card-foreground);
+    font-size: 1.125rem;
+    outline: none;
+    @apply font-display pixel-key;
+  }
+  .hud-monogram {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 1.375rem;
+  }
+  .hud-nav ul {
+    display: flex;
+    background: var(--frame);
+    gap: 3px;
+    width: max-content;
+    @apply pixel-frame;
+  }
+  .hud-slot,
+  .hud-tool {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    background: var(--card);
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    line-height: 1;
+    outline: none;
+    cursor: pointer;
+    user-select: none;
+    @apply font-display;
+    box-shadow: inset 0 -3px 0 0 rgb(0 0 0 / 0.12);
+    &:hover {
+      color: var(--foreground);
+      background: var(--accent);
+    }
+    &:active {
+      box-shadow: inset 0 3px 0 0 rgb(0 0 0 / 0.16);
+    }
+    &:focus-visible {
+      position: relative;
+      z-index: 1;
+      @apply pixel-frame-focus;
+    }
+  }
+  .hud-slot {
+    width: 4rem;
+    height: 3.75rem;
+    &[aria-current='page'] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+  }
+  .hud-tool {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .hud-tools {
+    display: none;
+  }
+
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .signs {
+    max-width: 36rem;
+    margin: 2rem auto;
+    padding: 0 1rem;
+  }
+  .sign {
+    display: block;
+    padding: 0.5rem 0;
+    outline: none;
+    &:focus-visible {
+      @apply pixel-frame-focus;
+    }
+  }
+  .sign-label {
+    font-size: 1.25rem;
+    @apply font-display;
+  }
+  .controls,
+  .room,
+  .room-tip,
+  .sound-on {
+    display: none;
+  }
+  .sign-about {
+    display: block;
+    color: var(--muted-foreground);
+  }
+
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 60;
+    padding: 0.5rem 1rem;
+    background: var(--card);
+    outline: none;
+    @apply pixel-frame-focus;
+    &:not(:focus) {
+      @apply sr-only;
+    }
+  }
+}
+
+/* The game: the page stops scrolling and becomes a screen, with the room behind everything. */
+@layer components {
+  [data-game] {
+    body {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      /* Two nebulas, far behind the stars. */
+      background:
+        radial-gradient(
+          60rem 34rem at 82% 12%,
+          oklch(0.5 0.19 310 / 0.42),
+          transparent 70%
+        ),
+        radial-gradient(
+          50rem 34rem at 12% 88%,
+          oklch(0.5 0.13 235 / 0.36),
+          transparent 70%
+        ),
+        var(--outside);
+      transition: background-color 400ms;
+    }
+
+    .room {
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      image-rendering: pixelated;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+      opacity: 0;
+      transition: opacity 400ms steps(6);
+      &[data-ready] {
+        opacity: 1;
+      }
+      &[data-cursor='pointer'] {
+        cursor: pointer;
+      }
+      &:active {
+        cursor: grabbing;
+      }
+    }
+
+    .hud {
+      display: contents;
+    }
+    .hud-name {
+      position: fixed;
+      z-index: 30;
+      top: 1rem;
+      left: 1rem;
+    }
+    .hud-nav {
+      position: fixed;
+      z-index: 30;
+    }
+    .hud-tools {
+      display: flex;
+      position: fixed;
+      z-index: 30;
+      gap: 3px;
+      background: var(--frame);
+      @apply pixel-frame;
+    }
+
+    .panel {
+      position: fixed;
+      z-index: 20;
+      margin: 0;
+      max-width: none;
+      animation: panel-in 260ms steps(7) 60ms backwards;
+    }
+    /* What lies on an object fills it; its proportions are those of SCREEN, TV and PAGE in the game. */
+    .panel[data-surface][data-size] {
+      --left: 7rem;
+      --right: 2.25rem;
+      --top: 4.75rem;
+      --bottom: 2.25rem;
+      --fill: 1;
+      --free-width: calc(100vw - var(--left) - var(--right));
+      --free-height: calc(100dvh - var(--top) - var(--bottom));
+      --width: calc(
+        min(var(--free-width), var(--free-height) * var(--ratio)) * var(--fill)
+      );
+      --height: calc(var(--width) / var(--ratio));
+      right: auto;
+      bottom: auto;
+      top: calc(var(--top) + (var(--free-height) - var(--height)) / 2);
+      left: calc(var(--left) + (var(--free-width) - var(--width)) / 2);
+      width: var(--width);
+      height: var(--height);
+      border: 0;
+      box-shadow: none;
+      container-type: size;
+      transform-origin: 0 0;
+      transition: opacity 180ms steps(4);
+      animation: panel-on 220ms steps(5) 80ms backwards;
+      &[data-skin='tv'] {
+        --ratio: calc(72 / 42);
+      }
+      &[data-skin='screen'] {
+        --ratio: calc(54 / 32);
+      }
+      &[data-skin='book'] {
+        --ratio: calc(66 / 44);
+      }
+      &[data-travelling] {
+        will-change: transform;
+      }
+      &[data-closed] {
+        opacity: 0;
+        animation: none;
+      }
+      .panel-body {
+        padding-inline: max(1.25rem, calc((100% - 52rem) / 2));
+      }
+      .panel-list {
+        gap: 1.5rem;
+      }
+    }
+    /* A phone on its side. */
+    @container (height < 28rem) {
+      .panel-body h1 {
+        font-size: 1.75rem !important;
+      }
+    }
+    .panel[data-surface][data-size='list'] {
+      /* The furniture around it stays in sight. */
+      --fill: 0.84;
+      .panel-body {
+        padding-inline: max(1.25rem, 4%);
+      }
+    }
+
+    /* A book from the future: its two pages are one screen. */
+    .panel[data-surface][data-skin='book'] {
+      --bar: transparent;
+      --on-bar: var(--muted-foreground);
+      .panel-bar {
+        box-shadow: 0 1px 0 0 var(--border);
+      }
+      .panel-body {
+        padding-inline: max(1.25rem, calc((100% - 42rem) / 2));
+      }
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-color: var(--frame) var(--muted);
+    }
+
+    .dialog {
+      position: fixed;
+      z-index: 20;
+      margin: 0;
+      /* Folded, only its name is left. */
+      &:not([open]) {
+        width: max-content;
+        background: none;
+        box-shadow: none;
+      }
+    }
+
+    .signs {
+      display: contents;
+    }
+    .sign {
+      position: fixed;
+      z-index: 10;
+      top: 0;
+      left: 0;
+      padding: 0;
+      translate: -100vw 0;
+      will-change: translate;
+      &[data-ahead='false'] {
+        visibility: hidden;
+      }
+    }
+    .sign-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.125rem 0.5rem;
+      background: var(--card);
+      color: var(--card-foreground);
+      font-size: 1rem;
+      @apply pixel-frame;
+    }
+    .sign:hover .sign-label {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+    .sign:focus-visible {
+      box-shadow: none;
+      .sign-label {
+        @apply pixel-frame-focus;
+      }
+    }
+    .sign-about {
+      @apply sr-only;
+    }
+
+    .controls {
+      position: fixed;
+      z-index: 10;
+      right: 0.75rem;
+      bottom: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.125rem;
+      padding: 0.5rem 0.75rem;
+      background: color-mix(in oklch, var(--outside) 84%, transparent);
+      color: oklch(0.86 0.04 288);
+      font-size: 0.875rem;
+      pointer-events: none;
+      @apply font-display;
+      b {
+        color: var(--color-star-300);
+        font-weight: 600;
+      }
+    }
+
+    .room-tip:not([hidden]) {
+      display: block;
+      position: fixed;
+      z-index: 40;
+      top: 0;
+      left: 0;
+      max-width: 18rem;
+      padding: 0.125rem 0.5rem;
+      background: var(--frame);
+      color: oklch(0.96 0.015 288);
+      font-size: 0.9375rem;
+      pointer-events: none;
+      @apply font-display;
+    }
+
+    @media (width >= 48rem) {
+      .hud-nav {
+        top: 50%;
+        left: 1rem;
+        translate: 0 -50%;
+        ul {
+          flex-direction: column;
+        }
+      }
+      .hud-tools {
+        bottom: 1rem;
+        left: 1rem;
+        display: grid;
+        grid-template-columns: auto auto;
+      }
+      .hud-tool {
+        width: calc(2rem - 1.5px);
+        height: 2rem;
+        &:last-child {
+          grid-column: span 2;
+          width: auto;
+        }
+      }
+      .panel {
+        top: 1.25rem;
+        right: 1.25rem;
+        bottom: 1.25rem;
+        width: min(27rem, 46vw);
+        &[data-size='read'] {
+          width: min(50rem, 60vw);
+        }
+      }
+      .dialog {
+        bottom: 1.25rem;
+        left: 6.5rem;
+        width: 25rem;
+      }
+    }
+    /* Upright tablets: the object is wider than the screen, only its middle shows. */
+    @media (width >= 48rem) and (orientation: portrait) {
+      .panel[data-surface][data-size] {
+        --width: var(--free-width);
+        --height: calc(var(--free-height) * var(--fill));
+        /* Its color goes on to both sides, over the picture. */
+        box-shadow: 0 0 0 100vmax var(--card);
+        clip-path: inset(0 -100vmax);
+      }
+    }
+    @media (width >= 48rem) and (height < 28rem) {
+      .hud-tools {
+        left: 5.5rem;
+      }
+    }
+    @media (width >= 48rem) and (height < 40rem) {
+      .panel[data-surface][data-size] {
+        --top: 1.25rem;
+        --bottom: 1.25rem;
+        --left: 14rem;
+        --right: 1rem;
+      }
+      .hud-nav {
+        top: 4.25rem;
+        translate: none;
+      }
+      .hud-slot {
+        height: 2.75rem;
+        font-size: 0.75rem;
+      }
+    }
+
+    @media (width < 48rem) {
+      .hud-name {
+        top: max(0.75rem, env(safe-area-inset-top));
+        left: 0.75rem;
+      }
+      .hud-tools {
+        top: max(0.75rem, env(safe-area-inset-top));
+        right: 0.75rem;
+      }
+      .hud-nav {
+        right: 3px;
+        bottom: 0;
+        left: 3px;
+        padding-bottom: env(safe-area-inset-bottom);
+        background: var(--card);
+        ul {
+          width: 100%;
+        }
+        li {
+          flex: 1;
+        }
+      }
+      .hud-slot {
+        width: 100%;
+        height: 3.5rem;
+        font-size: 0.75rem;
+      }
+      .panel {
+        --top: max(6.5rem, 22dvh);
+        top: var(--top);
+        right: 6px;
+        bottom: calc(3.5rem + 9px + env(safe-area-inset-bottom));
+        left: 6px;
+        &[data-size='read'] {
+          --top: max(5.5rem, 13dvh);
+        }
+      }
+      .panel[data-surface][data-size] {
+        top: calc(4.25rem + env(safe-area-inset-top));
+        right: 0;
+        bottom: calc(4.5rem + env(safe-area-inset-bottom));
+        left: 0;
+        width: auto;
+        height: auto;
+        .panel-body {
+          padding-inline: 1.25rem;
+        }
+      }
+      .dialog {
+        right: 9px;
+        bottom: calc(3.5rem + 12px + env(safe-area-inset-bottom));
+        left: 9px;
+        max-width: none;
+        font-size: 0.9375rem;
+      }
+      .controls,
+      .sign[data-spot='/styleguide'] {
+        display: none;
+      }
+    }
+    @media (hover: none) {
+      .controls-mouse {
+        display: none;
+      }
+    }
+  }
+
+  [data-sound='on'] {
+    .sound-off {
+      display: none;
+    }
+    .sound-on {
+      display: block;
+    }
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    scale: 0.86;
+    translate: -4rem 0;
+  }
+}
+@keyframes panel-on {
+  from {
+    opacity: 0;
+  }
+}
+@media (width < 48rem) {
+  @keyframes panel-in {
+    from {
+      translate: 0 60%;
+    }
+  }
+}

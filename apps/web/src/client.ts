@@ -1,6 +1,7 @@
 // Side-effect imports: they emit the content images and the stylesheet into the client build (ADR-0012).
 import 'virtual:content'
 import '@/styles/index.css'
+import { createGame } from '@/game/game'
 
 const root = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
@@ -42,8 +43,36 @@ async function copyEmail(button: HTMLElement) {
   }, 2500)
 }
 
+function isDark() {
+  const { colorScheme } = root.dataset
+  return (
+    colorScheme === 'dark' || (colorScheme !== 'light' && systemDark.matches)
+  )
+}
+
+function startGame() {
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-slot=room]')
+  if (!canvas || root.dataset.game !== 'on') return null
+  try {
+    return createGame(canvas, {
+      isDark,
+      toggleTheme,
+      go: (path) => location.assign(path),
+    })
+  } catch (error) {
+    // The page is complete without the room: show it as a plain document.
+    console.error(error)
+    delete root.dataset.game
+    return null
+  }
+}
+
+const game = startGame()
+
 const actions: Record<string, (button: HTMLElement) => unknown> = {
   'toggle-theme': toggleTheme,
+  'toggle-sound': () => game?.toggleSound(),
+  recenter: () => game?.recenter(),
   'copy-email': copyEmail,
   fullscreen: (button) =>
     button.closest('figure')?.querySelector('iframe')?.requestFullscreen(),
@@ -54,46 +83,16 @@ document.addEventListener('click', (event) => {
   if (button) void actions[button.dataset.action ?? '']?.(button)
 })
 
+// Pointing at a card lights up the object it is about.
+function pointAt({ target }: Event) {
+  const card = (target as Element).closest<HTMLElement>('[data-points-to]')
+  if (card || document.querySelector('[data-points-to]'))
+    game?.point(card?.dataset.pointsTo ?? null)
+}
+
 // A page restored from the back/forward cache may predate the last theme change.
 addEventListener('storage', applySavedScheme)
 addEventListener('pageshow', applySavedScheme)
-
-function setUpHoverCard(card: HTMLElement) {
-  const link = card.previousElementSibling as HTMLElement
-  let timer = 0
-
-  const show = () => {
-    if (!card.isConnected) return
-    card.togglePopover(true)
-    const anchor = link.getBoundingClientRect()
-    const { offsetWidth: width, offsetHeight: height } = card
-    const centered = anchor.left + (anchor.width - width) / 2
-    const left = Math.max(8, Math.min(centered, innerWidth - width - 8))
-    const below = anchor.bottom + 8
-    const top = below + height > innerHeight ? anchor.top - height - 8 : below
-    card.style.translate = `${left}px ${top}px`
-  }
-  const open = () => {
-    clearTimeout(timer)
-    timer = window.setTimeout(show, 200)
-  }
-  // The delay lets the pointer travel from the link to the card.
-  const close = () => {
-    clearTimeout(timer)
-    timer = window.setTimeout(() => card.togglePopover(false), 150)
-  }
-
-  for (const element of [link, card]) {
-    element.addEventListener('pointerenter', (event) => {
-      if (event.pointerType === 'mouse') open()
-    })
-    element.addEventListener('pointerleave', close)
-  }
-  link.addEventListener('focus', () => {
-    if (link.matches(':focus-visible')) open()
-  })
-  link.addEventListener('blur', close)
-}
 
 const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
@@ -118,9 +117,6 @@ function filterPosts(page: HTMLElement, tag: string) {
 }
 
 function setUpPage() {
-  document
-    .querySelectorAll<HTMLElement>('[data-slot=hover-card]')
-    .forEach(setUpHoverCard)
   const blogPage = document.querySelector<HTMLElement>('[data-slot=blog-page]')
   const tag = new URLSearchParams(location.search).get('tag')
   if (blogPage && tag) filterPosts(blogPage, tag)
@@ -128,6 +124,8 @@ function setUpPage() {
 
 setUpPage()
 delete root.dataset.filtering
+game?.visit(location.pathname, true)
+game?.start()
 
 const pages = new Map<string, Promise<Document>>()
 
@@ -165,20 +163,53 @@ function preloadLink({ target }: Event) {
     loadPage(url.pathname).catch(() => {})
 }
 
-document.addEventListener('pointerover', preloadLink)
-document.addEventListener('focusin', preloadLink)
+for (const type of ['pointerover', 'focusin']) {
+  document.addEventListener(type, preloadLink)
+  document.addEventListener(type, pointAt)
+}
 
-async function showPage(event: NavigateEvent, path: string) {
+const panelBody = () =>
+  document.querySelector<HTMLElement>('[data-slot=panel-body]')
+
+// Without the game the page itself scrolls.
+const scroller = () =>
+  (game && panelBody()) ?? document.scrollingElement ?? root
+
+function markCurrentPlace(path: string) {
+  for (const link of document.querySelectorAll('[data-slot=hud-nav] a')) {
+    const href = link.getAttribute('href') ?? ''
+    const isCurrent = href === '/' ? path === '/' : path.startsWith(href)
+    if (isCurrent) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  }
+}
+
+// Reading starts in the panel; back in the room, on the sign of the place just left.
+function moveFocus(from: string) {
+  const sign = document.querySelector<HTMLElement>(
+    `[data-spot="/${from.split('/')[1]}"]`,
+  )
+  const target = panelBody() ?? sign
+  target?.focus({ preventScroll: true })
+}
+
+async function showPage(event: NavigateEvent, from: string, path: string) {
   try {
     const page = await loadPage(path)
     if (event.signal.aborted) return
     const { head, body } = page.cloneNode(true) as Document
+    const main = body.querySelector('main')
+    if (!main) throw new Error(`${path} has no content`)
     for (const selector of ['title', 'link[rel=canonical]']) {
       const next = head.querySelector(selector)
       if (next) document.head.querySelector(selector)?.replaceWith(next)
     }
-    document.body.replaceWith(body)
+    // Only the content: the room and its toolbar stay alive between pages.
+    document.querySelector('main')?.replaceWith(main)
+    markCurrentPlace(path)
     setUpPage()
+    game?.visit(path)
+    moveFocus(from)
   } catch {
     // The address has already changed: a reload shows what the server answers there.
     location.reload()
@@ -188,7 +219,7 @@ async function showPage(event: NavigateEvent, path: string) {
 // Browsers without the Navigation API load the page normally.
 window.navigation?.addEventListener('navigate', (event) => {
   const url = new URL(event.destination.url)
-  navigation.updateCurrentEntry({ state: scrollY })
+  navigation.updateCurrentEntry({ state: scroller().scrollTop })
   if (
     event.canIntercept &&
     !event.hashChange &&
@@ -196,12 +227,16 @@ window.navigation?.addEventListener('navigate', (event) => {
     event.downloadRequest === null &&
     isPage(url)
   ) {
-    event.intercept({ handler: () => showPage(event, url.pathname) })
+    const from = location.pathname
+    event.intercept({
+      focusReset: 'manual',
+      handler: () => showPage(event, from, url.pathname),
+    })
   }
 })
 
 // Firefox restores the scroll position too early, while the previous page may be too short for it.
 window.navigation?.addEventListener('navigatesuccess', () => {
   const top = navigation.currentEntry?.getState()
-  if (typeof top === 'number') scrollTo(0, top)
+  if (typeof top === 'number') scroller().scrollTop = top
 })

@@ -11,10 +11,11 @@ export function ProjectsPage({ projects }: ProjectsPageProps) {
   return (
     <ListingPage
       slot="projects-page"
+      skin="screen"
+      label="projects.exe"
       title="Projects"
       subtitle="Things I have built for fun, and projects I am lucky to contribute to."
       listTitle="All projects"
-      columns={3}
     >
       {projects.map((project) => (
         <ProjectCard key={project.slug} project={project} />

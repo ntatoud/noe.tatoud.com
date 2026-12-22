@@ -1,46 +1,25 @@
-import { HugeiconsIcon } from '@hugeicons/react'
-
+import { PixelIcon } from '@/components/pixel-icon'
 import { ButtonAnchor } from '@/components/ui/button-link'
-import { cn } from '@/lib/utils'
 
-import { socialLinks, type SocialLink } from './site-config'
+import { socialLinks } from './site-config'
 
-type SocialLinksProps = {
-  className?: string
-  withEmail?: boolean
-}
-
-export function SocialLinks({ className, withEmail = true }: SocialLinksProps) {
+export function SocialLinks() {
   return (
-    <div
-      className={cn('flex items-center gap-1', className)}
-      data-slot="social-links"
-    >
-      {socialLinks
-        .filter((link) => withEmail || link.id !== 'email')
-        .map((link) => (
-          <SocialLinkButton key={link.id} link={link} />
-        ))}
-    </div>
-  )
-}
-
-function SocialLinkButton({ link }: { link: SocialLink }) {
-  const isExternal = !link.href.startsWith('mailto:')
-  const externalProps = isExternal
-    ? { target: '_blank', rel: 'noopener noreferrer' }
-    : {}
-
-  return (
-    <ButtonAnchor
-      href={link.href}
-      variant="ghost"
-      size="icon-lg"
-      aria-label={link.label}
-      data-social={link.id}
-      {...externalProps}
-    >
-      <HugeiconsIcon icon={link.icon} className="size-6" />
-    </ButtonAnchor>
+    <ul className="flex flex-wrap gap-4" data-slot="social-links">
+      {socialLinks.map(({ id, label, href, icon }) => (
+        <li key={id}>
+          <ButtonAnchor
+            href={href}
+            variant="outline"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-social={id}
+          >
+            <PixelIcon name={icon} />
+            {label}
+          </ButtonAnchor>
+        </li>
+      ))}
+    </ul>
   )
 }

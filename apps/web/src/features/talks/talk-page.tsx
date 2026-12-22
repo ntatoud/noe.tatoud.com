@@ -21,18 +21,20 @@ export function TalkPage({ talk, moreTalks, relatedWriting }: TalkPageProps) {
   return (
     <DetailPage
       slot="talk"
-      back={{ to: '/talks', label: 'Talks' }}
+      skin="tv"
+      label="Play"
+      back={{ to: '/talks', label: 'Tapes' }}
       title={talk.title}
       badge={<TalkKindChip kind={talk.kind} />}
       description={talk.description}
       tags={talk.tags}
       html={talk.html}
+      lead={talk.resource && <TalkResourcePreview {...talk.resource} />}
       footer={
         <>
           <SayHello
             title="Want this at your event?"
             subject={`${TALK_KIND_LABEL[talk.kind]}: ${talk.title}`}
-            className="mt-16"
           >
             <p>
               {forKids
@@ -68,8 +70,6 @@ export function TalkPage({ talk, moreTalks, relatedWriting }: TalkPageProps) {
           ))}
         </ul>
       )}
-
-      {talk.resource && <TalkResourcePreview {...talk.resource} />}
     </DetailPage>
   )
 }

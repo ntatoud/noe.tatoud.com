@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { ListingPage } from '@/components/listing-page'
 import { TagLink } from '@/components/tag-link'
 import { inlineLink } from '@/lib/link-styles'
+import { FEEDS } from '@/lib/site'
 
 import { BlogCard } from './blog-card'
 
@@ -21,6 +22,8 @@ export function BlogPage({ posts }: BlogPageProps) {
   return (
     <ListingPage
       slot="blog-page"
+      skin="book"
+      label="Bookshelf"
       title="Blog"
       subtitle="What I learn while building for the web: frontend, tooling, AI and the craft around it."
       listTitle="All posts"
@@ -47,7 +50,7 @@ export function BlogPage({ posts }: BlogPageProps) {
             </Link>
           </p>
           <nav aria-label="Tags">
-            <ul className="flex flex-wrap gap-1.5">
+            <ul className="flex flex-wrap gap-2">
               {allTags.map((name) => (
                 <li key={name}>
                   <TagLink tag={name} />
@@ -57,10 +60,22 @@ export function BlogPage({ posts }: BlogPageProps) {
           </nav>
         </div>
       }
-      columns={2}
+      outro={
+        <p className="mt-8 text-sm text-muted-foreground">
+          Follow along by{' '}
+          <a href={FEEDS.rss.path} className={inlineLink}>
+            RSS
+          </a>{' '}
+          or{' '}
+          <a href={FEEDS.atom.path} className={inlineLink}>
+            Atom
+          </a>
+          .
+        </p>
+      }
     >
       {posts.map((post, index) => (
-        <BlogCard key={post.slug} post={post} featured={index === 0} />
+        <BlogCard key={post.slug} post={post} first={index === 0} />
       ))}
     </ListingPage>
   )

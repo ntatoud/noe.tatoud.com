@@ -1,18 +1,16 @@
-import type { IconSvgElement } from '@hugeicons/react'
-import { HugeiconsIcon } from '@hugeicons/react'
-
+import { type IconName, PixelIcon } from '@/components/pixel-icon'
 import { cn } from '@/lib/utils'
 
-type Tone = 'clay' | 'olive'
+type Tone = 'nebula' | 'star'
 
 const toneClasses: Record<Tone, string> = {
-  clay: 'bg-clay-500/15 text-clay-700 dark:bg-clay-400/15 dark:text-clay-300',
-  olive:
-    'bg-olive-500/20 text-olive-800 dark:bg-olive-400/20 dark:text-olive-200',
+  nebula:
+    'bg-nebula-500/15 text-nebula-700 dark:bg-nebula-400/20 dark:text-nebula-200',
+  star: 'bg-star-300/50 text-star-800 dark:bg-star-400/15 dark:text-star-200',
 }
 
 type KindChipProps = {
-  icon: IconSvgElement
+  icon: IconName
   label: string
   tone: Tone
 }
@@ -21,12 +19,12 @@ export function KindChip({ icon, label, tone }: KindChipProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
+        'inline-flex items-center gap-1.5 px-2 py-0.5 font-display text-sm',
         toneClasses[tone],
       )}
       data-slot="kind-chip"
     >
-      <HugeiconsIcon icon={icon} size={14} />
+      <PixelIcon name={icon} className="size-3" />
       {label}
     </span>
   )

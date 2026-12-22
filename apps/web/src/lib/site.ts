@@ -36,11 +36,23 @@ export const STATIC_PAGES = {
     description:
       'Conference talks and hands-on workshops by Noé Tatoud on React, design systems and teaching kids to code.',
   },
+  experiences: {
+    path: '/experiences',
+    title: 'Experience | Noé Tatoud',
+    description:
+      'Where Noé Tatoud has worked, studied and volunteered: BearStudio, Peinture, the Fork it! community, INSA Rouen Normandie and more.',
+  },
+  contact: {
+    path: '/contact',
+    title: 'Contact | Noé Tatoud',
+    description:
+      'Write to Noé Tatoud about a post, a talk or a project. Email address, GitHub, LinkedIn, Bluesky and X.',
+  },
   styleguide: {
     path: '/styleguide',
-    title: 'Clay Design System | Noé Tatoud',
+    title: 'Nova Design System | Noé Tatoud',
     description:
-      'Clay is the design system for noe.tatoud.com. Soft warmth through sand, terracotta and olive, a friendly serif, and generous spacing.',
+      'Nova is the design system for noe.tatoud.com. Nebula violet and star yellow on a night sky, pixel type and notched frames.',
   },
 } as const satisfies StaticPages
 

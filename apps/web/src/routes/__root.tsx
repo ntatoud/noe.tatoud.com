@@ -1,11 +1,10 @@
 import { HeadContent, createRootRoute, useRouter } from '@tanstack/react-router'
 
 import dmSansLatin from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url'
-import youngSerifLatin from '@fontsource/young-serif/files/young-serif-latin-400-normal.woff2?url'
+import pixelifyLatin from '@fontsource-variable/pixelify-sans/files/pixelify-sans-latin-wght-normal.woff2?url'
 
 import { ErrorPage } from '@/components/error/error-page'
 import { NotFound } from '@/components/error/not-found'
-import { Footer } from '@/layout/footer'
 import { Header } from '@/layout/header'
 import { HEAD_SCRIPT } from '@/lib/head-script'
 import { FEEDS, FEED_TITLE } from '@/lib/site'
@@ -27,7 +26,7 @@ export const Route = createRootRoute({
       { name: 'robots', content: 'index, follow, max-image-preview:large' },
     ],
     links: [
-      ...[dmSansLatin, youngSerifLatin].map((href) => ({
+      ...[dmSansLatin, pixelifyLatin].map((href) => ({
         rel: 'preload',
         href,
         as: 'font',
@@ -56,16 +55,15 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
         <ClientScript />
       </head>
-      <body className="flex min-h-full flex-col">
-        <a
-          href="#main"
-          className="sr-only rounded-lg border border-ring bg-background px-4 py-2 text-foreground outline-none ring-ring focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:ring-3"
-        >
+      <body>
+        <a href="#main" className="skip-link">
           Skip to content
         </a>
+        {/* Drawn by src/game; everything it shows is also in the markup. */}
+        <canvas className="room" data-slot="room" aria-hidden />
         <Header />
         {children}
-        <Footer />
+        <span aria-hidden hidden className="room-tip" data-slot="room-tip" />
       </body>
     </html>
   )

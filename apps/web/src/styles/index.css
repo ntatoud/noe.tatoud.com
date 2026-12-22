@@ -1,8 +1,9 @@
 @import 'tailwindcss';
 @import './typeset.css';
 @import './highlight.css';
+@import './room.css';
 @import '@fontsource-variable/dm-sans';
-@import '@fontsource/young-serif';
+@import '@fontsource-variable/pixelify-sans';
 
 /* System fonts resized to the web fonts' metrics (computed with @capsizecss/core), so the swap does not move the text. */
 @font-face {
@@ -13,20 +14,10 @@
   line-gap-override: 0%;
   size-adjust: 104.53%;
 }
-@font-face {
-  font-family: 'Young Serif Fallback';
-  src:
-    local('Times New Roman'), local('TimesNewRomanPSMT'),
-    local('Liberation Serif');
-  ascent-override: 83.16%;
-  descent-override: 29.1%;
-  line-gap-override: 0%;
-  size-adjust: 125.78%;
-}
 
 .typeset-docs {
   --typeset-font-body: var(--font-sans);
-  --typeset-font-heading: var(--font-serif);
+  --typeset-font-heading: var(--font-display);
   --typeset-font-mono: var(--font-code);
   --typeset-leading: 1.7;
 
@@ -59,7 +50,7 @@
 
 .typeset-docs {
   @variant dark {
-    --color-foreground: oklch(0.9 0.012 75);
+    --color-foreground: oklch(0.91 0.018 288);
   }
 }
 
@@ -75,65 +66,67 @@
 }
 
 :root {
-  --background: oklch(0.965 0.014 75);
-  --foreground: oklch(0.25 0.02 45);
-  --card: oklch(0.985 0.01 75);
-  --card-foreground: oklch(0.25 0.02 45);
-  --popover: oklch(0.985 0.01 75);
-  --popover-foreground: oklch(0.25 0.02 45);
-  --primary: oklch(0.54 0.14 38);
-  --primary-foreground: oklch(0.98 0.01 75);
-  --secondary: oklch(0.55 0.08 125);
-  --secondary-foreground: oklch(0.98 0.01 75);
-  --muted: oklch(0.93 0.018 70);
-  --muted-foreground: oklch(0.5 0.025 50);
-  --accent: oklch(0.92 0.025 60);
-  --accent-foreground: oklch(0.3 0.03 45);
-  --destructive: oklch(0.55 0.2 25);
-  --border: oklch(0.87 0.02 65);
-  --input: oklch(0.87 0.02 65);
-  --ring: oklch(0.54 0.14 38);
+  --background: oklch(0.955 0.018 288);
+  --foreground: oklch(0.23 0.06 285);
+  --card: oklch(0.985 0.008 288);
+  --card-foreground: oklch(0.23 0.06 285);
+  --popover: oklch(0.985 0.008 288);
+  --popover-foreground: oklch(0.23 0.06 285);
+  --primary: oklch(0.5 0.2 288);
+  --primary-foreground: oklch(0.985 0.01 288);
+  --secondary: oklch(0.86 0.155 88);
+  --secondary-foreground: oklch(0.23 0.06 285);
+  --muted: oklch(0.935 0.024 288);
+  --muted-foreground: oklch(0.48 0.05 285);
+  --accent: oklch(0.915 0.04 288);
+  --accent-foreground: oklch(0.27 0.08 285);
+  --destructive: oklch(0.55 0.2 15);
+  --border: oklch(0.87 0.03 288);
+  --input: oklch(0.87 0.03 288);
+  --ring: oklch(0.5 0.2 288);
 
   --font-sans: 'DM Sans Variable', 'DM Sans Fallback', sans-serif;
   --font-mono: ui-monospace, monospace;
-  --font-serif: 'Young Serif', 'Young Serif Fallback', serif;
+  --font-display: 'Pixelify Sans Variable', 'DM Sans Fallback', sans-serif;
   --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --radius: 1rem;
-  /* Room kept free under the content for the floating MobileDock (layout/mobile-dock.tsx). */
-  --dock-inset: max(0.75rem, env(safe-area-inset-bottom));
-  --dock-clearance: 0px;
-  @media (width < 48rem) {
-    --dock-clearance: calc(4.5rem + var(--dock-inset));
-  }
+  /* Read by the vendored typeset. */
+  --radius: 0px;
+  /* What surrounds the room. */
+  --outside: oklch(0.36 0.13 284);
+  --frame: oklch(0.24 0.085 284);
 }
 
-:root {
+/* A part of the page can be dark on its own. */
+:root,
+[data-color-scheme='dark'] {
   @variant dark {
-    --background: oklch(0.19 0.012 50);
-    --foreground: oklch(0.93 0.015 75);
-    --card: oklch(0.23 0.014 50);
-    --card-foreground: oklch(0.93 0.015 75);
-    --popover: oklch(0.23 0.014 50);
-    --popover-foreground: oklch(0.93 0.015 75);
-    --primary: oklch(0.7 0.13 42);
-    --primary-foreground: oklch(0.19 0.012 50);
-    --secondary: oklch(0.72 0.09 125);
-    --secondary-foreground: oklch(0.19 0.012 50);
-    --muted: oklch(0.27 0.015 50);
-    --muted-foreground: oklch(0.72 0.02 65);
-    --accent: oklch(0.3 0.02 50);
-    --accent-foreground: oklch(0.93 0.015 75);
-    --destructive: oklch(0.6 0.18 25);
-    --border: oklch(0.32 0.018 50);
-    --input: oklch(0.32 0.018 50);
-    --ring: oklch(0.7 0.13 42);
+    --background: oklch(0.17 0.045 280);
+    --foreground: oklch(0.94 0.018 288);
+    --card: oklch(0.215 0.05 280);
+    --card-foreground: oklch(0.94 0.018 288);
+    --popover: oklch(0.215 0.05 280);
+    --popover-foreground: oklch(0.94 0.018 288);
+    --primary: oklch(0.86 0.155 88);
+    --primary-foreground: oklch(0.2 0.06 280);
+    --secondary: oklch(0.72 0.145 292);
+    --secondary-foreground: oklch(0.17 0.05 280);
+    --muted: oklch(0.27 0.055 280);
+    --muted-foreground: oklch(0.74 0.04 288);
+    --accent: oklch(0.31 0.07 282);
+    --accent-foreground: oklch(0.94 0.018 288);
+    --destructive: oklch(0.65 0.19 15);
+    --border: oklch(0.34 0.06 282);
+    --input: oklch(0.34 0.06 282);
+    --ring: oklch(0.86 0.155 88);
+    --outside: oklch(0.16 0.055 278);
+    --frame: oklch(0.1 0.035 278);
   }
 }
 
 @theme inline {
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --font-serif: var(--font-serif);
+  --font-display: var(--font-display);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -152,38 +145,32 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
 }
 
 @theme {
-  --ease-soft: cubic-bezier(0.3, 1.25, 0.4, 1);
+  --color-nebula-50: oklch(0.97 0.015 288);
+  --color-nebula-100: oklch(0.935 0.035 288);
+  --color-nebula-200: oklch(0.87 0.07 288);
+  --color-nebula-300: oklch(0.79 0.11 288);
+  --color-nebula-400: oklch(0.7 0.155 288);
+  --color-nebula-500: oklch(0.52 0.2 288);
+  --color-nebula-600: oklch(0.46 0.19 288);
+  --color-nebula-700: oklch(0.39 0.165 288);
+  --color-nebula-800: oklch(0.32 0.13 288);
+  --color-nebula-900: oklch(0.25 0.09 288);
+  --color-nebula-950: oklch(0.18 0.06 288);
 
-  --color-clay-50: oklch(0.97 0.015 50);
-  --color-clay-100: oklch(0.93 0.035 48);
-  --color-clay-200: oklch(0.87 0.065 45);
-  --color-clay-300: oklch(0.79 0.1 43);
-  --color-clay-400: oklch(0.7 0.13 42);
-  --color-clay-500: oklch(0.54 0.14 38);
-  --color-clay-600: oklch(0.5 0.13 36);
-  --color-clay-700: oklch(0.43 0.11 35);
-  --color-clay-800: oklch(0.35 0.08 35);
-  --color-clay-900: oklch(0.27 0.05 38);
-  --color-clay-950: oklch(0.2 0.03 40);
-
-  --color-olive-50: oklch(0.97 0.015 120);
-  --color-olive-100: oklch(0.93 0.03 120);
-  --color-olive-200: oklch(0.87 0.05 122);
-  --color-olive-300: oklch(0.8 0.07 123);
-  --color-olive-400: oklch(0.72 0.09 125);
-  --color-olive-500: oklch(0.55 0.08 125);
-  --color-olive-600: oklch(0.48 0.07 125);
-  --color-olive-700: oklch(0.41 0.06 126);
-  --color-olive-800: oklch(0.34 0.045 126);
-  --color-olive-900: oklch(0.27 0.03 126);
-  --color-olive-950: oklch(0.2 0.02 126);
+  --color-star-50: oklch(0.985 0.025 88);
+  --color-star-100: oklch(0.96 0.06 88);
+  --color-star-200: oklch(0.93 0.1 88);
+  --color-star-300: oklch(0.89 0.14 88);
+  --color-star-400: oklch(0.86 0.155 88);
+  --color-star-500: oklch(0.8 0.155 88);
+  --color-star-600: oklch(0.66 0.135 88);
+  --color-star-700: oklch(0.52 0.11 88);
+  --color-star-800: oklch(0.42 0.09 88);
+  --color-star-900: oklch(0.33 0.07 88);
+  --color-star-950: oklch(0.24 0.05 88);
 }
 
 @layer base {
@@ -192,7 +179,6 @@
   }
   html {
     @apply h-full;
-    scroll-padding-bottom: var(--dock-clearance);
     overscroll-behavior-y: none;
     color-scheme: light;
     -webkit-font-smoothing: antialiased;
@@ -221,7 +207,7 @@
     visibility: hidden;
   }
   body {
-    @apply h-full bg-background font-sans text-foreground;
+    @apply min-h-full bg-background font-sans text-foreground;
     overscroll-behavior-y: none;
   }
   h1,
@@ -230,22 +216,6 @@
   h4,
   h5,
   h6 {
-    @apply font-serif font-normal;
-    /* Young Serif ships a single weight: never fake a bold. */
-    font-synthesis-weight: none;
-  }
-}
-
-@layer components {
-  /* Capped in lightness on the light theme: a neon yellow would vanish into the sand. */
-  .brand-fill {
-    background-color: var(--brand);
-    background-color: oklch(from var(--brand) min(l, 0.72) c h);
-  }
-
-  .brand-fill {
-    @variant dark {
-      background-color: var(--brand);
-    }
+    @apply font-display font-medium;
   }
 }

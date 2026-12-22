@@ -1,54 +1,38 @@
 import type { StageResource } from '@ntatoud/content'
 
-import BookOpen01Icon from '@hugeicons/core-free-icons/BookOpen01Icon'
-import FullScreenIcon from '@hugeicons/core-free-icons/FullScreenIcon'
-import Globe02Icon from '@hugeicons/core-free-icons/Globe02Icon'
-import LinkSquare02Icon from '@hugeicons/core-free-icons/LinkSquare02Icon'
-import Presentation01Icon from '@hugeicons/core-free-icons/Presentation01Icon'
-import { HugeiconsIcon } from '@hugeicons/react'
-
+import { type IconName, PixelIcon } from '@/components/pixel-icon'
 import { Button } from '@/components/ui/button'
 import { ButtonAnchor } from '@/components/ui/button-link'
-import { Tooltip } from '@/components/ui/tooltip'
-import { cn } from '@/lib/utils'
 
 const KINDS = {
-  slides: { label: 'Slides', icon: Presentation01Icon, frame: 'aspect-video' },
-  docs: { label: 'Docs', icon: BookOpen01Icon, frame: 'aspect-[4/3]' },
-  website: { label: 'Website', icon: Globe02Icon, frame: 'aspect-[4/3]' },
-} satisfies Record<StageResource['kind'], unknown>
+  slides: { label: 'Slides', icon: 'slides' },
+  docs: { label: 'Docs', icon: 'book' },
+  website: { label: 'Website', icon: 'globe' },
+} satisfies Record<StageResource['kind'], { label: string; icon: IconName }>
 
 // Every resource must allow framing (no `X-Frame-Options` / `frame-ancestors`), or the frame renders empty.
 export function TalkResourcePreview({ kind, url }: StageResource) {
-  const { label, icon, frame: aspect } = KINDS[kind]
+  const { label, icon } = KINDS[kind]
   const host = new URL(url).host
 
   return (
-    <figure
-      className="mt-8 overflow-hidden rounded-lg border border-border bg-card shadow-sm"
-      data-slot="talk-resource"
-    >
-      <figcaption className="flex items-center gap-2 border-b border-border px-3 py-2">
-        <HugeiconsIcon
-          icon={icon}
-          size={16}
-          className="shrink-0 text-muted-foreground"
-        />
-        <span className="text-sm font-medium">{label}</span>
+    <figure className="mb-8 bg-card pixel-frame" data-slot="talk-resource">
+      <figcaption className="flex items-center gap-2 px-3 py-2">
+        <PixelIcon name={icon} className="size-4 shrink-0" />
+        <span className="font-display">{label}</span>
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
           {host}
         </span>
         {kind === 'slides' && (
-          <Tooltip content="View fullscreen" side="bottom-end">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="View slides fullscreen"
-              data-action="fullscreen"
-            >
-              <HugeiconsIcon icon={FullScreenIcon} size={16} />
-            </Button>
-          </Tooltip>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="View slides fullscreen"
+            title="View fullscreen"
+            data-action="fullscreen"
+          >
+            <PixelIcon name="expand" />
+          </Button>
         )}
         <ButtonAnchor
           href={url}
@@ -58,11 +42,7 @@ export function TalkResourcePreview({ kind, url }: StageResource) {
           size="sm"
         >
           Open
-          <HugeiconsIcon
-            icon={LinkSquare02Icon}
-            size={16}
-            data-icon="inline-end"
-          />
+          <PixelIcon name="external" className="size-3" />
         </ButtonAnchor>
       </figcaption>
       <iframe
@@ -71,7 +51,7 @@ export function TalkResourcePreview({ kind, url }: StageResource) {
         loading="lazy"
         allow="fullscreen"
         referrerPolicy="strict-origin-when-cross-origin"
-        className={cn('block w-full bg-background', aspect)}
+        className="block aspect-video w-full bg-background"
       />
     </figure>
   )

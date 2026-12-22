@@ -30,7 +30,7 @@ export function OgCard({ title, description, kind }: OgCardProps) {
         width: '100%',
         height: '100%',
         padding: '64px',
-        backgroundColor: '#000000',
+        backgroundColor: '#15123a',
         color: '#ffffff',
         fontFamily: OG_FONT_FAMILY,
       }}
@@ -42,17 +42,15 @@ export function OgCard({ title, description, kind }: OgCardProps) {
           justifyContent: 'space-between',
         }}
       >
-        <span style={{ fontSize: 28, color: 'rgba(255, 255, 255, 0.6)' }}>
-          noe.tatoud.com
-        </span>
+        <span style={{ fontSize: 28, color: '#b9b2e6' }}>noe.tatoud.com</span>
         {kind && (
           <span
             style={{
               fontSize: 24,
               padding: '8px 20px',
               borderRadius: 999,
-              backgroundColor: 'rgba(255, 255, 255, 0.1)',
-              color: '#ffffff',
+              backgroundColor: '#ffd257',
+              color: '#15123a',
             }}
           >
             {KIND_LABELS[kind]}
@@ -83,7 +81,7 @@ export function OgCard({ title, description, kind }: OgCardProps) {
                 fontSize: 30,
                 lineHeight: 1.4,
                 margin: 0,
-                color: 'rgba(255, 255, 255, 0.6)',
+                color: '#b9b2e6',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 lineClamp: 2,

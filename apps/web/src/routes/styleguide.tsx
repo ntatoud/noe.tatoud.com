@@ -2,10 +2,12 @@ import type { CSSProperties } from 'react'
 
 import { createFileRoute } from '@tanstack/react-router'
 
+import { Panel } from '@/components/panel'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { pageHead } from '@/features/seo/page-head'
 import { STATIC_PAGES } from '@/lib/site'
+import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/styleguide')({
   component: StyleguidePage,
@@ -14,56 +16,63 @@ export const Route = createFileRoute('/styleguide')({
 
 function StyleguidePage() {
   return (
-    <main id="main" className="mx-auto max-w-4xl px-4 py-16">
-      <section className="mb-24">
+    <Panel
+      slot="styleguide-page"
+      skin="paper"
+      size="read"
+      label="Nova"
+      back={{ to: '/', label: 'Room' }}
+    >
+      <section className="mb-16">
         <Badge className="mb-4" variant="outline">
-          Design System v1
+          Design System v3
         </Badge>
-        <h1 className="mb-4 font-serif text-5xl">Clay</h1>
+        <h1 className="mb-4 font-display text-5xl">Nova</h1>
         <p className="max-w-2xl text-lg text-muted-foreground">
-          Technical warmth through deep forest green, editorial typography, and
-          systematic precision. Built for noe.tatoud.com and beyond.
+          The look of this room: nebula violet and star yellow on a night sky,
+          square corners, thick pixel outlines and light that falls in flat
+          bands.
         </p>
       </section>
 
-      <section className="mb-24">
-        <h2 className="mb-8 font-serif text-3xl">Color Palette</h2>
+      <section className="mb-16">
+        <h2 className="mb-8 font-display text-3xl">Color Palette</h2>
 
         <div className="mb-12">
           <h3 className="mb-4 text-sm font-medium text-muted-foreground">
-            Clay Tones: Primary
+            Nebula Tones
           </h3>
           <div className="grid grid-cols-5 gap-2 sm:grid-cols-11">
-            <ColorSwatch name="50" className="bg-clay-50" />
-            <ColorSwatch name="100" className="bg-clay-100" />
-            <ColorSwatch name="200" className="bg-clay-200" />
-            <ColorSwatch name="300" className="bg-clay-300" />
-            <ColorSwatch name="400" className="bg-clay-400" />
-            <ColorSwatch name="500" className="bg-clay-500" primary />
-            <ColorSwatch name="600" className="bg-clay-600" />
-            <ColorSwatch name="700" className="bg-clay-700" />
-            <ColorSwatch name="800" className="bg-clay-800" />
-            <ColorSwatch name="900" className="bg-clay-900" />
-            <ColorSwatch name="950" className="bg-clay-950" />
+            <ColorSwatch name="50" className="bg-nebula-50" />
+            <ColorSwatch name="100" className="bg-nebula-100" />
+            <ColorSwatch name="200" className="bg-nebula-200" />
+            <ColorSwatch name="300" className="bg-nebula-300" />
+            <ColorSwatch name="400" className="bg-nebula-400" />
+            <ColorSwatch name="500" className="bg-nebula-500" primary />
+            <ColorSwatch name="600" className="bg-nebula-600" />
+            <ColorSwatch name="700" className="bg-nebula-700" />
+            <ColorSwatch name="800" className="bg-nebula-800" />
+            <ColorSwatch name="900" className="bg-nebula-900" />
+            <ColorSwatch name="950" className="bg-nebula-950" />
           </div>
         </div>
 
         <div className="mb-12">
           <h3 className="mb-4 text-sm font-medium text-muted-foreground">
-            Olive Tones: Secondary
+            Star Tones
           </h3>
           <div className="grid grid-cols-5 gap-2 sm:grid-cols-11">
-            <ColorSwatch name="50" className="bg-olive-50" />
-            <ColorSwatch name="100" className="bg-olive-100" />
-            <ColorSwatch name="200" className="bg-olive-200" />
-            <ColorSwatch name="300" className="bg-olive-300" />
-            <ColorSwatch name="400" className="bg-olive-400" />
-            <ColorSwatch name="500" className="bg-olive-500" primary />
-            <ColorSwatch name="600" className="bg-olive-600" />
-            <ColorSwatch name="700" className="bg-olive-700" />
-            <ColorSwatch name="800" className="bg-olive-800" />
-            <ColorSwatch name="900" className="bg-olive-900" />
-            <ColorSwatch name="950" className="bg-olive-950" />
+            <ColorSwatch name="50" className="bg-star-50" />
+            <ColorSwatch name="100" className="bg-star-100" />
+            <ColorSwatch name="200" className="bg-star-200" />
+            <ColorSwatch name="300" className="bg-star-300" />
+            <ColorSwatch name="400" className="bg-star-400" primary />
+            <ColorSwatch name="500" className="bg-star-500" />
+            <ColorSwatch name="600" className="bg-star-600" />
+            <ColorSwatch name="700" className="bg-star-700" />
+            <ColorSwatch name="800" className="bg-star-800" />
+            <ColorSwatch name="900" className="bg-star-900" />
+            <ColorSwatch name="950" className="bg-star-950" />
           </div>
         </div>
 
@@ -90,53 +99,54 @@ function StyleguidePage() {
             </h3>
             <div className="space-y-4 text-sm text-muted-foreground">
               <p>
-                <strong className="text-foreground">Clay (primary)</strong> is
-                your signature. Use for primary actions, links, and brand
-                moments.
+                <strong className="text-foreground">Primary</strong> is nebula
+                violet by day and star yellow by night. Use for main actions,
+                links and the current place.
               </p>
               <p>
-                <strong className="text-foreground">Olive (secondary)</strong>{' '}
-                is the warm counterpoint. Use for secondary actions, badges, and
-                highlights, like olive leaves against terracotta.
+                <strong className="text-foreground">Secondary</strong> swaps the
+                two. Use for secondary actions, badges and highlights.
               </p>
               <p>
                 <strong className="text-foreground">
-                  Muted (clay-100/200)
+                  Muted (nebula-100/200)
                 </strong>{' '}
                 for subtle backgrounds, hover states, and secondary surfaces.
               </p>
               <p>
-                <strong className="text-foreground">Deep (clay-800/900)</strong>{' '}
+                <strong className="text-foreground">
+                  Deep (nebula-800/900)
+                </strong>{' '}
                 for emphasis, selected states, and high-contrast text.
               </p>
               <p>
                 <strong className="text-foreground">Never</strong> use pure
-                black or white: always tint toward sand.
+                black or white: always tint toward the night sky.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="mb-24">
-        <h2 className="mb-8 font-serif text-3xl">Typography</h2>
+      <section className="mb-16">
+        <h2 className="mb-8 font-display text-3xl">Typography</h2>
 
         <div className="space-y-12">
           <div>
             <h3 className="mb-4 text-sm font-medium text-muted-foreground">
-              Display: Young Serif
+              Display: Pixelify Sans
             </h3>
             <div className="space-y-4">
-              <TypeSpecimen label="Heading 1" className="font-serif text-5xl">
+              <TypeSpecimen label="Heading 1" className="font-display text-5xl">
                 The quick brown fox jumps over the lazy dog
               </TypeSpecimen>
-              <TypeSpecimen label="Heading 2" className="font-serif text-4xl">
+              <TypeSpecimen label="Heading 2" className="font-display text-4xl">
                 The quick brown fox jumps over the lazy dog
               </TypeSpecimen>
-              <TypeSpecimen label="Heading 3" className="font-serif text-3xl">
+              <TypeSpecimen label="Heading 3" className="font-display text-3xl">
                 The quick brown fox jumps over the lazy dog
               </TypeSpecimen>
-              <TypeSpecimen label="Heading 4" className="font-serif text-2xl">
+              <TypeSpecimen label="Heading 4" className="font-display text-2xl">
                 The quick brown fox jumps over the lazy dog
               </TypeSpecimen>
             </div>
@@ -175,11 +185,11 @@ function StyleguidePage() {
             </h3>
             <div className="space-y-4">
               <TypeSpecimen label="Code" className="font-mono text-sm">
-                const clay = 'soft warmth'
+                const nova = 'a new star'
               </TypeSpecimen>
               <TypeSpecimen
                 label="Code Block"
-                className="rounded-lg bg-muted p-4 font-mono text-sm"
+                className="bg-muted p-4 font-mono text-sm"
               >
                 {`function greet(name: string) {
   return \`Hello, \${name}!\`
@@ -190,8 +200,8 @@ function StyleguidePage() {
         </div>
       </section>
 
-      <section className="mb-24">
-        <h2 className="mb-8 font-serif text-3xl">Buttons</h2>
+      <section className="mb-16">
+        <h2 className="mb-8 font-display text-3xl">Buttons</h2>
 
         <div className="space-y-8">
           <div>
@@ -207,9 +217,8 @@ function StyleguidePage() {
               <Button variant="link">Link</Button>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">
-              <strong className="text-foreground">Default</strong> uses primary
-              (clay) for main actions.{' '}
-              <strong className="text-foreground">Secondary</strong> uses olive
+              <strong className="text-foreground">Default</strong> is for main
+              actions. <strong className="text-foreground">Secondary</strong> is
               for calm accents.
             </p>
           </div>
@@ -219,7 +228,6 @@ function StyleguidePage() {
               Sizes
             </h3>
             <div className="flex flex-wrap items-center gap-4">
-              <Button size="xs">Extra Small</Button>
               <Button size="sm">Small</Button>
               <Button size="default">Default</Button>
               <Button size="lg">Large</Button>
@@ -242,19 +250,22 @@ function StyleguidePage() {
         </div>
       </section>
 
-      <section className="mb-24">
-        <h2 className="mb-8 font-serif text-3xl">Spacing & Radius</h2>
+      <section className="mb-16">
+        <h2 className="mb-8 font-display text-3xl">Spacing & Frames</h2>
 
         <div className="grid gap-8 sm:grid-cols-2">
           <div>
             <h3 className="mb-4 text-sm font-medium text-muted-foreground">
-              Border Radius
+              Frames
             </h3>
-            <div className="space-y-4">
-              <RadiusDemo name="sm" className="rounded-sm" />
-              <RadiusDemo name="md" className="rounded-md" />
-              <RadiusDemo name="lg" className="rounded-lg" />
-              <RadiusDemo name="xl" className="rounded-xl" />
+            <div className="space-y-6">
+              <FrameDemo name="pixel-frame" className="pixel-frame" />
+              <FrameDemo
+                name="pixel-frame-focus"
+                className="pixel-frame-focus"
+              />
+              <FrameDemo name="pixel-key" className="pixel-key" />
+              <FrameDemo name="pixel-key-down" className="pixel-key-down" />
             </div>
           </div>
 
@@ -269,7 +280,7 @@ function StyleguidePage() {
                     {n}
                   </span>
                   <div
-                    className="h-4 w-(--swatch-width) bg-clay-200 dark:bg-clay-800"
+                    className="h-4 w-(--swatch-width) bg-nebula-200 dark:bg-nebula-800"
                     style={
                       { '--swatch-width': `${n * 0.25}rem` } as CSSProperties
                     }
@@ -281,12 +292,12 @@ function StyleguidePage() {
         </div>
       </section>
 
-      <section className="border-t pt-8">
+      <section className="pt-8">
         <p className="text-sm text-muted-foreground">
-          Clay Design System v1.0. Built with soft warmth.
+          Nova Design System v3.0. Built one pixel at a time.
         </p>
       </section>
-    </main>
+    </Panel>
   )
 }
 
@@ -301,11 +312,7 @@ function ColorSwatch({
 }) {
   return (
     <div className="space-y-1">
-      <div
-        className={`h-16 rounded-lg border ${className} ${
-          primary ? 'ring-2 ring-clay-500 ring-offset-2' : ''
-        }`}
-      />
+      <div className={cn('h-16', className, primary && 'pixel-frame')} />
       <p className="text-center text-xs text-muted-foreground">{name}</p>
     </div>
   )
@@ -319,8 +326,8 @@ function SemanticColor({
   className: string
 }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className={`size-8 rounded border ${className}`} />
+    <div className="flex items-center gap-4">
+      <div className={cn('size-8 pixel-frame', className)} />
       <span className="text-sm">{name}</span>
     </div>
   )
@@ -343,10 +350,12 @@ function TypeSpecimen({
   )
 }
 
-function RadiusDemo({ name, className }: { name: string; className: string }) {
+function FrameDemo({ name, className }: { name: string; className: string }) {
   return (
     <div className="flex items-center gap-4">
-      <div className={`size-16 bg-clay-200 dark:bg-clay-800 ${className}`} />
+      <div
+        className={cn('size-12 bg-nebula-200 dark:bg-nebula-800', className)}
+      />
       <span className="text-sm text-muted-foreground">{name}</span>
     </div>
   )

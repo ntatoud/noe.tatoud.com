@@ -1,10 +1,10 @@
 import type { BlogPost, Experience, Project, StageItem } from '@ntatoud/content'
+import { Link } from '@tanstack/react-router'
 
-import { BlogSlice } from './blog-slice'
-import { ExperiencesSlice } from './experiences-slice'
-import { Hero } from './hero'
-import { ProjectsSlice } from './projects-slice'
-import { TalksSlice } from './talks-slice'
+import { PixelIcon } from '@/components/pixel-icon'
+import { ButtonLink } from '@/components/ui/button-link'
+
+import { LatestActivity } from './latest-activity'
 
 type HomePageProps = {
   posts: readonly BlogPost[]
@@ -13,19 +13,93 @@ type HomePageProps = {
   experiences: readonly Experience[]
 }
 
+const titles = (items: readonly { title: string }[]) =>
+  items
+    .slice(0, 3)
+    .map(({ title }) => title)
+    .join(' · ')
+
 export function HomePage({
   posts,
   projects,
   talks,
   experiences,
 }: HomePageProps) {
+  const places = [
+    { to: '/blog', label: 'Blog', about: titles(posts) },
+    { to: '/projects', label: 'Projects', about: titles(projects) },
+    { to: '/talks', label: 'Talks', about: titles(talks) },
+    {
+      to: '/experiences',
+      label: 'Experience',
+      about: [...new Set(experiences.map((role) => role.organization))].join(
+        ' · ',
+      ),
+    },
+    { to: '/contact', label: 'Contact', about: 'Email and social networks' },
+    {
+      to: '/styleguide',
+      label: 'Nova',
+      about: 'The design system of this place',
+    },
+  ] as const
+
   return (
     <main id="main" data-slot="home-page">
-      <Hero />
-      <BlogSlice posts={posts} />
-      <ProjectsSlice projects={projects} />
-      <TalksSlice talks={talks} />
-      <ExperiencesSlice experiences={experiences} />
+      <details className="dialog" data-slot="home-dialog" data-cover open>
+        <summary className="dialog-name">
+          Noé
+          <PixelIcon name="minus" className="size-3 dialog-open" />
+          <PixelIcon name="plus" className="size-3 dialog-closed" />
+        </summary>
+        <div className="dialog-text">
+          <h1 className="text-3xl">
+            <span className="text-primary">Noé</span> Tatoud
+          </h1>
+          <p className="mt-2 text-pretty">
+            I'm a developer who loves the satisfaction of solving a tricky
+            problem myself. These days agents write most of my code, so I am
+            learning to put that care into the thinking behind it instead.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-4">
+            <ButtonLink to="/blog" size="sm">
+              Read the blog
+              <PixelIcon name="forward" className="size-3" />
+            </ButtonLink>
+            <ButtonLink to="/contact" size="sm" variant="outline">
+              <PixelIcon name="mail" className="size-3" />
+              Say hello
+            </ButtonLink>
+          </div>
+          <LatestActivity />
+        </div>
+      </details>
+
+      <nav aria-label="Around the room" className="signs">
+        <h2 className="sr-only">Around the room</h2>
+        <ul>
+          {places.map(({ to, label, about }) => (
+            <li key={to}>
+              <Link to={to} className="sign" data-spot={to}>
+                <span className="sign-label">{label}</span>
+                <span className="sign-about">{about}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <ul className="controls" aria-label="Controls" data-slot="controls">
+        <li>
+          <b>Drag</b> to turn the room
+        </li>
+        <li className="controls-mouse">
+          <b>Scroll</b> to zoom
+        </li>
+        <li>
+          <b>Click</b> an object to open it
+        </li>
+      </ul>
     </main>
   )
 }
