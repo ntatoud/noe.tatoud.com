@@ -279,20 +279,46 @@ function desk(): Part[] {
   ]
 }
 
-const KEYS = shade(INK.mist, 0.94)
+const MAT = { x: 53, y: 17, width: 60, depth: 22, thick: 0.6 }
+
+// Deep space in blues: a galaxy across it, a ringed planet on the left, stars.
+function spaceAt(u: number, v: number) {
+  const [x, y] = [u - 6.5, v - 8.5]
+  if (Math.abs(y + x * 0.4) < 0.8 && Math.abs(x) < 6) return INK.sky
+  if (Math.hypot(x, y) < 4) return y < 0 ? INK.cyan : INK.blue
+  if (noise(u, v, 12) > 0.95) return INK.paper
+  const far = Math.abs(v - 21 + u * 0.24 + Math.sin(u / 5) * 1.6)
+  if (far < 1.6) return INK.sky
+  if (far < 3.4) return INK.blue
+  return far < 5.6 ? INK.indigo : INK.navy
+}
+
+function deskMat(): Part[] {
+  const { x, y, width, depth, thick } = MAT
+  return [
+    box(x, y, DESK.z, width, depth, thick, (face, u, v) => {
+      const isRim = u === 0 || v === 0 || u === width - 1 || v === depth - 1
+      return face !== TOP || isRim ? INK.cyan : spaceAt(u, v)
+    }),
+  ]
+}
+
+const BLACK = 0x1c1930
+const KEYS = 0x3d3958
 
 function deskThings(): Part[] {
-  const { z } = DESK
+  const z = DESK.z + MAT.thick
   return [
+    ...deskMat(),
     box(66, 25, z, 32, 10, 2, (face, u, v) => {
-      if (face !== TOP) return INK.steel
-      if (u === 0 || v === 0 || u === 31 || v === 9) return INK.silver
-      if (u % 3 === 0 || v % 3 === 0) return INK.steel
+      if (face !== TOP || u % 3 === 0 || v % 3 === 0) return BLACK
+      if (u === 31) return BLACK
       return noise(Math.floor(u / 3), Math.floor(v / 3), 3) > 0.88
-        ? INK.violet
+        ? INK.cyan
         : KEYS
     }),
-    box(102, 26, z, 5, 8, 2, byFace(KEYS, INK.silver)),
+    ball(104.5, 30, z, 2.6, 4, 2.6, BLACK),
+    box(104, 27, z + 1.6, 1, 2, 0.9, INK.cyan),
   ]
 }
 
