@@ -204,6 +204,15 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     setTimeout(() => panel?.removeAttribute('data-arriving'), ARRIVAL)
   }
 
+  // Where the camera starts when the site opens on this page.
+  function standBack() {
+    if (reading) {
+      pose = { ...goal }
+      free = goalFree
+    } else if (!isHome())
+      pose = { ...goal, span: goal.span * 1.8, yaw: goal.yaw + 26 }
+  }
+
   function visit(next: string, isFirst = false) {
     if (isHome() && !isFirst) settle()
     const isDeeper = next.length > path.length
@@ -215,12 +224,8 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     isRadioNext = false
     aim()
 
-    if (isFirst && reading) {
-      pose = { ...goal }
-      free = goalFree
-    } else if (isFirst && !isHome())
-      pose = { ...goal, span: goal.span * 1.8, yaw: goal.yaw + 26 }
-    if (!isFirst) play(documentAt(path) ? 'page' : isDeeper ? 'zoom' : 'back')
+    if (isFirst) standBack()
+    else play(documentAt(path) ? 'page' : isDeeper ? 'zoom' : 'back')
 
     reflect(isFirst)
     jumpIfCalm()
