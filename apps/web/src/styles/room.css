@@ -952,6 +952,44 @@
         margin-top: 5rem;
       }
     }
+    /* A phone on its side: the dialog stands next to the room, and scrolls when it has to. */
+    @media (height < 28rem) {
+      .dialog {
+        --under: 0.75rem;
+        right: auto;
+        bottom: var(--under);
+        width: min(25rem, 54vw);
+        font-size: 0.9375rem;
+        h1 {
+          @apply sr-only;
+        }
+      }
+      .dialog-text {
+        overflow-y: auto;
+        max-height: calc(100dvh - var(--under) - 6.25rem);
+        padding: 0.5rem 1rem 1rem;
+        scrollbar-color: var(--muted-foreground) transparent;
+      }
+      body:has(.dialog) .hud-tools {
+        inset: max(0.75rem, env(safe-area-inset-top)) 0.75rem auto auto;
+        display: flex;
+        .hud-tool {
+          width: 2.5rem;
+          height: 2.5rem;
+        }
+      }
+      .controls {
+        display: none;
+      }
+    }
+    @media (width < 48rem) and (height < 28rem) {
+      .dialog {
+        --under: calc(3.5rem + 12px + env(safe-area-inset-bottom));
+      }
+      .loader {
+        inset: 4rem 0 3.5rem 55vw;
+      }
+    }
     @media (hover: none) {
       .controls-mouse {
         display: none;
