@@ -14,8 +14,8 @@ export function NotFound() {
       <p className="font-display text-primary">404</p>
       <h1 className="mt-2 text-4xl">This page wandered off.</h1>
       <p className="mt-4 text-lg text-muted-foreground">
-        It doesn't exist or has moved. The cat may be sleeping on it. If a link
-        here brought you, tell me and I'll fix it.
+        It doesn't exist or has moved. The chihuahua may be lying on it. If a
+        link here brought you, tell me and I'll fix it.
       </p>
       <div className="mt-8 flex flex-wrap gap-4">
         <ButtonLink to="/">Back to the room</ButtonLink>

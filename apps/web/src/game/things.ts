@@ -160,38 +160,6 @@ export function icon(slug: string, about: string, index: number): Actor {
   )
 }
 
-const FUR = 0xe09a52
-const STRIPE = 0xb86f34
-
-const catBody: readonly Part[] = [
-  ball(-1, 0, 5.5, 11, 9, 5.8, (_, u, v) =>
-    (Math.floor(u) + 40) % 6 < 2 && v < 7 ? STRIPE : FUR,
-  ),
-  ball(3, 8, 2.4, 9, 3, 2.4, STRIPE),
-  ball(-6, 7, 2.6, 4, 3.4, 2.6, STRIPE),
-  ball(12, 5, 2.2, 3, 2.6, 2.2, INK.mist),
-]
-
-function catHead(): readonly Part[] {
-  const [x, y, z] = [8, 9, 6]
-  return [
-    ball(x, y, z, 5.6, 5.6, 5, FUR),
-    drum(x - 3.4, y + 3.4, z + 3, 2.2, 0, 5, STRIPE),
-    drum(x + 3.4, y - 3.4, z + 3, 2.2, 0, 5, STRIPE),
-    ball(x + 3.4, y + 3.4, z - 1.4, 2.6, 2.6, 2, INK.mist),
-    ball(x + 5.3, y + 5.3, z - 0.4, 0.8, 0.8, 0.7, INK.pink),
-    ball(x + 2, y + 5, z + 1, 0.8, 0.8, 0.8, INK.soot),
-    ball(x + 5, y + 2, z + 1, 0.8, 0.8, 0.8, INK.soot),
-  ]
-}
-
-const BED = { x: 126, y: 158, z: 1 }
-
-export const cat = (): Actor[] => [
-  fixture('cat', catBody, BED),
-  fixture('cat-head', catHead(), BED),
-]
-
 const duck: readonly Part[] = [
   ball(0, 0, 3.4, 5, 4, 3.4, 0xf4c63d),
   ball(-4, 0, 5, 2, 2, 1.6, 0xe0ad2c),

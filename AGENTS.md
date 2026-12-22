@@ -33,7 +33,7 @@ Nova design system (see `CONTEXT.md`). Headings and labels use Pixelify Sans (`f
 The 3D room (ADR-0013) is `apps/web/src/game/`, plain WebGL 2 with no library and no image file. It only draws: everything it shows is also in the markup, which must stay complete without it (`data-game` is absent from `<html>` without WebGL 2 or JavaScript).
 
 - A page's camera position is its entry in `STATIONS` (`game/room.ts`). A new page needs one, plus a Sign in `home-page.tsx`. New blog posts, projects, talks and experiences appear in the room by themselves.
-- Models are lists of `box`, `ball`, `drum` and `slab` (an outline cut out of a board) painted by functions (`furniture.ts`, `things.ts`, `keepsakes.ts`). One unit is one texel.
+- Models are lists of `box`, `ball`, `drum` and `slab` (an outline cut out of a board) painted by functions (`furniture.ts`, `things.ts`, `keepsakes.ts`, `dog.ts`). One unit is one texel.
 - A new organization needs its logo as a model in `game/keepsakes.ts`, traced from the official file: in `DIPLOMAS` when its `kind` is `education` (a flat one, framed on the wall), else in `KEEPSAKES` (on the shelf). Without one it shows a diploma or a cup.
 - A Panel with `data-surface` lies on an object (television, monitor, open book): CSS decides its rectangle, `aim` in `game.ts` puts the camera where the object fills it, and `pinned` keeps the two together during the travel. The proportions exist twice, as `--ratio` in `room.css` and as the object's size in `game/`; change both.
 - The radio's Channels are entries of `CHANNELS` (`game/channels.ts`), which also puts their marks on the dial. `game/radio.ts` keeps the needle, the controls of `radio-tuner.tsx` and the sound button in step.

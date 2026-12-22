@@ -230,18 +230,21 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 
   const useRadio = () => (radio.isOpen() ? radio.toggle() : openRadio())
 
+  const pixelsPerUnit = () =>
+    ((Math.min(free.width, free.height) / pose.span) * canvas.width) /
+    innerWidth
+
   async function pet() {
-    const head = stage.find('cat-head')
+    const head = stage.find('dog-head')
     if (head.lift > 0) return
-    play('purr')
-    const { x, y } = stage.find('cat')
-    particles.hearts([x + 4, y + 4, 22])
+    play('yap')
+    if (!isCalm()) particles.hearts([head.x, head.y, 26], pixelsPerUnit())
     await animate(260, (t) => {
-      head.lift = t * 4
+      head.lift = t * 1.8
     })
     await wait(1500)
     await animate(500, (t) => {
-      head.lift = 4 * (1 - t)
+      head.lift = 1.8 * (1 - t)
     })
   }
 
@@ -250,8 +253,8 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     'desk-lamp': hooks.toggleTheme,
     radio: useRadio,
     'radio-needle': useRadio,
-    cat: pet,
-    'cat-head': pet,
+    dog: pet,
+    'dog-head': pet,
   }
 
   async function hop(id: string) {
@@ -309,7 +312,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 
   // What lights up: a whole station from afar, one of its objects up close.
   function groupOf(id: string): readonly string[] {
-    if (id.startsWith('cat')) return ['cat', 'cat-head']
+    if (id.startsWith('dog')) return ['dog', 'dog-head']
     if (id.startsWith('radio')) return ['radio', 'radio-needle']
     if (id in switches) return [id]
     if (radio.isOpen()) return []
@@ -457,8 +460,8 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
   // Small signs of life, a few times per second.
   function live() {
     beat += 1
-    const cat = stage.find('cat')
-    cat.squash = 1 + Math.sin(beat / 4) * 0.025
+    const dog = stage.find('dog')
+    dog.squash = 1 + Math.sin(beat / 4) * 0.025
     if (beat % 6 === 0) {
       const { x, y, z } = stage.find('mug')
       particles.steam([x, y, z + 9])
