@@ -1,7 +1,8 @@
 // Side-effect imports: they emit the content images and the stylesheet into the client build (ADR-0012).
 import 'virtual:content'
 import '@/styles/index.css'
-import { createGame } from '@/game/game'
+import { createGame, type Game } from '@/game/game'
+import { createLoader } from '@/lib/loader'
 
 const root = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
@@ -50,24 +51,31 @@ function isDark() {
   )
 }
 
-function startGame() {
+let game: Game | null = null
+
+const nextPaint = () =>
+  new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
+
+async function openRoom() {
   const canvas = document.querySelector<HTMLCanvasElement>('[data-slot=room]')
-  if (!canvas || root.dataset.game !== 'on') return null
+  if (!canvas || root.dataset.game !== 'on') return
+  // The text comes first: it is readable while the room loads.
+  await nextPaint()
   try {
-    return createGame(canvas, {
+    game = await createGame(canvas, {
       isDark,
       toggleTheme,
       go: (path) => location.assign(path),
     })
+    game.visit(location.pathname, true)
+    await game.start(createLoader())
   } catch (error) {
     // The page is complete without the room: show it as a plain document.
     console.error(error)
+    game = null
     delete root.dataset.game
-    return null
   }
 }
-
-const game = startGame()
 
 const actions: Record<string, (button: HTMLElement) => unknown> = {
   'toggle-theme': toggleTheme,
@@ -127,8 +135,7 @@ function setUpPage() {
 
 setUpPage()
 delete root.dataset.filtering
-game?.visit(location.pathname, true)
-game?.start()
+void openRoom()
 
 const pages = new Map<string, Promise<Document>>()
 
@@ -176,7 +183,7 @@ const panelBody = () =>
 
 // Without the game the page itself scrolls.
 const scroller = () =>
-  (game && panelBody()) ?? document.scrollingElement ?? root
+  (root.dataset.game ? panelBody() : null) ?? document.scrollingElement ?? root
 
 function markCurrentPlace(path: string) {
   for (const link of document.querySelectorAll('[data-slot=hud-nav] a')) {

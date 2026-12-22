@@ -145,11 +145,12 @@ const EVEN: Vector = [1, 1, 1]
 
 type Lit = { day: Uint8ClampedArray; night: Uint8ClampedArray }
 
-export function illuminate(
+// Pauses after each row, for the caller to cut the work into short tasks.
+export function* illuminate(
   chart: Chart,
   { x, y, z, turn }: Placement,
   space: Space,
-): Lit {
+): Generator<undefined, Lit> {
   const { width, height } = chart
   const day = new Uint8ClampedArray(width * height * 4)
   const night = new Uint8ClampedArray(width * height * 4)
@@ -182,6 +183,7 @@ export function illuminate(
       write(day, false)
       write(night, true)
     }
+    yield
   }
   return { day, night }
 }

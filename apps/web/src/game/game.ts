@@ -1,3 +1,4 @@
+import type { Actor } from './actor'
 import {
   angleBetween,
   blend,
@@ -13,11 +14,12 @@ import { createAnimator, isCalm } from './effects'
 import { clock, SHELL_SIZE } from './furniture'
 import { listen, type Point } from './input'
 import { createReader, SPREAD } from './open-book'
+import { createPacer } from './pace'
 import { createParticles } from './particles'
 import type { Vector } from './parts'
 import { createRadio } from './radio'
 import {
-  actors,
+  BUILDERS,
   documentAt,
   documentOf,
   DOCUMENTS,
@@ -89,8 +91,20 @@ function measure(isHome: boolean): Rect {
   return rect(aside, 0, innerWidth, innerHeight)
 }
 
-export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
-  const stage = createStage(canvas, actors(new Date()), SHELL_SIZE)
+export type Game = Awaited<ReturnType<typeof createGame>>
+
+async function furnish(canvas: HTMLCanvasElement) {
+  const pace = createPacer()
+  const actors: Actor[] = []
+  for (const build of BUILDERS) {
+    actors.push(...build())
+    await pace()
+  }
+  return createStage(canvas, actors, SHELL_SIZE)
+}
+
+export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
+  const stage = await furnish(canvas)
   const particles = createParticles()
   const animator = createAnimator()
   const { animate, wait } = animator
@@ -572,12 +586,11 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       }
       isStale = true
     },
-    start() {
-      void stage.lightUp().then(() => {
-        canvas.dataset.ready = ''
-        isStale = true
-        requestAnimationFrame(frame)
-      })
+    async start(report: (progress: number) => void) {
+      await stage.lightUp(report)
+      canvas.dataset.ready = ''
+      isStale = true
+      requestAnimationFrame(frame)
     },
   }
 }

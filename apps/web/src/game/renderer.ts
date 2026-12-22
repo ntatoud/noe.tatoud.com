@@ -193,7 +193,11 @@ function layOut(charts: readonly Chart[]) {
 }
 
 export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
-  const link = (vertex: string, fragment: string): Program => {
+  const link = (
+    vertex: string,
+    fragment: string,
+    attributes: readonly string[],
+  ): Program => {
     const program = gl.createProgram()
     for (const [type, source] of [
       [gl.VERTEX_SHADER, vertex],
@@ -204,12 +208,10 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
       gl.compileShader(shader)
       gl.attachShader(program, shader)
     }
-    ;['a_at', 'a_uv', 'a_side'].forEach((name, index) =>
+    attributes.forEach((name, index) =>
       gl.bindAttribLocation(program, index, name),
     )
     gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost())
-      throw new Error(`[game] ${gl.getProgramInfoLog(program)}`)
     const known = new Map<string, WebGLUniformLocation | null>()
     return {
       program,
@@ -253,9 +255,38 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
   const picture = (width: number, height: number) =>
     texture(gl.RGBA8, width, height, gl.RGBA, gl.UNSIGNED_BYTE)
 
-  const room = link(ROOM_VERTEX, ROOM_FRAGMENT)
-  const speck = link(SPECK_VERTEX, SPECK_FRAGMENT)
-  const ink = link(INK_VERTEX, INK_FRAGMENT)
+  const room = link(ROOM_VERTEX, ROOM_FRAGMENT, ['a_at', 'a_uv', 'a_side'])
+  const speck = link(SPECK_VERTEX, SPECK_FRAGMENT, [
+    'a_at',
+    'a_color',
+    'a_size',
+  ])
+  const ink = link(INK_VERTEX, INK_FRAGMENT, [])
+
+  // Asking about a program blocks the page until the GPU has caught up, so this waits for it first.
+  async function compiled() {
+    const parallel = gl.getExtension('KHR_parallel_shader_compile')
+    const programs = [room, speck, ink].map(({ program }) => program)
+    const until = async (isDone: () => boolean) => {
+      while (!gl.isContextLost() && !isDone())
+        await new Promise((resume) => setTimeout(resume, 8))
+    }
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+    gl.flush()
+    if (fence)
+      await until(
+        () => gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED,
+      )
+    for (const program of programs) {
+      if (parallel)
+        await until(() =>
+          gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR),
+        )
+      const isLinked = gl.getProgramParameter(program, gl.LINK_STATUS)
+      if (!isLinked && !gl.isContextLost())
+        throw new Error(`[game] ${gl.getProgramInfoLog(program)}`)
+    }
+  }
 
   const models: Model[] = []
   const roomShape = gl.createVertexArray()
@@ -309,12 +340,11 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
     })
     gl.bindVertexArray(speckShape)
     gl.bindBuffer(gl.ARRAY_BUFFER, speckBuffer)
-    for (const [name, size, offset] of [
-      ['a_at', 3, 0],
-      ['a_color', 4, 12],
-      ['a_size', 1, 28],
-    ] as const) {
-      const location = gl.getAttribLocation(speck.program, name)
+    for (const [location, size, offset] of [
+      [0, 3, 0],
+      [1, 4, 12],
+      [2, 1, 28],
+    ]) {
       gl.enableVertexAttribArray(location)
       gl.vertexAttribPointer(location, size, gl.FLOAT, false, 32, offset)
     }
@@ -452,6 +482,7 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
   }
 
   return {
+    compiled,
     load,
     upload,
     resize,

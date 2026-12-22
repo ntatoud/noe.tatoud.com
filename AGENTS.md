@@ -37,6 +37,7 @@ The 3D room (ADR-0013) is `apps/web/src/game/`, plain WebGL 2 with no library an
 - A new organization needs its logo as a model in `game/keepsakes.ts`, traced from the official file: in `DIPLOMAS` when its `kind` is `education` (a flat one, framed on the wall), else in `KEEPSAKES` (on the shelf). Without one it shows a diploma or a cup.
 - A Panel with `data-surface` lies on an object (television, monitor, open book): CSS decides its rectangle, `aim` in `game.ts` puts the camera where the object fills it, and `pinned` keeps the two together during the travel. The proportions exist twice, as `--ratio` in `room.css` and as the object's size in `game/`; change both.
 - The radio's Channels are entries of `CHANNELS` (`game/channels.ts`), which also puts their marks on the dial. `game/radio.ts` keeps the needle, the controls of `radio-tuner.tsx` and the sound button in step.
+- Loading must not block the page: long work goes through `createPacer` (`game/pace.ts`), and everything the room is made of is a step in `BUILDERS` (`game/room.ts`). The loading screen is `layout/loader.tsx`, moved by `lib/loader.ts`.
 - `[data-cover]` marks what hides the room, so the camera centers on what is left. `[data-points-to]` lights up an object when a card is hovered.
 
 ## Agent skills
