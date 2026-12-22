@@ -8,13 +8,14 @@ const unit = ([x, y, z]: Vector): Vector => {
 
 type Lamp = { at: Vector; color: Vector; reach: number }
 
-// Only lit by night: the floor lamp, the desk lamp, the monitor, the television and the moon in the window.
+// Only lit by night: the floor lamp, the desk lamp, the monitor, the television, the moon in the window and a soft one over the decor of the season.
 const LAMPS: readonly Lamp[] = [
   { at: [12, 105, 62], color: [1.95, 1.2, 0.36], reach: 220 },
   { at: [45, 24, 60], color: [1.5, 1, 0.3], reach: 95 },
   { at: [83, 46, 70], color: [0.22, 0.5, 0.66], reach: 90 },
   { at: [50, 168, 52], color: [0.3, 0.4, 0.86], reach: 110 },
   { at: [166, 12, 80], color: [0.16, 0.28, 0.56], reach: 130 },
+  { at: [226, 176, 84], color: [0.95, 0.74, 0.6], reach: 125 },
 ]
 
 export const WINDOW = { x0: 144, x1: 188, z0: 50, z1: 104 }

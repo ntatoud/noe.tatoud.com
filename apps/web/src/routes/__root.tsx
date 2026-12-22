@@ -7,6 +7,7 @@ import { ErrorPage } from '@/components/error/error-page'
 import { NotFound } from '@/components/error/not-found'
 import { Header } from '@/layout/header'
 import { Loader } from '@/layout/loader'
+import { SeasonPicker } from '@/layout/season-picker'
 import { HEAD_SCRIPT } from '@/lib/head-script'
 import { FEEDS, FEED_TITLE } from '@/lib/site'
 
@@ -64,6 +65,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <canvas className="room" data-slot="room" aria-hidden />
         <Loader />
         <Header />
+        {import.meta.env.DEV && <SeasonPicker />}
         {children}
         <span aria-hidden hidden className="room-tip" data-slot="room-tip" />
       </body>

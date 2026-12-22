@@ -216,6 +216,7 @@ export async function createStage(
     find: (id: string): Actor => find(id),
     has: (id: string) => byId.has(id),
     walls: () => bodies.filter((body) => body.outward !== null),
+    floaters: () => bodies.filter((body) => body.floats),
     lightUp,
     repaint,
     draw,

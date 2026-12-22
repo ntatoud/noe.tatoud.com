@@ -1,4 +1,4 @@
-import { EAST, type Paint, type Painter, SOUTH, TOP } from './parts'
+import { EAST, type Paint, type Painter, SOUTH, TOP, type Part } from './parts'
 
 export const INK = {
   mist: 0xe6e2f7,
@@ -95,3 +95,28 @@ export const framed =
       ? inside
       : inside(face, u - thick, v - thick)
   }
+
+export type PlacePainter = (x: number, y: number, z: number) => number
+
+// Finer than the texels of the rest of the room.
+const FINE = 2
+
+// Painted by place rather than by face, so that patches run from one shape to the next.
+export const byPlace = (part: Part, paint: PlacePainter): Part => ({
+  ...part,
+  charts: part.charts.map((chart) => {
+    const middle = (texel: number) => (texel + 0.5) / FINE - 0.5
+    const point = (u: number, v: number) => chart.point(middle(u), middle(v))
+    return {
+      ...chart,
+      width: chart.width * FINE,
+      height: chart.height * FINE,
+      code: (u, v) => paint(...point(u, v)),
+      point,
+      normal: (u, v) => chart.normal(middle(u), middle(v)),
+      triangles: chart.triangles.map((value, index) =>
+        index % 5 > 2 ? value * FINE : value,
+      ),
+    }
+  }),
+})

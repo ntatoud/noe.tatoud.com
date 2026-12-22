@@ -2,6 +2,7 @@
 @import './typeset.css';
 @import './highlight.css';
 @import './room.css';
+@import './seasons.css';
 @import '@fontsource-variable/dm-sans';
 @import '@fontsource-variable/pixelify-sans';
 
@@ -72,7 +73,7 @@
   --card-foreground: oklch(0.23 0.06 285);
   --popover: oklch(0.985 0.008 288);
   --popover-foreground: oklch(0.23 0.06 285);
-  --primary: oklch(0.5 0.2 288);
+  --primary: var(--season-day, oklch(0.5 0.2 288));
   --primary-foreground: oklch(0.985 0.01 288);
   --secondary: oklch(0.86 0.155 88);
   --secondary-foreground: oklch(0.23 0.06 285);
@@ -83,7 +84,7 @@
   --destructive: oklch(0.55 0.2 15);
   --border: oklch(0.87 0.03 288);
   --input: oklch(0.87 0.03 288);
-  --ring: oklch(0.5 0.2 288);
+  --ring: var(--season-day, oklch(0.5 0.2 288));
 
   --font-sans: 'DM Sans Variable', 'DM Sans Fallback', sans-serif;
   --font-mono: ui-monospace, monospace;
@@ -111,7 +112,7 @@
     --card-foreground: oklch(0.94 0.018 288);
     --popover: oklch(0.215 0.05 280);
     --popover-foreground: oklch(0.94 0.018 288);
-    --primary: oklch(0.86 0.155 88);
+    --primary: var(--season-night, oklch(0.86 0.155 88));
     --primary-foreground: oklch(0.2 0.06 280);
     --secondary: oklch(0.72 0.145 292);
     --secondary-foreground: oklch(0.17 0.05 280);
@@ -122,7 +123,7 @@
     --destructive: oklch(0.65 0.19 15);
     --border: oklch(0.34 0.06 282);
     --input: oklch(0.34 0.06 282);
-    --ring: oklch(0.86 0.155 88);
+    --ring: var(--season-night, oklch(0.86 0.155 88));
     --sky-high: oklch(0.14 0.05 278);
     --sky: oklch(0.165 0.06 280);
     --sky-low: oklch(0.21 0.085 286);
