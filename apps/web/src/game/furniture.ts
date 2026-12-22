@@ -1,5 +1,6 @@
 import { type Actor, fixture } from './actor'
 import { CHANNELS, FM } from './channels'
+import { deskChair } from './desk-chair'
 import { WINDOW } from './light'
 import { art, byFace, framed, INK, noise, planks, shade, wood } from './paint'
 import {
@@ -13,8 +14,10 @@ import {
   type Painter,
   type Part,
   SOUTH,
+  tilted,
   TOP,
   type Vector,
+  Y,
 } from './parts'
 import { ROOM } from './space'
 
@@ -338,13 +341,35 @@ const screen = (): Part[] => [
   ),
 ]
 
-// A flat panel on a thin metal stand.
+const ARM = { x: 103, elbow: 126, y: 5 }
+
+// From a clamp on the desk out to an elbow beside the screen, then back up behind it.
+function monitorArm(): Part[] {
+  const { x, elbow, y } = ARM
+  const { z } = DESK
+  const middle = SCREEN.x + SCREEN.width / 2
+  const height = SCREEN.z + SCREEN.height / 2
+  const reach = elbow - middle
+  const upper = box(middle, y - 1.5, z + 15, reach, 3, 4, INK.silver)
+  const rise = Math.atan2(height - z - 17, reach) * (180 / Math.PI)
+  return [
+    box(x - 5, 0, z, 10, 10, 1.5, INK.soot),
+    drum(x, y, z + 1.5, 2, 2, 12, INK.silver),
+    drum(x, y, z + 8, 3, 3, 5, INK.soot),
+    box(x, y - 1.5, z + 9, elbow - x, 3, 3.5, INK.silver),
+    drum(elbow, y, z + 8.5, 2.2, 2.2, 11, (_, __, v) =>
+      v > 3 && v < 7 ? INK.soot : INK.silver,
+    ),
+    tilted(upper, Y, rise, [elbow, y, z + 17]),
+    box(middle - 2.5, y - 2, height - 3, 5, 4, 6, INK.soot),
+    box(middle - 6, y + 2, height - 6, 12, 4, 12, INK.soot),
+  ]
+}
+
 function monitor(): Part[] {
   const { x, y, z, width, height } = SCREEN
-  const middle = x + width / 2
   return [
-    box(middle - 11, y - 7, DESK.z, 22, 11, 1, INK.silver),
-    box(middle - 3, y - 6, DESK.z + 1, 6, 2, 26, shade(INK.silver, 0.9)),
+    ...monitorArm(),
     box(x - 1, y - 3, z - 1, width + 2, 3, height + 2, (face) =>
       face === SOUTH ? INK.soot : INK.silver,
     ),
@@ -648,7 +673,7 @@ function rug(): Part[] {
   const width = 104
   const depth = 84
   return [
-    box(74, 92, 0, width, depth, 1, (face, u, v) => {
+    box(84, 118, 0, width, depth, 1, (face, u, v) => {
       if (face !== TOP) return INK.grape
       if (u < 2 || u > width - 3) return v % 2 ? INK.mist : INK.lilac
       const rim = Math.min(u - 2, width - 3 - u, v, depth - 1 - v)
@@ -661,24 +686,6 @@ function rug(): Part[] {
       if (a + b < 6) return INK.grape
       return a + b > 14 && a + b < 17 ? INK.mist : INK.violet
     }),
-  ]
-}
-
-function stool(): Part[] {
-  return [
-    ...[
-      [76, 52],
-      [90, 52],
-      [76, 64],
-      [90, 64],
-    ].map(([x, y]) => box(x, y, 0, 2, 2, 22, INK.walnut)),
-    drum(84, 59, 22, 12, 12, 4, (face, u, v) =>
-      face === TOP
-        ? Math.hypot(u - 11.5, v - 11.5) < 1.5
-          ? INK.indigo
-          : INK.blue
-        : INK.indigo,
-    ),
   ]
 }
 
@@ -727,7 +734,7 @@ function bigPlant(): Part[] {
 }
 
 function armchair(): Part[] {
-  const [x, y] = [82, 96]
+  const [x, y] = [92, 122]
   const cloth =
     (color: number): Paint =>
     (_, u, v) =>
@@ -918,7 +925,7 @@ export const furniture = (now: Date): Actor[] => [
   fixture('cabinet', cabinet()),
   fixture('keepsake-shelf', keepsakeShelf()),
   fixture('lamp', floorLamp(), { sheer: true }),
-  fixture('stool', stool()),
+  fixture('desk-chair', deskChair(), { x: 84, y: 63 }),
   fixture('plant', bigPlant()),
   fixture('armchair', armchair()),
 ]

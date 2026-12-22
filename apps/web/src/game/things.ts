@@ -219,6 +219,6 @@ const fern: readonly Part[] = [
 export const toys = (): Actor[] => [
   fixture('mug', mug, { x: 118, y: 19, z: DESK.z }),
   fixture('duck', duck, { x: 112, y: 32, z: DESK.z, turn: 1 }),
-  fixture('gamepad', gamepad, { x: 122, y: 118, z: 1 }),
+  fixture('gamepad', gamepad, { x: 132, y: 144, z: 1 }),
   fixture('fern', fern, { x: 184, y: 12, z: 34 }),
 ]

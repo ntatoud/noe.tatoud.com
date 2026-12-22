@@ -1,6 +1,6 @@
 import { type Actor, fixture } from './actor'
 import { INK, shade } from './paint'
-import { ball, type Bounds, glow, type Part, type Vector } from './parts'
+import { ball, glow, type Part, tilted, type Vector, X, Y, Z } from './parts'
 
 export const COAT = {
   light: 0xe3eaf6,
@@ -12,50 +12,6 @@ export const COAT = {
   white: 0xf7f4fa,
   ear: 0xdba3b2,
   tongue: 0xf0879f,
-}
-
-const [X, Y, Z] = [0, 1, 2]
-
-const RADIANS = Math.PI / 180
-
-// Any angle, where an actor only knows quarter turns.
-function tilted(
-  part: Part,
-  axis: number,
-  degrees: number,
-  pivot: Vector = [0, 0, 0],
-): Part {
-  const [a, b] = [(axis + 1) % 3, (axis + 2) % 3]
-  const spin = (at: readonly number[], angle: number, around: Vector) => {
-    const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
-    const [da, db] = [at[a] - around[a], at[b] - around[b]]
-    const moved = [...at]
-    moved[a] = around[a] + da * cos - db * sin
-    moved[b] = around[b] + da * sin + db * cos
-    return moved
-  }
-  const angle = degrees * RADIANS
-  const move = (at: readonly number[]) => spin(at, angle, pivot) as Vector
-  const [x0, y0, z0, x1, y1, z1] = part.bounds
-  const corners = [x0, x1].flatMap((x) =>
-    [y0, y1].flatMap((y) => [z0, z1].map((z) => move([x, y, z]))),
-  )
-  const edge = (pick: typeof Math.min) =>
-    [X, Y, Z].map((side) => pick(...corners.map((corner) => corner[side])))
-  return {
-    bounds: [...edge(Math.min), ...edge(Math.max)] as Bounds,
-    contains: (x, y, z) =>
-      part.contains(...(spin([x, y, z], -angle, pivot) as Vector)),
-    charts: part.charts.map((chart) => ({
-      ...chart,
-      point: (u, v) => move(chart.point(u, v)),
-      normal: (u, v) => spin(chart.normal(u, v), angle, [0, 0, 0]) as Vector,
-      triangles: Array.from({ length: chart.triangles.length / 5 }, (_, at) => {
-        const [x, y, z, u, v] = chart.triangles.slice(at * 5, at * 5 + 5)
-        return [...move([x, y, z]), u, v]
-      }).flat(),
-    })),
-  }
 }
 
 type Fur = (x: number, y: number, z: number) => number
@@ -223,7 +179,7 @@ const head: readonly Part[] = [
 const facing = (parts: readonly Part[], degrees: number) =>
   parts.map((part) => tilted(part, Z, -degrees))
 
-const BED = { x: 126, y: 160, z: 1 }
+const BED = { x: 136, y: 186, z: 1 }
 
 export const dog = (): Actor[] => [
   fixture('dog', facing([...body, ...tail], 88), BED),

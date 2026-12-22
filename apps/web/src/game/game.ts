@@ -23,6 +23,7 @@ import {
   documentAt,
   documentOf,
   DOCUMENTS,
+  HIDEABLE,
   LOST,
   nameOf,
   organizations,
@@ -451,8 +452,8 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     return true
   }
 
-  // Walls between the camera and the room dissolve, like in a doll's house.
-  function openWalls(seconds: number) {
+  // Whatever is between the camera and the room dissolves, like in a doll's house.
+  function clearView(seconds: number) {
     const [x, y] = lens.eye
     let isMoving = false
     const step = isCalm() ? 1 : seconds * 5
@@ -473,6 +474,8 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
         (oy < 0 && y < 0)
       towards(body, isOutside ? 0 : 1)
     }
+    for (const id of HIDEABLE)
+      towards(stage.find(id), station()?.hides?.includes(id) ? 0 : 1)
     return isMoving
   }
 
@@ -530,7 +533,7 @@ export async function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       pinPanel()
       radio.pin(lens)
     }
-    const isOpening = openWalls(seconds)
+    const isOpening = clearView(seconds)
     const isAnimating = animator.isBusy() || particles.isBusy()
     animator.update(now)
 
