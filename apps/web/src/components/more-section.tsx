@@ -16,11 +16,15 @@ export function MoreSection<T>({
   const titleId = useId()
   if (items.length === 0) return null
   return (
-    <section className="mt-16" aria-labelledby={titleId} data-slot={slot}>
-      <h2 id={titleId} className="text-2xl sm:text-3xl">
+    <section
+      className="@container mt-14"
+      aria-labelledby={titleId}
+      data-slot={slot}
+    >
+      <h2 id={titleId} className="text-2xl">
         {title}
       </h2>
-      <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <ul className="mt-5 grid grid-cols-1 gap-5 @xl:grid-cols-2">
         {items.map(render)}
       </ul>
     </section>

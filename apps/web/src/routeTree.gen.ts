@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as R404RouteImport } from './routes/404'
 import { Route as AtomDotxmlRouteImport } from './routes/atom[.]xml'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as ExperiencesRouteImport } from './routes/experiences'
 import { Route as FeedDotjsonRouteImport } from './routes/feed[.]json'
 import { Route as RssDotxmlRouteImport } from './routes/rss[.]xml'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -36,6 +38,16 @@ const R404Route = R404RouteImport.update({
 const AtomDotxmlRoute = AtomDotxmlRouteImport.update({
   id: '/atom.xml',
   path: '/atom.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExperiencesRoute = ExperiencesRouteImport.update({
+  id: '/experiences',
+  path: '/experiences',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FeedDotjsonRoute = FeedDotjsonRouteImport.update({
@@ -93,6 +105,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/404': typeof R404Route
   '/atom.xml': typeof AtomDotxmlRoute
+  '/contact': typeof ContactRoute
+  '/experiences': typeof ExperiencesRoute
   '/feed.json': typeof FeedDotjsonRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -108,6 +122,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/404': typeof R404Route
   '/atom.xml': typeof AtomDotxmlRoute
+  '/contact': typeof ContactRoute
+  '/experiences': typeof ExperiencesRoute
   '/feed.json': typeof FeedDotjsonRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -124,6 +140,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/404': typeof R404Route
   '/atom.xml': typeof AtomDotxmlRoute
+  '/contact': typeof ContactRoute
+  '/experiences': typeof ExperiencesRoute
   '/feed.json': typeof FeedDotjsonRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -141,6 +159,8 @@ export interface FileRouteTypes {
     | '/'
     | '/404'
     | '/atom.xml'
+    | '/contact'
+    | '/experiences'
     | '/feed.json'
     | '/rss.xml'
     | '/sitemap.xml'
@@ -156,6 +176,8 @@ export interface FileRouteTypes {
     | '/'
     | '/404'
     | '/atom.xml'
+    | '/contact'
+    | '/experiences'
     | '/feed.json'
     | '/rss.xml'
     | '/sitemap.xml'
@@ -171,6 +193,8 @@ export interface FileRouteTypes {
     | '/'
     | '/404'
     | '/atom.xml'
+    | '/contact'
+    | '/experiences'
     | '/feed.json'
     | '/rss.xml'
     | '/sitemap.xml'
@@ -187,6 +211,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   R404Route: typeof R404Route
   AtomDotxmlRoute: typeof AtomDotxmlRoute
+  ContactRoute: typeof ContactRoute
+  ExperiencesRoute: typeof ExperiencesRoute
   FeedDotjsonRoute: typeof FeedDotjsonRoute
   RssDotxmlRoute: typeof RssDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -220,6 +246,20 @@ declare module '@tanstack/react-router' {
       path: '/atom.xml'
       fullPath: '/atom.xml'
       preLoaderRoute: typeof AtomDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/experiences': {
+      id: '/experiences'
+      path: '/experiences'
+      fullPath: '/experiences'
+      preLoaderRoute: typeof ExperiencesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/feed.json': {
@@ -299,6 +339,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R404Route: R404Route,
   AtomDotxmlRoute: AtomDotxmlRoute,
+  ContactRoute: ContactRoute,
+  ExperiencesRoute: ExperiencesRoute,
   FeedDotjsonRoute: FeedDotjsonRoute,
   RssDotxmlRoute: RssDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

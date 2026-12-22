@@ -1,16 +1,16 @@
 import type { ComponentProps, ReactNode } from 'react'
 
-import ArrowLeft02Icon from '@hugeicons/core-free-icons/ArrowLeft02Icon'
-import ArrowRight02Icon from '@hugeicons/core-free-icons/ArrowRight02Icon'
-import { HugeiconsIcon } from '@hugeicons/react'
-
+import { Panel, type Skin } from '@/components/panel'
+import { PixelIcon } from '@/components/pixel-icon'
 import { TagLink } from '@/components/tag-link'
 import { Badge } from '@/components/ui/badge'
-import { ButtonAnchor, ButtonLink } from '@/components/ui/button-link'
+import { ButtonAnchor } from '@/components/ui/button-link'
 import type { RouteTo } from '@/lib/routes'
 
 type DetailPageProps = {
   slot: 'blog-post' | 'project' | 'talk'
+  skin: Skin
+  label: string
   back: { to: RouteTo; label: string }
   title: string
   badge?: ReactNode
@@ -19,12 +19,16 @@ type DetailPageProps = {
   tags?: ReadonlyArray<string>
   linkTags?: boolean
   html: string
+  // Shown before the title, like the picture of a television.
+  lead?: ReactNode
   children?: ReactNode
   footer?: ReactNode
 }
 
 export function DetailPage({
   slot,
+  skin,
+  label,
   back,
   title,
   badge,
@@ -33,36 +37,32 @@ export function DetailPage({
   tags,
   linkTags = false,
   html,
+  lead,
   children,
   footer,
 }: DetailPageProps) {
   return (
-    <main
-      id="main"
-      className="mx-auto w-full max-w-2xl min-w-0 px-4 pt-8 pb-20 sm:pt-12"
-      data-slot={`${slot}-page`}
+    <Panel
+      slot={`${slot}-page`}
+      skin={skin}
+      size="read"
+      label={label}
+      back={back}
     >
-      <ButtonLink to={back.to} variant="muted" size="sm" className="-ml-3">
-        <HugeiconsIcon
-          icon={ArrowLeft02Icon}
-          size={16}
-          data-icon="inline-start"
-        />
-        {back.label}
-      </ButtonLink>
-      <header className="mt-8 flex flex-col gap-4">
+      {lead}
+      <header className="flex flex-col gap-4">
         {badge && <div className="self-start">{badge}</div>}
-        <h1 className="text-3xl leading-tight tracking-tight text-balance sm:text-5xl">
+        <h1 className="text-3xl leading-tight text-balance sm:text-5xl">
           {title}
         </h1>
         {description && (
-          <p className="text-lg text-pretty text-muted-foreground sm:text-xl">
+          <p className="text-lg text-pretty text-muted-foreground">
             {description}
           </p>
         )}
         {byline}
         {tags && tags.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5" aria-label="Tags">
+          <ul className="flex flex-wrap gap-2.5" aria-label="Tags">
             {tags.map((tag) => (
               <li key={tag}>
                 {linkTags ? (
@@ -85,7 +85,7 @@ export function DetailPage({
       />
 
       {footer}
-    </main>
+    </Panel>
   )
 }
 
@@ -102,7 +102,7 @@ export function ExternalLinkButton({
       {...props}
     >
       {children}
-      <HugeiconsIcon icon={ArrowRight02Icon} size={16} data-icon="inline-end" />
+      <PixelIcon name="external" className="size-3" />
     </ButtonAnchor>
   )
 }

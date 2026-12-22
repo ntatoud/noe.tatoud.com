@@ -37,13 +37,25 @@ _Avoid_: loader, getter, fetcher
 A cohesive area of the site (blog, projects, experiences, talks). Features own their routes and UI components. They read content from `virtual:content`, whose data the content package's readers produced at build time — they do not define schemas or touch the content pipeline.
 _Avoid_: section, page (a page is a route; a feature is broader)
 
-**Hero**:
-The identity surface at the top of the home page — name, tagline, photo, and the primary call-to-action ("Read the blog"). Not a section; the opener.
-_Avoid_: header (the header is site chrome, the hero is home page content)
+**Room**:
+The home page and the backdrop of every other page: one 3D pixel-art studio, drawn by `apps/web/src/game` behind the markup. The visitor turns it, zooms, and clicks its furniture.
+_Avoid_: scene, map, level
 
-**Slice**:
-A curated preview of a single collection shown on the home page — a heading, a small ordered subset of items (latest/featured/recent), and a "See all" link to the collection's full route. Four slices exist: Blog, Projects, Talks, Experiences.
-_Avoid_: section (a section is any vertical block of a page; a slice is specifically a home-page collection preview)
+**Station**:
+A place in the Room that stands for a page: the bookcase is the Blog, the computer the Projects, the television the Talks, the shelf the Experiences, the mailbox the Contact page. Opening a page moves the camera to its Station.
+_Avoid_: hotspot, zone
+
+**Sign**:
+The label floating above a Station on the home page. It is a plain link, so the Room can be crossed with a keyboard or a screen reader.
+_Avoid_: tooltip, marker
+
+**Panel**:
+The window that holds a page's text. Talks are read on the television, projects on the computer screen and a blog post in its open book: there the Panel lies exactly on the object. Elsewhere it stands next to its Station, dressed as what it comes from (a letter, a brass plate...).
+_Avoid_: modal, drawer, sidebar
+
+**Keepsake**:
+The object on the shelf that stands for one organization of the Experiences: a teddy bear, a diploma, a cactus.
+_Avoid_: trophy, icon
 
 **Talk**:
 A reusable piece of speaking content — a title, description, kind (talk/workshop), optional slides/docs resource, and a markdown body. A talk is delivered at one or more Events.
@@ -57,26 +69,22 @@ _Avoid_: meetup, conference (an Event is one attendance, not the gathering itsel
 Legacy name for the Talks feature and its `/stage` route. Renamed to **Talks** at `/talks` in the rebuild. The term "Stage" is retained only for historical reference; do not use it for new work.
 _Avoid_: (do not use — prefer "Talks")
 
-**Clay**:
-The design system for noe.tatoud.com. Named for its terracotta signature color. Clay provides tokens, components, and guidelines for consistent visual expression across the website, social media, and communication materials.
-_Avoid_: theme, skin, brand (use "Clay" or "design system")
+**Nova**:
+The design system for noe.tatoud.com. Nebula violet and star yellow on a night sky, drawn as pixel art: notched frames, flat colors, no rounded corners. Nova provides tokens, components, and guidelines for consistent visual expression across the website, social media, and communication materials. It replaced Clay, the terracotta system of the previous site.
+_Avoid_: theme, skin, brand (use "Nova" or "design system")
 
-**Soft Warmth**:
-The design philosophy behind Clay. Earthy, sunlit tones (sand, terracotta, olive), a friendly serif for headings, generous spacing, and very rounded corners. Calm and handmade rather than technical.
-_Avoid_: friendly, casual, playful
+**Nebula**:
+The violet of Nova, exposed as the `nebula-*` tonal palette. The primary color by day, the secondary one by night. Never use pure black or white: always tint toward the night sky.
+_Avoid_: primary color, purple, brand color
 
-**Terracotta**:
-The signature color of the Clay design system (`oklch(0.54 0.14 38)` in light mode, `oklch(0.7 0.13 42)` in dark mode), exposed as the `clay-*` tonal palette. Serves as the primary accent. Never use pure black or white: always tint toward sand.
-_Avoid_: primary color, accent color, brand color, orange
+**Star**:
+The yellow of Nova, exposed as the `star-*` tonal palette. The primary color by night, the secondary one by day.
+_Avoid_: secondary color, gold
 
-**Olive**:
-The secondary color of the Clay design system (`oklch(0.55 0.08 125)`), exposed as the `olive-*` tonal palette. Terracotta's calm counterpoint, used for highlights, badges, and secondary accents, never for primary actions.
-_Avoid_: secondary color, green, khaki
-
-**Young Serif**:
-The display typeface used for headings in Clay. A soft, single-weight serif (never faux-bolded) that gives the site its handmade voice. Paired with DM Sans for body text.
+**Pixelify Sans**:
+The display typeface of Nova, for headings, buttons and labels. Never used for running text, which is DM Sans.
 _Avoid_: heading font, title font
 
 **Styleguide**:
-The `/styleguide` route that documents the Clay design system. A single scrollable page with live examples of colors, typography, buttons, and spacing tokens. Serves as both reference and specification.
+The `/styleguide` route that documents the Nova design system. A single scrollable page with live examples of colors, typography, buttons, and spacing tokens. Serves as both reference and specification.
 _Avoid_: design system page, component library, storybook

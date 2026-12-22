@@ -8,9 +8,9 @@ export function TagLink({ tag }: { tag: string }) {
     <Link
       to="/blog"
       search={{ tag }}
-      className="inline-flex min-h-6 items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:[&>span]:border-primary aria-[current=page]:[&>span]:text-foreground [&>span]:hover:border-primary [&>span]:hover:text-foreground"
+      className="group/tag inline-flex min-h-6 items-center outline-none"
     >
-      <Badge variant="outline">{tag}</Badge>
+      <Badge variant="link">{tag}</Badge>
     </Link>
   )
 }

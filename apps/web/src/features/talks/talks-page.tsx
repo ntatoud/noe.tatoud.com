@@ -11,10 +11,11 @@ export function TalksPage({ talks }: TalksPageProps) {
   return (
     <ListingPage
       slot="talks-page"
+      skin="tv"
+      label="Channel 3"
       title="Talks"
       subtitle="Talks and hands-on workshops I have given."
       listTitle="All talks"
-      columns={3}
     >
       {talks.map((talk) => (
         <TalkCard key={talk.slug} talk={talk} />

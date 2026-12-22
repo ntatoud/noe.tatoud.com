@@ -1,8 +1,5 @@
 import type { Project } from '@ntatoud/content'
 
-import HandshakeIcon from '@hugeicons/core-free-icons/HandshakeIcon'
-import Rocket01Icon from '@hugeicons/core-free-icons/Rocket01Icon'
-
 import {
   CardDescription,
   CardTags,
@@ -44,9 +41,9 @@ export function ProjectKindChip({ kind }: { kind: Project['kind'] }) {
   const isContribution = kind === 'contribution'
   return (
     <KindChip
-      icon={isContribution ? HandshakeIcon : Rocket01Icon}
+      icon={isContribution ? 'people' : 'star'}
       label={isContribution ? 'Contribution' : 'Personal'}
-      tone={isContribution ? 'olive' : 'clay'}
+      tone={isContribution ? 'nebula' : 'star'}
     />
   )
 }

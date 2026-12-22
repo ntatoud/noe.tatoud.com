@@ -1,0 +1,362 @@
+export const TOP = 0
+export const EAST = 1
+export const SOUTH = 2
+const WEST = 3
+const NORTH = 4
+const BOTTOM = 5
+const CURVED = 6
+
+const GLOW = 1 << 24
+const DUAL = 1 << 25
+
+const duals: [day: number, night: number][] = []
+
+export const glow = (color: number) => color | GLOW
+
+export function dual(day: number, night: number) {
+  const known = duals.findIndex(([a, b]) => a === day && b === night)
+  return DUAL | (known >= 0 ? known : duals.push([day, night]) - 1)
+}
+
+export const resolve = (code: number, night: boolean) =>
+  code & DUAL ? duals[code & 0xffff][night ? 1 : 0] : code
+
+export const isGlowing = (code: number) => (code & GLOW) !== 0
+
+// `u` runs left to right and `v` top to bottom on each face, as seen from outside; -1 is a hole.
+export type Painter = (face: number, u: number, v: number) => number
+
+export type Paint = number | Painter
+
+export type Vector = [x: number, y: number, z: number]
+
+export type Bounds = [
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+]
+
+// A piece of surface with its own rectangle of texels, about one per unit of the room.
+export type Chart = {
+  width: number
+  height: number
+  side: number
+  code: (u: number, v: number) => number
+  point: (u: number, v: number) => Vector
+  normal: (u: number, v: number) => Vector
+  // x, y, z, u, v for each corner of each triangle.
+  triangles: number[]
+}
+
+export type Part = {
+  bounds: Bounds
+  contains: (x: number, y: number, z: number) => boolean
+  charts: Chart[]
+}
+
+const paintAt = (paint: Paint, face: number, u: number, v: number) =>
+  typeof paint === 'number' ? paint : paint(face, Math.floor(u), Math.floor(v))
+
+const texels = (length: number) => Math.max(1, Math.round(length))
+
+const NORMALS: Vector[] = [
+  [0, 0, 1],
+  [1, 0, 0],
+  [0, 1, 0],
+  [-1, 0, 0],
+  [0, -1, 0],
+  [0, 0, -1],
+]
+
+function flat(
+  side: number,
+  across: number,
+  down: number,
+  at: (u: number, v: number) => Vector,
+  paint: Paint,
+): Chart {
+  const width = texels(across)
+  const height = texels(down)
+  const corner = (u: number, v: number) => [
+    ...at(u * across, v * down),
+    u * width,
+    v * height,
+  ]
+  return {
+    width,
+    height,
+    side,
+    code: (u, v) => paintAt(paint, side, u, v),
+    point: (u, v) =>
+      at(((u + 0.5) / width) * across, ((v + 0.5) / height) * down),
+    normal: () => NORMALS[side],
+    triangles: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 0],
+      [1, 1],
+      [0, 1],
+    ].flatMap(([u, v]) => corner(u, v)),
+  }
+}
+
+export function box(
+  x0: number,
+  y0: number,
+  z0: number,
+  width: number,
+  depth: number,
+  height: number,
+  paint: Paint,
+): Part {
+  const x1 = x0 + width
+  const y1 = y0 + depth
+  const z1 = z0 + height
+  return {
+    bounds: [x0, y0, z0, x1, y1, z1],
+    contains: (x, y, z) =>
+      x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1,
+    charts: [
+      flat(TOP, width, depth, (u, v) => [x0 + u, y0 + v, z1], paint),
+      flat(EAST, depth, height, (u, v) => [x1, y1 - u, z1 - v], paint),
+      flat(SOUTH, width, height, (u, v) => [x0 + u, y1, z1 - v], paint),
+      flat(WEST, depth, height, (u, v) => [x0, y0 + u, z1 - v], paint),
+      flat(NORTH, width, height, (u, v) => [x1 - u, y0, z1 - v], paint),
+      flat(BOTTOM, width, depth, (u, v) => [x0 + u, y0 + v, z0], paint),
+    ],
+  }
+}
+
+function normalized([x, y, z]: Vector): Vector {
+  const length = Math.hypot(x, y, z) || 1
+  return [x / length, y / length, z / length]
+}
+
+// A grid of quads over a surface given by two parameters between 0 and 1.
+function curved(
+  width: number,
+  height: number,
+  columns: number,
+  rows: number,
+  at: (s: number, t: number) => Vector,
+  normal: (s: number, t: number) => Vector,
+  code: (point: Vector, v: number) => number,
+): Chart {
+  const triangles: number[] = []
+  const corner = (column: number, row: number) => {
+    const [s, t] = [column / columns, row / rows]
+    triangles.push(...at(s, t), s * width, t * height)
+  }
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      corner(column, row)
+      corner(column + 1, row)
+      corner(column + 1, row + 1)
+      corner(column, row)
+      corner(column + 1, row + 1)
+      corner(column, row + 1)
+    }
+  }
+  const middle = (u: number, v: number) =>
+    [(u + 0.5) / width, (v + 0.5) / height] as const
+  return {
+    width,
+    height,
+    side: CURVED,
+    code: (u, v) => code(at(...middle(u, v)), v),
+    point: (u, v) => at(...middle(u, v)),
+    normal: (u, v) => normal(...middle(u, v)),
+    triangles,
+  }
+}
+
+const segments = (radius: number) =>
+  Math.min(20, Math.max(6, Math.round(radius * 2.4)))
+
+export function ball(
+  cx: number,
+  cy: number,
+  cz: number,
+  rx: number,
+  ry: number,
+  rz: number,
+  paint: Paint,
+): Part {
+  const reach = Math.max(rx, ry)
+  const direction = (s: number, t: number): Vector => {
+    const around = s * Math.PI * 2
+    const down = t * Math.PI
+    return [
+      Math.sin(down) * Math.cos(around),
+      Math.sin(down) * Math.sin(around),
+      Math.cos(down),
+    ]
+  }
+  return {
+    bounds: [cx - rx, cy - ry, cz - rz, cx + rx, cy + ry, cz + rz],
+    contains: (x, y, z) =>
+      ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2 < 1,
+    charts: [
+      curved(
+        texels(reach * Math.PI * 2),
+        texels(((reach + rz) / 2) * Math.PI),
+        segments(reach),
+        Math.max(4, Math.round(segments(reach) / 2)),
+        (s, t) => {
+          const [x, y, z] = direction(s, t)
+          return [cx + x * rx, cy + y * ry, cz + z * rz]
+        },
+        (s, t) => {
+          const [x, y, z] = direction(s, t)
+          return normalized([x / rx, y / ry, z / rz])
+        },
+        ([x, y, z]) => paintAt(paint, TOP, x - cx + y - cy, cz + rz - z),
+      ),
+    ],
+  }
+}
+
+// A cylinder when both radii match, a cone when the top one is 0.
+export function drum(
+  cx: number,
+  cy: number,
+  z0: number,
+  r0: number,
+  r1: number,
+  height: number,
+  paint: Paint,
+): Part {
+  const z1 = z0 + height
+  const slope = (r1 - r0) / height
+  const reach = Math.max(r0, r1)
+  const columns = segments(reach)
+  const ring = (s: number, radius: number, z: number): Vector => [
+    cx + Math.cos(s * Math.PI * 2) * radius,
+    cy + Math.sin(s * Math.PI * 2) * radius,
+    z,
+  ]
+  const cap = (side: number, radius: number, z: number): Chart => {
+    const size = texels(radius * 2)
+    const scale = size / (radius * 2)
+    const at = (u: number, v: number): Vector => [
+      cx - radius + u / scale,
+      cy - radius + v / scale,
+      z,
+    ]
+    const corner = ([x, y]: Vector) => [
+      x,
+      y,
+      z,
+      (x - cx + radius) * scale,
+      (y - cy + radius) * scale,
+    ]
+    return {
+      width: size,
+      height: size,
+      side,
+      code: (u, v) =>
+        paintAt(paint, side, u + reach - radius, v + reach - radius),
+      point: (u, v) => at(u + 0.5, v + 0.5),
+      normal: () => NORMALS[side],
+      triangles: [...Array(columns).keys()].flatMap((column) => [
+        ...corner([cx, cy, z]),
+        ...corner(ring(column / columns, radius, z)),
+        ...corner(ring((column + 1) / columns, radius, z)),
+      ]),
+    }
+  }
+  return {
+    bounds: [cx - reach, cy - reach, z0, cx + reach, cy + reach, z1],
+    contains: (x, y, z) =>
+      z > z0 && z < z1 && Math.hypot(x - cx, y - cy) < r0 + slope * (z - z0),
+    charts: [
+      curved(
+        texels(reach * Math.PI * 2),
+        texels(height),
+        columns,
+        1,
+        (s, t) => ring(s, r1 + (r0 - r1) * t, z1 - height * t),
+        (s) =>
+          normalized([
+            Math.cos(s * Math.PI * 2),
+            Math.sin(s * Math.PI * 2),
+            -slope,
+          ]),
+        ([x, y], v) => paintAt(paint, SOUTH, x - y - cx + cy, v),
+      ),
+      ...(r1 > 0 ? [cap(TOP, r1, z1)] : []),
+      ...(r0 > 0 ? [cap(BOTTOM, r0, z0)] : []),
+    ],
+  }
+}
+
+const QUARTERS = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+] as const
+
+// `turn` is a number of quarter turns around the model's own vertical axis.
+export function turned(x: number, y: number, turn: number): [number, number] {
+  const [cos, sin] = QUARTERS[turn & 3]
+  return [x * cos - y * sin, x * sin + y * cos]
+}
+
+export function turnedBounds(
+  [x0, y0, z0, x1, y1, z1]: Bounds,
+  turn: number,
+): Bounds {
+  const corners = [
+    turned(x0, y0, turn),
+    turned(x1, y0, turn),
+    turned(x0, y1, turn),
+    turned(x1, y1, turn),
+  ]
+  const xs = corners.map(([x]) => x)
+  const ys = corners.map(([, y]) => y)
+  return [
+    Math.min(...xs),
+    Math.min(...ys),
+    z0,
+    Math.max(...xs),
+    Math.max(...ys),
+    z1,
+  ]
+}
+
+export function boundsOf(parts: readonly Part[], turn = 0): Bounds {
+  const all = parts.map((part) => turnedBounds(part.bounds, turn))
+  const low = (axis: number) => Math.min(...all.map((bounds) => bounds[axis]))
+  const high = (axis: number) => Math.max(...all.map((bounds) => bounds[axis]))
+  return [low(0), low(1), low(2), high(3), high(4), high(5)]
+}
+
+export type Ray = { from: Vector; along: Vector }
+
+// Distance at which a ray enters a box, or Infinity.
+export function enter(
+  { from, along }: Ray,
+  bounds: Bounds,
+): { distance: number; axis: number } {
+  let near = -Infinity
+  let far = Infinity
+  let axis = 0
+  for (const side of [0, 1, 2]) {
+    const a = (bounds[side] - from[side]) / along[side]
+    const b = (bounds[side + 3] - from[side]) / along[side]
+    const first = Math.min(a, b)
+    if (first > near) {
+      near = first
+      axis = side
+    }
+    far = Math.min(far, Math.max(a, b))
+  }
+  return near <= far && far > 0
+    ? { distance: Math.max(0, near), axis }
+    : { distance: Infinity, axis }
+}

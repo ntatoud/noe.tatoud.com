@@ -1,87 +1,76 @@
-import { Link, useRouterState } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 
-import Mail01Icon from '@hugeicons/core-free-icons/Mail01Icon'
-import { HugeiconsIcon } from '@hugeicons/react'
+import { Link } from '@tanstack/react-router'
 
-import { Monogram } from '@/components/monogram'
-import { ThemeToggle } from '@/components/theme-toggle'
-import { ButtonAnchor } from '@/components/ui/button-link'
+import { PixelIcon } from '@/components/pixel-icon'
 
-import { MobileDock } from './mobile-dock'
-import { NavLink } from './nav-link'
-import { emailHref, navItems } from './site-config'
+import { navItems } from './site-config'
 
+// The heads-up display: a toolbar to every place of the room, and its switches.
 export function Header() {
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname,
-  })
   return (
-    <header className="w-full" data-slot="header">
-      <div className="mx-auto flex h-16 max-w-5xl items-center gap-6 px-4">
-        <Logo />
-        <PrimaryNav />
-        <div className="ml-auto flex items-center gap-2">
-          {/* The home hero already offers "Say hello" on the same screen. */}
-          {pathname !== '/' && <SayHelloButton />}
-          <ThemeToggle />
-        </div>
+    <header className="hud" data-slot="header">
+      <Link to="/" aria-label="Noé Tatoud, home" className="hud-name">
+        <span aria-hidden className="hud-monogram">
+          N
+        </span>
+        Noé Tatoud
+      </Link>
+      <nav aria-label="Primary" className="hud-nav" data-slot="hud-nav">
+        <ul>
+          {navItems.map((item) => (
+            <li key={item.href}>
+              <Link
+                to={item.href}
+                activeOptions={{ exact: item.href === '/' }}
+                className="hud-slot"
+              >
+                <PixelIcon name={item.icon} className="size-6" />
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="hud-tools">
+        <Tool action="toggle-theme" label="Light">
+          <PixelIcon name="moon" className="size-5 dark:hidden" />
+          <PixelIcon name="sun" className="hidden size-5 dark:block" />
+        </Tool>
+        <Tool action="toggle-sound" label="Sound">
+          <PixelIcon name="mute" className="size-5 sound-off" />
+          <PixelIcon name="sound" className="size-5 sound-on" />
+        </Tool>
+        <Tool action="recenter" label="See the whole room" hint="C">
+          <PixelIcon name="orbit" className="size-5" />
+        </Tool>
       </div>
-      <MobileDock />
     </header>
   )
 }
 
-function Logo() {
+type ToolAction = 'toggle-theme' | 'toggle-sound' | 'recenter'
+
+function Tool({
+  action,
+  label,
+  hint,
+  children,
+}: {
+  action: ToolAction
+  label: string
+  hint?: string
+  children: ReactNode
+}) {
   return (
-    <Link
-      to="/"
-      aria-label="Noé Tatoud, home"
-      className="-ml-1 flex items-center gap-2.5 rounded-full py-1 pr-2 pl-1 outline-none focus-visible:ring-3 focus-visible:ring-ring"
-      data-slot="logo"
+    <button
+      type="button"
+      className="hud-tool"
+      aria-label={label}
+      title={hint ? `${label} (${hint})` : label}
+      data-action={action}
     >
-      <Monogram className="size-8 text-base" />
-      <span className="font-serif text-lg leading-none">Noé Tatoud</span>
-    </Link>
-  )
-}
-
-function SayHelloButton() {
-  return (
-    <>
-      <ButtonAnchor
-        href={emailHref()}
-        variant="outline"
-        size="sm"
-        className="hidden md:inline-flex"
-        data-slot="header-say-hello"
-      >
-        <HugeiconsIcon icon={Mail01Icon} size={16} data-icon="inline-start" />
-        Say hello
-      </ButtonAnchor>
-      <ButtonAnchor
-        href={emailHref()}
-        variant="outline"
-        size="icon-sm"
-        aria-label="Say hello"
-        className="md:hidden"
-        data-slot="header-say-hello"
-      >
-        <HugeiconsIcon icon={Mail01Icon} size={16} />
-      </ButtonAnchor>
-    </>
-  )
-}
-
-function PrimaryNav() {
-  return (
-    <nav aria-label="Primary" className="hidden md:block">
-      <ul className="flex items-center gap-1">
-        {navItems.map((item) => (
-          <li key={item.href}>
-            <NavLink item={item} layout="bar" />
-          </li>
-        ))}
-      </ul>
-    </nav>
+      {children}
+    </button>
   )
 }

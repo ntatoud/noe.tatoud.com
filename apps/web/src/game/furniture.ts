@@ -1,0 +1,805 @@
+import { type Actor, fixture } from './actor'
+import { WINDOW } from './light'
+import { art, byFace, framed, INK, noise, planks, shade, wood } from './paint'
+import {
+  ball,
+  box,
+  drum,
+  dual,
+  EAST,
+  glow,
+  type Paint,
+  type Painter,
+  type Part,
+  SOUTH,
+  TOP,
+  type Vector,
+} from './parts'
+import { ROOM } from './space'
+
+const WALL = 6
+const WAINSCOT = 36
+
+// A big star or a small one in each square of the wallpaper.
+function starAt(u: number, v: number) {
+  const row = Math.floor(v / 14)
+  const across = u + (row % 2) * 9
+  const isBig = (Math.floor(across / 18) + row) % 3 === 0
+  const x = Math.abs((across % 18) - 9)
+  const y = Math.abs((v % 14) - 7)
+  return isBig ? (x === 0 && y < 3) || (y === 0 && x < 3) : x + y === 0
+}
+
+function panelling(u: number, z: number) {
+  if (z <= 5) return INK.walnut
+  if (z === 6) return shade(INK.walnut, 1.2)
+  if (z === WAINSCOT) return INK.bark
+  if (z > WAINSCOT) return INK.walnut
+  const seam = u % 14
+  if (seam === 0) return shade(INK.mist, 0.86)
+  return seam === 1 ? shade(INK.mist, 1.03) : INK.mist
+}
+
+const wallpaper =
+  (color: number, motif: number): Painter =>
+  (face, u, v) => {
+    if (face === TOP) return INK.bark
+    const z = ROOM.z - v
+    if (z < WAINSCOT + 3) return panelling(u, z)
+    return z < ROOM.z - 4 && starAt(u, v) ? motif : color
+  }
+
+function floor(): Part[] {
+  const boards = planks(INK.oak, 12, 58)
+  const slab: Paint = (face, u, v) => {
+    if (face === TOP) return boards(face, u, v)
+    return v < 2 ? INK.walnut : v < 7 ? INK.bark : shade(INK.bark, 0.8)
+  }
+  return [
+    box(-WALL, -WALL, -10, ROOM.x + WALL * 2, ROOM.y + WALL * 2, 10, slab),
+  ]
+}
+
+const paper = wallpaper(INK.dusk, 0x9a9be0)
+
+function northWall(): Part[] {
+  const isGlass = (u: number, v: number) => {
+    const z = ROOM.z - v
+    return u >= WINDOW.x0 && u < WINDOW.x1 && z > WINDOW.z0 && z <= WINDOW.z1
+  }
+  return [
+    box(0, -WALL, 0, ROOM.x, WALL, ROOM.z, (face, u, v) =>
+      face === SOUTH && isGlass(u, v) ? -1 : paper(face, u, v),
+    ),
+  ]
+}
+
+const wall = (x: number, y: number, width: number, depth: number): Part[] => [
+  box(x, y, 0, width, depth, ROOM.z, paper),
+]
+
+function moonAt(u: number, v: number, height: number) {
+  const ridge = 3 * Math.sin(u / 7) + 2 * Math.sin(u / 3.1 + 1)
+  if (v <= height - 9 - Math.round(ridge)) return null
+  return noise(Math.floor(u / 4), Math.floor(v / 3), 6) > 0.7
+    ? dual(glow(0x9a8fd0), glow(0x4a4488))
+    : dual(glow(0xb9aee6), glow(0x5e57a0))
+}
+
+function planetAt(x: number, y: number) {
+  const tilt = y + x * 0.35
+  const isRing = Math.abs(tilt) < 1 && Math.abs(x) < 13
+  const isPlanet = Math.hypot(x, y) < 7.5
+  if (isRing && (!isPlanet || tilt > -0.4)) return glow(INK.star)
+  if (!isPlanet) return null
+  return glow(y < -2 ? INK.pink : y < 3 ? 0xd765b4 : INK.plum)
+}
+
+function skyAt(v: number) {
+  if (v < 14) return dual(glow(0x3a2f94), glow(0x15143c))
+  return v < 30
+    ? dual(glow(0x5140b4), glow(0x1f1c54))
+    : dual(glow(0x7257cc), glow(0x2e2670))
+}
+
+function windowParts(): Part[] {
+  const { x0, x1, z0, z1 } = WINDOW
+  const width = x1 - x0
+  const height = z1 - z0
+  const view: Paint = (_, u, v) =>
+    moonAt(u, v, height) ??
+    planetAt(u - 30, v - 16) ??
+    (noise(u, v, 5) > 0.965 ? glow(0xf3efff) : skyAt(v))
+  const frame = byFace(shade(INK.mist, 1.04), INK.mist, INK.lilac)
+  const middle = x0 + width / 2
+  return [
+    box(x0, -5, z0, width, 1, height, view),
+    box(x0 - 3, -1, z0 - 3, 3, 3, height + 6, frame),
+    box(x1, -1, z0 - 3, 3, 3, height + 6, frame),
+    box(x0, -1, z1, width, 3, 3, frame),
+    box(x0 - 5, -1, z0 - 5, width + 10, 7, 3, frame),
+    box(middle - 1, -3, z0, 2, 3, height, frame),
+    box(x0, -3, z0 + height * 0.62, width, 3, 2, frame),
+    box(x0 - 14, 2, z1 + 5, width + 28, 2, 2, INK.bark),
+    ...[x0 - 12, x1].flatMap((x) => [
+      box(x, 1, z0 - 9, 12, 4, height + 14, (face, u, v) =>
+        face === TOP
+          ? INK.violet
+          : u % 4 === 0
+            ? shade(INK.violet, 0.8)
+            : v > height + 9
+              ? INK.mist
+              : u % 4 === 1
+                ? shade(INK.violet, 1.1)
+                : INK.violet,
+      ),
+    ]),
+  ]
+}
+
+export const SHELF = { y0: 20, y1: 92, x: 22, rows: [4, 32, 60, 88] }
+
+function bookcase(): Part[] {
+  const { y0, y1, x, rows } = SHELF
+  const width = y1 - y0
+  const body = wood(INK.walnut, 2)
+  const parts = [
+    box(0, y0, 0, 2, width, 114, shade(INK.walnut, 0.62)),
+    box(0, y0, 0, x, 2, 114, body),
+    box(0, y1 - 2, 0, x, 2, 114, body),
+    box(0, y0 - 1, 114, x + 1, width + 2, 2, wood(shade(INK.walnut, 1.12))),
+    box(0, y0, 0, x - 1, width, 2, body),
+  ]
+  for (const z of rows) parts.push(box(0, y0 + 2, z - 2, x, width - 4, 2, body))
+  return parts
+}
+
+const MUTED = [0x7d6bb0, 0x5f74a8, 0x9a86c8, 0x5a5585, 0x8a5a9e, 0x6a90b0]
+
+// Set dressing between the real books, dull on purpose.
+function oldBooks(): Part[] {
+  const parts: Part[] = []
+  const row = (z: number, from: number, to: number, seed: number) => {
+    let y = from
+    for (let index = 0; y < to - 5; index++) {
+      const thick = 4 + Math.floor(noise(index, seed) * 4)
+      const tall = 15 + Math.floor(noise(index, seed, 2) * 8)
+      const color = MUTED[Math.floor(noise(index, seed, 3) * MUTED.length)]
+      const spine: Paint = (_, __, v) =>
+        v === 3 || v === tall - 4 ? shade(color, 1.35) : color
+      parts.push(
+        box(4, y, z, 14, thick, tall, byFace(INK.lilac, color, spine, color)),
+      )
+      y += thick
+    }
+  }
+  row(88, 24, 62, 1)
+  row(32, 50, 90, 4)
+  row(4, 22, 56, 7)
+  return [
+    ...parts,
+    box(4, 66, 88, 14, 20, 4, byFace(MUTED[2], INK.lilac, INK.lilac)),
+    box(5, 67, 92, 13, 18, 4, byFace(MUTED[4], INK.lilac, INK.lilac)),
+    ball(11, 76, 101, 5, 5, 5, (_, u, v) =>
+      noise(Math.floor(u / 3), Math.floor(v / 3), 9) > 0.5
+        ? INK.blue
+        : INK.cyan,
+    ),
+    box(4, 60, 4, 15, 28, 16, (face, u, v) =>
+      face === EAST && v > 4 && v < 8 && u > 9 && u < 18
+        ? INK.bark
+        : (u + v) % 4 < 2
+          ? INK.lilac
+          : shade(INK.lilac, 0.88),
+    ),
+  ]
+}
+
+export const DESK = { x0: 34, x1: 126, y: 40, z: 44 }
+
+function desk(): Part[] {
+  const { x0, x1, y, z } = DESK
+  const width = x1 - x0
+  const drawer = (face: number, u: number, v: number) => {
+    if (face !== SOUTH) return INK.walnut
+    if (v % 13 === 0) return INK.bark
+    return v % 13 === 6 && u > 8 && u < 14 ? INK.star : INK.walnut
+  }
+  return [
+    box(x0, 0, z - 4, width, y, 4, byFace(planks(INK.oak, 10, 70, 6), INK.oak)),
+    box(x0 + 2, 2, 0, 22, y - 6, z - 4, drawer),
+    box(x1 - 5, 2, 0, 3, 3, z - 4, INK.walnut),
+    box(x1 - 5, y - 6, 0, 3, 3, z - 4, INK.walnut),
+    box(x1 - 24, 4, 0, 14, 28, 30, (face, u, v) => {
+      if (face !== SOUTH) return INK.soot
+      if (u > 2 && u < 11 && v > 3 && v < 8) return INK.steel
+      return u === 6 && v === 12 ? glow(0x8ee6a0) : INK.soot
+    }),
+  ]
+}
+
+const KEYS = shade(INK.mist, 0.94)
+
+function deskThings(): Part[] {
+  const { z } = DESK
+  return [
+    box(66, 25, z, 32, 10, 2, (face, u, v) => {
+      if (face !== TOP) return INK.steel
+      if (u === 0 || v === 0 || u === 31 || v === 9) return INK.silver
+      if (u % 3 === 0 || v % 3 === 0) return INK.steel
+      return noise(Math.floor(u / 3), Math.floor(v / 3), 3) > 0.88
+        ? INK.violet
+        : KEYS
+    }),
+    box(102, 26, z, 5, 8, 2, byFace(KEYS, INK.silver)),
+  ]
+}
+
+// Sits left of the monitor; its cone is lit from inside at night.
+function deskLamp(): Part[] {
+  const { z } = DESK
+  return [
+    drum(45, 24, z, 6, 6, 2, INK.blue),
+    box(44, 23, z + 2, 2, 2, 20, INK.indigo),
+    drum(45, 24, z + 16, 8, 3, 9, (face) =>
+      face === TOP ? INK.indigo : dual(INK.blue, glow(0xf2d98a)),
+    ),
+  ]
+}
+
+export const SCREEN = { x: 57, y: 14, z: 53, width: 54, height: 32 }
+
+const DOCK = [INK.violet, INK.cyan, INK.star, INK.pink, INK.paper]
+
+// Small apps on a bar in the middle.
+function dock(u: number) {
+  if ((u - 18) % 4 === 3) return glow(0x141638)
+  return glow(DOCK[Math.floor((u - 18) / 4)])
+}
+
+// A nebula across the desktop, with a few stars.
+function wallpaperAt(u: number, v: number) {
+  if ((u * 7 + v * 13) % 61 === 0) return glow(0xb9b4ff)
+  const wave = v - u * 0.45 + Math.sin(u / 6) * 3
+  if (wave > 8) return glow(0x1c2158)
+  return glow(wave > 2 ? 0x3a2f8c : wave > -5 ? 0x5a3cae : 0x2a2c74)
+}
+
+const desktop: Paint = (_, u, v) =>
+  v > 27 && v < 31 && u > 17 && u < 37 ? dock(u) : wallpaperAt(u, v)
+
+const screen = (): Part[] => [
+  box(
+    SCREEN.x,
+    SCREEN.y - 1,
+    SCREEN.z,
+    SCREEN.width,
+    1.5,
+    SCREEN.height,
+    desktop,
+  ),
+]
+
+// A flat panel on a thin metal stand.
+function monitor(): Part[] {
+  const { x, y, z, width, height } = SCREEN
+  const middle = x + width / 2
+  return [
+    box(middle - 11, y - 7, DESK.z, 22, 11, 1, INK.silver),
+    box(middle - 3, y - 6, DESK.z + 1, 6, 2, 26, shade(INK.silver, 0.9)),
+    box(x - 1, y - 3, z - 1, width + 2, 3, height + 2, (face) =>
+      face === SOUTH ? INK.soot : INK.silver,
+    ),
+  ]
+}
+
+export const TV = { x: 18, y: 122, z: 36, width: 72, height: 42 }
+
+// A ringed planet, and the arrow that says there is something to watch.
+const picture: Paint = (_, u, v) => {
+  const [x, y] = [u - 35.5, v - 20.5]
+  if (x > -5 && x < 6 && Math.abs(y) <= (6 - x) / 1.7) return glow(INK.paper)
+  const ring = Math.hypot(x + y * 0.5, (y - x * 0.3) * 3.4)
+  const isInFront = y > x * 0.3
+  if (ring > 23 && ring < 28 && (isInFront || Math.hypot(x, y) > 14))
+    return glow(INK.star)
+  if (Math.hypot(x, y) < 14) return glow(y - x > 8 ? 0x5a3cae : INK.violet)
+  if ((u * 11 + v * 17) % 83 === 0) return glow(0xb9b4ff)
+  return glow(v > 30 ? 0x1c2158 : 0x171a48)
+}
+
+const tvPicture = (): Part[] => [
+  box(TV.x - 1, TV.y, TV.z, 1.5, TV.width, TV.height, picture),
+]
+
+function television(): Part[] {
+  const { x, y, z, width, height } = TV
+  const foot = z - 2
+  return [
+    box(x - 4, y - 1, z - 1, 4, width + 2, height + 2, (face) =>
+      face === EAST ? INK.soot : INK.dusk,
+    ),
+    ...[y + 12, y + width - 15].map((at) =>
+      box(x - 8, at, foot - 2, 12, 3, 3, INK.soot),
+    ),
+  ]
+}
+
+function tvStand(): Part[] {
+  const wide = planks(INK.oak, 9, 60, 8)
+  return [
+    box(0, 118, 26, 32, 80, 4, byFace(wide, INK.oak)),
+    box(0, 118, 4, 30, 3, 22, INK.oak),
+    box(0, 195, 4, 30, 3, 22, INK.oak),
+    box(0, 156, 4, 30, 3, 22, INK.oak),
+    box(0, 118, 4, 2, 80, 22, INK.bark),
+    box(0, 118, 2, 30, 80, 3, INK.oak),
+    ...[120, 192].flatMap((y) => [
+      box(2, y, 0, 3, 3, 2, INK.bark),
+      box(26, y, 0, 3, 3, 2, INK.bark),
+    ]),
+    box(4, 162, 5, 23, 30, 8, (face, u, v) => {
+      if (face !== EAST) return INK.soot
+      if (v > 1 && v < 5 && u > 3 && u < 18) return 0x1f1a20
+      return v === 3 && u > 21 && u < 27 ? glow(0x73e0c0) : INK.soot
+    }),
+  ]
+}
+
+function cabinet(): Part[] {
+  const front: Paint = (face, u, v) => {
+    if (face !== SOUTH) return INK.cyan
+    const x = u % 28
+    const isEdge = x < 2 || x > 25 || v < 3 || v > 26
+    if (x === (u < 28 ? 22 : 5) && v > 11 && v < 17) return INK.star
+    if (isEdge) return shade(INK.cyan, 1.08)
+    return x === 2 || v === 3 ? shade(INK.cyan, 0.78) : shade(INK.cyan, 0.94)
+  }
+  return [
+    box(138, 1, 4, 56, 22, 28, front),
+    box(136, 0, 32, 60, 25, 2, byFace(planks(INK.oak, 9, 40, 3), INK.oak)),
+    ...[140, 189].flatMap((x) => [
+      box(x, 3, 0, 3, 3, 4, INK.bark),
+      box(x, 19, 0, 3, 3, 4, INK.bark),
+    ]),
+  ]
+}
+
+const DOOR = { x0: 220, x1: 254 }
+
+function door(): Part[] {
+  const { x0, x1 } = DOOR
+  const width = x1 - x0
+  const leaf: Paint = (face, u, v) => {
+    if (face !== SOUTH) return INK.violet
+    if (Math.hypot(u - width / 2 + 0.5, (v - 18) * 0.95) < 7)
+      return v === 18 || u === width / 2
+        ? INK.grape
+        : dual(glow(0x8fb4ff), glow(0x39466f))
+    const panel = u > 5 && u < width - 6 && v > 52 && v < 84
+    if (panel) return u === 6 || v === 53 ? INK.grape : shade(INK.violet, 0.94)
+    if (v > 36 && v < 41 && u > 11 && u < width - 12)
+      return v === 38 ? INK.soot : INK.star
+    return u % 8 === 0 ? shade(INK.violet, 0.93) : INK.violet
+  }
+  return [
+    box(x0 - 4, 0, 0, 4, 3, 98, INK.mist),
+    box(x1, 0, 0, 4, 3, 98, INK.mist),
+    box(x0 - 4, 0, 94, width + 8, 3, 5, INK.mist),
+    box(x0, 0, 0, width, 1.5, 94, leaf),
+    ball(x1 - 5, 3, 46, 2, 2, 2, INK.star),
+  ]
+}
+
+function doormat(): Part[] {
+  const width = DOOR.x1 - DOOR.x0
+  return [
+    box(DOOR.x0 - 2, 10, 0, width + 4, 20, 1, (face, u, v) => {
+      const rim = u < 2 || v < 2 || u > width + 1 || v > 17
+      if (face !== TOP || rim) return INK.bark
+      return noise(u, v, 2) > 0.7 ? 0x7a6cb0 : 0x6b5ea0
+    }),
+  ]
+}
+
+function mailbox(): Part[] {
+  const front: Paint = (face, u, v) => {
+    if (face !== SOUTH) return INK.grape
+    if (v === 4 && u > 1 && u < 12) return INK.soot
+    if (v > 7 && v < 15 && u > 2 && u < 11) {
+      const flap = Math.abs(u - 6.5) + (v - 8) * 1.1
+      return flap > 4.4 && flap < 5.6 ? INK.lilac : INK.paper
+    }
+    return INK.grape
+  }
+  return [
+    box(201, 0, 52, 14, 8, 20, front),
+    box(200, 0, 72, 16, 10, 2, shade(INK.grape, 1.15)),
+    box(215, 5, 60, 1, 2, 10, INK.star),
+    box(215, 5, 67, 1, 5, 4, INK.star),
+    box(204, 5, 68, 8, 1, 7, INK.paper),
+  ]
+}
+
+const SWATCHES = [
+  0xe0d6ff, 0xb79cff, 0x8b62ee, 0x4a2f96, 0xfff0b8, 0xffd257, 0xd99a1e,
+  0x7a5210,
+]
+
+function poster(): Part[] {
+  const print: Paint = (_, u, v) => {
+    const column = Math.floor((u - 2) / 5)
+    const row = Math.floor((v - 20) / 6)
+    const inGrid = v >= 20 && row < 2 && u >= 2 && column < 4
+    if (inGrid && (u - 2) % 5 < 4 && (v - 20) % 6 < 5)
+      return SWATCHES[row * 4 + column]
+    const [x, y] = [Math.abs(u - 11.5), Math.abs(v - 10)]
+    const isStar = x + y < 4 || (x < 1 && y < 8) || (y < 1 && x < 8)
+    if (isStar) return u < 12 ? shade(INK.star, 1.1) : INK.star
+    if (v < 19) return noise(u, v, 9) > 0.96 ? INK.paper : INK.navy
+    return INK.paper
+  }
+  return [box(44, 0, 80, 28, 2, 38, framed(INK.bark, print, 28, 38))]
+}
+
+const CLOCK_SLICES = [
+  [0, 2, 10],
+  [2, 3, 14],
+  [5, 8, 18],
+  [13, 3, 14],
+  [16, 2, 10],
+] as const
+
+export function clock(date: Date): Part[] {
+  const minutes = date.getMinutes()
+  const hours = (date.getHours() % 12) + minutes / 60
+  const hand = (turn: number, length: number, u: number, v: number) => {
+    const angle = turn * Math.PI * 2
+    const along = u * Math.sin(angle) - v * Math.cos(angle)
+    const across = u * Math.cos(angle) + v * Math.sin(angle)
+    return along > -0.5 && along < length && Math.abs(across) < 0.75
+  }
+  const face = (x: number, y: number) => {
+    const far = Math.hypot(x, y)
+    if (far > 7.2) return INK.bark
+    if (hand(hours / 12, 4, x, y)) return INK.soot
+    if (hand(minutes / 60, 6.2, x, y)) return INK.violet
+    const tick = far > 5.8 && (Math.abs(x) < 0.8 || Math.abs(y) < 0.8)
+    return tick ? INK.steel : INK.paper
+  }
+  // Slices from top to bottom: the frame is round, seen from the side too.
+  return CLOCK_SLICES.map(([top, height, width]) =>
+    box(
+      101 - width / 2,
+      0,
+      114 - top - height,
+      width,
+      2,
+      height,
+      (side, u, v) =>
+        side === SOUTH ? face(u + 0.5 - width / 2, v + top - 8.5) : INK.bark,
+    ),
+  )
+}
+
+export const SHOW = { x: 8, y0: 110, y1: 208, z: 86 }
+
+function keepsakeShelf(): Part[] {
+  const { y0, y1, z } = SHOW
+  const width = y1 - y0
+  return [
+    box(0, y0, z - 3, 17, width, 3, byFace(wood(INK.oak, 5), INK.oak)),
+    box(0, y0 + 10, z - 9, 9, 2, 6, INK.walnut),
+    box(0, y1 - 12, z - 9, 9, 2, 6, INK.walnut),
+  ]
+}
+
+function floorLamp(): Part[] {
+  return [
+    drum(12, 105, 0, 7, 6, 2, INK.soot),
+    drum(12, 105, 2, 1, 1, 54, INK.soot),
+    drum(12, 105, 54, 10, 7, 16, (face, _, v) =>
+      face === TOP
+        ? dual(INK.lilac, glow(0xffe9ae))
+        : v === 0 || v > 14
+          ? dual(INK.star, glow(0xe89c4a))
+          : dual(INK.mist, glow(v > 9 ? 0xffd27a : 0xffe39c)),
+    ),
+  ]
+}
+
+export function radio(isOn: boolean): Part[] {
+  return [
+    box(144, 6, 34, 24, 9, 14, (face, u, v) => {
+      if (face !== SOUTH) return INK.violet
+      if (u > 1 && u < 11 && v > 2 && v < 12)
+        return (u + v) % 2 ? INK.soot : INK.lilac
+      if (u > 12 && u < 22 && v > 2 && v < 6)
+        return isOn ? glow(u % 3 ? 0xffd98a : 0xf29a4a) : INK.lilac
+      if (v > 7 && v < 11 && (u === 14 || u === 15 || u === 19 || u === 20))
+        return INK.mist
+      return INK.violet
+    }),
+    ...[...Array(14).keys()].map((step) =>
+      box(165 + step * 0.45, 8, 48 + step, 1, 1, 1.5, INK.silver),
+    ),
+  ]
+}
+
+function rug(): Part[] {
+  const width = 104
+  const depth = 84
+  return [
+    box(74, 92, 0, width, depth, 1, (face, u, v) => {
+      if (face !== TOP) return INK.grape
+      if (u < 2 || u > width - 3) return v % 2 ? INK.mist : INK.lilac
+      const rim = Math.min(u - 2, width - 3 - u, v, depth - 1 - v)
+      if (rim < 4) return INK.grape
+      if (rim < 6) return INK.mist
+      if (rim < 7) return INK.grape
+      const a = Math.abs(((u + 4) % 24) - 12)
+      const b = Math.abs(((v + 6) % 24) - 12)
+      if (a + b < 4) return INK.star
+      if (a + b < 6) return INK.grape
+      return a + b > 14 && a + b < 17 ? INK.mist : INK.violet
+    }),
+  ]
+}
+
+function stool(): Part[] {
+  return [
+    ...[
+      [76, 52],
+      [90, 52],
+      [76, 64],
+      [90, 64],
+    ].map(([x, y]) => box(x, y, 0, 2, 2, 22, INK.walnut)),
+    drum(84, 59, 22, 12, 12, 4, (face, u, v) =>
+      face === TOP
+        ? Math.hypot(u - 11.5, v - 11.5) < 1.5
+          ? INK.indigo
+          : INK.blue
+        : INK.indigo,
+    ),
+  ]
+}
+
+const LEAF = [0x5d8a4a, 0x6f9c55, 0x4b7440]
+
+function leaf(
+  [x, y, z]: readonly [number, number, number],
+  angle: number,
+  length: number,
+  color: number,
+): Part[] {
+  return [...Array(length).keys()].map((step) => {
+    const reach = step * 1.6
+    const wide = 1 + 2.6 * Math.sin(((step + 0.6) / length) * Math.PI)
+    return ball(
+      x + Math.cos(angle) * reach,
+      y + Math.sin(angle) * reach,
+      z + step * 1.5 - (step * step) / (length * 0.75),
+      wide,
+      wide,
+      0.9,
+      step % 3 === 0 ? shade(color, 1.12) : color,
+    )
+  })
+}
+
+function bigPlant(): Part[] {
+  const [x, y] = [18, 204]
+  const stems = [...Array(11).keys()].flatMap((index) => {
+    const angle = index * 2.4
+    const base = 24 + index * 3.4
+    return leaf(
+      [x + Math.cos(angle) * 2, y + Math.sin(angle) * 2, base],
+      angle,
+      index > 7 ? 7 : 9,
+      LEAF[index % LEAF.length],
+    )
+  })
+  return [
+    drum(x, y, 0, 7, 10, 18, (face, _, v) =>
+      face === TOP ? INK.bark : v < 3 ? shade(INK.violet, 1.1) : INK.violet,
+    ),
+    drum(x, y, 16, 1.5, 1, 40, INK.indigo),
+    ...stems,
+  ]
+}
+
+function armchair(): Part[] {
+  const [x, y] = [82, 96]
+  const cloth =
+    (color: number): Paint =>
+    (_, u, v) =>
+      noise(u, v, 6) > 0.86 ? shade(color, 0.94) : color
+  const body = cloth(INK.blue)
+  const cushion = cloth(shade(INK.blue, 1.14))
+  return [
+    ...[
+      [x + 1, y + 2],
+      [x + 37, y + 2],
+      [x + 1, y + 31],
+      [x + 37, y + 31],
+    ].map(([lx, ly]) => box(lx, ly, 1, 3, 3, 4, INK.bark)),
+    box(x, y, 4, 41, 34, 10, body),
+    box(x, y, 14, 41, 9, 22, body),
+    box(x + 2, y + 1, 36, 37, 7, 2, body),
+    box(x, y + 9, 14, 8, 25, 8, body),
+    box(x + 33, y + 9, 14, 8, 25, 8, body),
+    box(x + 8, y + 9, 14, 25, 26, 4, cushion),
+    box(x + 9, y + 9, 18, 23, 4, 15, cushion),
+    box(x + 13, y + 13, 18, 13, 5, 12, (face, u, v) =>
+      face === SOUTH && (u + v) % 6 < 2 ? INK.mist : INK.violet,
+    ),
+  ]
+}
+
+function pennants(): Part[] {
+  const colors = [INK.violet, INK.star, INK.blue, INK.cyan, INK.mist]
+  return [...Array(11).keys()].flatMap((index) => {
+    const y = 112 + index * 9
+    const sag = Math.round(Math.sin((index / 10) * Math.PI) * 5)
+    const color = colors[index % colors.length]
+    return [
+      box(0, y, 122 - sag, 1, 9, 1, INK.bark),
+      box(0, y + 1, 114 - sag, 1, 7, 8, (face, u, v) =>
+        face === EAST && Math.abs(u - 3) <= 3 - v * 0.45 ? color : -1,
+      ),
+    ]
+  })
+}
+
+const NOTE = ['.....', '.##..', '.....', '.###.', '.....']
+
+function pinboard(): Part[] {
+  const notes = [
+    { u: 3, v: 3, color: INK.star },
+    { u: 11, v: 5, color: INK.pink },
+    { u: 4, v: 12, color: INK.sky },
+    { u: 12, v: 13, color: INK.paper },
+  ]
+  const cork: Paint = (face, u, v) => {
+    for (const note of notes) {
+      const inside =
+        u >= note.u && u < note.u + 7 && v >= note.v && v < note.v + 6
+      if (inside)
+        return art(NOTE, { '#': shade(note.color, 0.7) }, note.color, [
+          note.u + 1,
+          note.v + 1,
+        ])(face, u, v)
+    }
+    return noise(u, v, 4) > 0.75 ? 0x7466ac : 0x8274ba
+  }
+  return [box(112, 0, 68, 24, 2, 24, framed(INK.bark, cork, 24, 24))]
+}
+
+const HOOKS = [48, 62, 76, 90]
+
+function coatRack(): Part[] {
+  const cloth =
+    (color: number): Paint =>
+    (_, u, v) =>
+      u % 5 === 2 && v > 6 ? shade(color, 0.86) : color
+  return [
+    box(ROOM.x - 2, 42, 82, 2, 56, 7, INK.walnut),
+    ...HOOKS.map((y) => box(ROOM.x - 5, y, 84, 4, 2, 2, INK.star)),
+    box(ROOM.x - 9, 44, 44, 7, 16, 40, cloth(INK.cyan)),
+    box(ROOM.x - 8, 73, 60, 6, 9, 24, cloth(INK.violet)),
+    ball(ROOM.x - 7, 91, 82, 5, 6, 5, INK.navy),
+    box(ROOM.x - 13, 84, 0, 12, 7, 5, INK.grape),
+    box(ROOM.x - 13, 94, 0, 12, 7, 5, INK.grape),
+  ]
+}
+
+// Corners of the constellations, joined in this order.
+const CONSTELLATIONS = [
+  [
+    [8, 30],
+    [15, 21],
+    [24, 24],
+    [31, 14],
+    [22, 8],
+  ],
+  [
+    [44, 34],
+    [52, 26],
+    [62, 30],
+    [66, 18],
+    [54, 12],
+  ],
+]
+
+const LINKS = CONSTELLATIONS.flatMap((stars) =>
+  stars.slice(1).map((star, index) => [stars[index], star]),
+)
+
+function chart(): Part[] {
+  const isNear = (u: number, v: number, [x, y]: readonly number[]) =>
+    Math.abs(u - x) + Math.abs(v - y) < 2
+  const isOnLink = (u: number, v: number, [a, b]: readonly number[][]) => {
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]]
+    const along = ((u - a[0]) * dx + (v - a[1]) * dy) / (dx * dx + dy * dy)
+    const away = Math.hypot(u - a[0] - along * dx, v - a[1] - along * dy)
+    return along > 0 && along < 1 && away < 0.6
+  }
+  const print: Paint = (_, u, v) => {
+    if (CONSTELLATIONS.flat().some((star) => isNear(u, v, star)))
+      return INK.star
+    if (LINKS.some((link) => isOnLink(u, v, link))) return INK.sky
+    if (noise(u, v, 8) > 0.98) return INK.paper
+    return u % 12 === 0 || v % 10 === 0 ? 0x3a4290 : INK.navy
+  }
+  return [box(ROOM.x - 2, 118, 66, 2, 76, 46, framed(INK.bark, print, 76, 46))]
+}
+
+function pictures(): Part[] {
+  const hills: Paint = (_, u, v) => {
+    if (Math.hypot(u - 24, v - 9) < 5) return INK.star
+    const ridge = 20 + Math.sin(u / 5) * 4
+    return v > ridge + 6 ? INK.grape : v > ridge ? INK.violet : INK.pink
+  }
+  const sea: Paint = (_, u, v) => {
+    if (v < 15) return Math.hypot(u - 12, v - 15) < 6 ? INK.paper : INK.sky
+    return (u + v * 3) % 9 < 3 ? INK.sky : INK.cyan
+  }
+  const shapes: Paint = (_, u, v) => {
+    if (Math.hypot(u - 11, v - 12) < 7) return INK.blue
+    if (u > 13 && u < 25 && v > 15 && v < 30) return INK.navy
+    return v > 32 && u % 4 < 2 ? INK.violet : INK.paper
+  }
+  return [
+    box(62, ROOM.y - 2, 64, 36, 2, 30, framed(INK.bark, hills, 36, 30)),
+    box(110, ROOM.y - 2, 58, 32, 2, 42, framed(INK.star, shapes, 32, 42)),
+    box(154, ROOM.y - 2, 64, 36, 2, 30, framed(INK.bark, sea, 36, 30)),
+  ]
+}
+
+const OUT = {
+  north: [0, -1, 0],
+  west: [-1, 0, 0],
+  east: [1, 0, 0],
+  south: [0, 1, 0],
+} satisfies Record<string, Vector>
+
+const span = ROOM.y + WALL * 2
+
+// Floor and walls come first: the renderer leaves them without an outline.
+export const SHELL_SIZE = 5
+
+export const furniture = (now: Date): Actor[] => [
+  fixture('floor', floor()),
+  fixture('north-wall', northWall(), { outward: OUT.north }),
+  fixture('west-wall', wall(-WALL, -WALL, WALL, span), { outward: OUT.west }),
+  fixture('east-wall', wall(ROOM.x, -WALL, WALL, span), { outward: OUT.east }),
+  fixture('south-wall', wall(0, ROOM.y, ROOM.x, WALL), { outward: OUT.south }),
+  fixture('window', windowParts(), { outward: OUT.north }),
+  fixture('door', door(), { outward: OUT.north }),
+  fixture('doormat', doormat()),
+  fixture('mailbox', mailbox(), { outward: OUT.north }),
+  fixture('poster', poster(), { outward: OUT.north }),
+  fixture('clock', clock(now), { outward: OUT.north }),
+  fixture('pinboard', pinboard(), { outward: OUT.north }),
+  fixture('pennants', pennants(), { outward: OUT.west }),
+  fixture('coat-rack', coatRack(), { outward: OUT.east }),
+  fixture('star-chart', chart(), { outward: OUT.east }),
+  fixture('pictures', pictures(), { outward: OUT.south }),
+  fixture('rug', rug()),
+  fixture('bookcase', bookcase()),
+  fixture('old-books', oldBooks()),
+  fixture('desk', desk()),
+  fixture('desk-things', deskThings()),
+  fixture('desk-lamp', deskLamp(), { sheer: true }),
+  fixture('tv-stand', tvStand()),
+  fixture('monitor', monitor()),
+  fixture('screen', screen()),
+  fixture('tv', television()),
+  fixture('tv-picture', tvPicture()),
+  fixture('cabinet', cabinet()),
+  fixture('keepsake-shelf', keepsakeShelf()),
+  fixture('lamp', floorLamp(), { sheer: true }),
+  fixture('stool', stool()),
+  fixture('plant', bigPlant()),
+  fixture('armchair', armchair()),
+]

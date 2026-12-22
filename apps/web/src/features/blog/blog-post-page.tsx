@@ -1,11 +1,8 @@
 import type { BlogPost, BlogPostDetail } from '@ntatoud/content'
 
-import ArrowUpRight02Icon from '@hugeicons/core-free-icons/ArrowUpRight02Icon'
-import { HugeiconsIcon } from '@hugeicons/react'
-
 import { DetailPage } from '@/components/detail-page'
-import { Monogram } from '@/components/monogram'
 import { MoreSection } from '@/components/more-section'
+import { PixelIcon } from '@/components/pixel-icon'
 import { SayHello } from '@/components/say-hello'
 import { ButtonAnchor } from '@/components/ui/button-link'
 import { formatDate, readingMinutes } from '@/lib/format'
@@ -27,7 +24,9 @@ export function BlogPostPage({ post, morePosts }: BlogPostPageProps) {
   return (
     <DetailPage
       slot="blog-post"
-      back={{ to: '/blog', label: 'All posts' }}
+      skin="book"
+      label={post.author}
+      back={{ to: '/blog', label: 'Bookshelf' }}
       title={post.title}
       byline={<Byline post={post} />}
       description={post.description}
@@ -43,7 +42,6 @@ export function BlogPostPage({ post, morePosts }: BlogPostPageProps) {
                 : 'What do you think?'
             }
             subject={`About "${post.title}"`}
-            className="mt-16"
           >
             <p>{post.prompt ?? DEFAULT_PROMPT}</p>
           </SayHello>
@@ -63,7 +61,7 @@ export function BlogPostPage({ post, morePosts }: BlogPostPageProps) {
           width={post.heroDimensions?.width}
           height={post.heroDimensions?.height}
           fetchPriority="high"
-          className="mt-8 max-h-80 w-full rounded-2xl border border-border object-cover dark:brightness-90"
+          className="mt-8 max-h-80 w-full object-cover pixel-frame dark:brightness-90"
           data-slot="blog-post-hero"
         />
       )}
@@ -75,11 +73,7 @@ export function BlogPostPage({ post, morePosts }: BlogPostPageProps) {
           data-slot="blog-post-external"
         >
           Read it on {new URL(post.externalUrl).host.replace(/^www\./, '')}
-          <HugeiconsIcon
-            icon={ArrowUpRight02Icon}
-            size={18}
-            data-icon="inline-end"
-          />
+          <PixelIcon name="external" />
         </ButtonAnchor>
       )}
     </DetailPage>
@@ -88,24 +82,19 @@ export function BlogPostPage({ post, morePosts }: BlogPostPageProps) {
 
 function Byline({ post }: { post: BlogPostDetail }) {
   return (
-    <div className="flex items-center gap-3" data-slot="blog-post-byline">
-      <Monogram className="size-11 text-xl" />
-      <div className="flex flex-col text-sm">
-        <span className="font-medium text-foreground">{post.author}</span>
-        <span className="text-muted-foreground">
-          <time dateTime={post.date}>{formatDate(post.date)}</time>
-          {!post.externalUrl && <> · {readingMinutes(post.html)} min read</>}
-          {post.translations?.map(({ lang, url }) => (
-            <span key={lang}>
-              {' '}
-              ·{' '}
-              <a href={url} hrefLang={lang} className={inlineLink}>
-                Also in {languageNames.of(lang) ?? lang}
-              </a>
-            </span>
-          ))}
+    <p className="text-sm text-muted-foreground" data-slot="blog-post-byline">
+      <span className="font-medium text-foreground">{post.author}</span> ·{' '}
+      <time dateTime={post.date}>{formatDate(post.date)}</time>
+      {!post.externalUrl && <> · {readingMinutes(post.html)} min read</>}
+      {post.translations?.map(({ lang, url }) => (
+        <span key={lang}>
+          {' '}
+          ·{' '}
+          <a href={url} hrefLang={lang} className={inlineLink}>
+            Also in {languageNames.of(lang) ?? lang}
+          </a>
         </span>
-      </div>
-    </div>
+      ))}
+    </p>
   )
 }

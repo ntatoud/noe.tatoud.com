@@ -15,7 +15,9 @@ export function ProjectPage({ project, moreProjects }: ProjectPageProps) {
   return (
     <DetailPage
       slot="project"
-      back={{ to: '/projects', label: 'Projects' }}
+      skin="screen"
+      label={project.title}
+      back={{ to: '/projects', label: 'Desktop' }}
       title={project.title}
       badge={<ProjectKindChip kind={project.kind} />}
       description={project.description}
@@ -29,7 +31,6 @@ export function ProjectPage({ project, moreProjects }: ProjectPageProps) {
             <SayHello
               title="Curious about this project?"
               subject={`About ${project.title}`}
-              className="mt-16"
             >
               <p>
                 Tried {project.title}, found a bug, or have an idea for it? Tell
@@ -47,7 +48,7 @@ export function ProjectPage({ project, moreProjects }: ProjectPageProps) {
       }
     >
       {(project.url || project.repo) && (
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-6 flex flex-wrap gap-4">
           {project.url && (
             <ExternalLinkButton href={project.url}>Website</ExternalLinkButton>
           )}
