@@ -220,6 +220,101 @@ export function ball(
   }
 }
 
+type Corner = readonly [x: number, z: number]
+
+const spin = (a: Corner, b: Corner, c: Corner) =>
+  (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+// Cuts a counterclockwise outline into triangles, one ear at a time.
+function triangulate(outline: readonly Corner[]) {
+  const rest = [...outline]
+  const triangles: Corner[] = []
+  const around = (index: number) =>
+    [rest.at(index - 1)!, rest[index], rest[(index + 1) % rest.length]] as const
+  const isEar = (index: number) => {
+    const [a, b, c] = around(index)
+    const isInside = (at: Corner) =>
+      spin(a, b, at) >= 0 && spin(b, c, at) >= 0 && spin(c, a, at) >= 0
+    const isOneOf = ([x, z]: Corner) =>
+      [a, b, c].some((corner) => corner[0] === x && corner[1] === z)
+    return spin(a, b, c) > 0 && !rest.some((at) => !isOneOf(at) && isInside(at))
+  }
+  while (rest.length > 2) {
+    const ear = Math.max(
+      0,
+      rest.findIndex((_, index) => isEar(index)),
+    )
+    triangles.push(...around(ear))
+    rest.splice(ear, 1)
+  }
+  return triangles
+}
+
+// A drawing cut out of a thick board, facing south. A hole is reached through a slit.
+export function slab(
+  drawn: readonly Corner[],
+  y0: number,
+  depth: number,
+  paint: Paint,
+): Part {
+  const area = drawn.reduce(
+    (sum, corner, index) => sum + spin([0, 0], drawn.at(index - 1)!, corner),
+    0,
+  )
+  const outline = area > 0 ? drawn : [...drawn].reverse()
+  const xs = outline.map(([x]) => x)
+  const zs = outline.map(([, z]) => z)
+  const [x0, x1] = [Math.min(...xs), Math.max(...xs)]
+  const [z0, z1] = [Math.min(...zs), Math.max(...zs)]
+  const y1 = y0 + depth
+  const [width, height] = [x1 - x0, z1 - z0]
+  const triangles = triangulate(outline)
+  const face = (side: number, y: number, at: Chart['point']): Chart => {
+    const chart = flat(side, width, height, at, paint)
+    return {
+      ...chart,
+      triangles: triangles.flatMap(([x, z]) => {
+        const across = (side === SOUTH ? x - x0 : x1 - x) / width
+        const down = (z1 - z) / height
+        return [x, y, z, across * chart.width, down * chart.height]
+      }),
+    }
+  }
+  const edges = outline.map(([bx, bz], index): Chart => {
+    const [ax, az] = outline.at(index - 1)!
+    const length = Math.hypot(bx - ax, bz - az)
+    const [dx, dz] = [(bx - ax) / length, (bz - az) / length]
+    const side = dx < -0.7 ? TOP : CURVED
+    return {
+      ...flat(
+        side,
+        length,
+        depth,
+        (u, v) => [bx - dx * u, y0 + v, bz - dz * u],
+        paint,
+      ),
+      normal: () => [dz, 0, -dx],
+    }
+  })
+  return {
+    bounds: [x0, y0, z0, x1, y1, z1],
+    contains: (x, y, z) =>
+      y > y0 &&
+      y < y1 &&
+      outline.reduce((isIn, [bx, bz], index) => {
+        const [ax, az] = outline.at(index - 1)!
+        const isCrossed =
+          az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax)
+        return isCrossed ? !isIn : isIn
+      }, false),
+    charts: [
+      face(SOUTH, y1, (u, v) => [x0 + u, y1, z1 - v]),
+      face(NORTH, y0, (u, v) => [x1 - u, y0, z1 - v]),
+      ...edges,
+    ],
+  }
+}
+
 // A cylinder when both radii match, a cone when the top one is 0.
 export function drum(
   cx: number,

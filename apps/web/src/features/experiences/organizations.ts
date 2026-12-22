@@ -4,6 +4,7 @@ export type Organization = {
   id: string
   name: string
   color: string | undefined
+  isSchool: boolean
   roles: [Experience, ...Experience[]]
 }
 
@@ -27,6 +28,7 @@ export function organizationsOf(
         id: slugify(role.organization),
         name: role.organization,
         color: role.color,
+        isSchool: role.kind === 'education',
         roles: [role],
       })
   }
