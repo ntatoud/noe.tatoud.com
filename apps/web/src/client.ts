@@ -56,34 +56,39 @@ let game: Game | null = null
 const nextPaint = () =>
   new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
 
+// The page is complete without the room: show it as a plain document.
+function giveUp(error: unknown) {
+  console.error(error)
+  game = null
+  delete root.dataset.game
+  return null
+}
+
 async function openRoom() {
   const canvas = document.querySelector<HTMLCanvasElement>('[data-slot=room]')
-  if (!canvas || root.dataset.game !== 'on') return
+  if (!canvas || root.dataset.game !== 'on') return null
   // The text comes first: it is readable while the room loads.
   await nextPaint()
-  try {
-    game = await createGame(canvas, {
-      isDark,
-      toggleTheme,
-      go: (path) => location.assign(path),
-    })
-    game.visit(location.pathname, true)
-    await game.start(createLoader())
-  } catch (error) {
-    // The page is complete without the room: show it as a plain document.
-    console.error(error)
-    game = null
-    delete root.dataset.game
-  }
+  game = await createGame(canvas, {
+    isDark,
+    toggleTheme,
+    go: (path) => location.assign(path),
+  })
+  game.visit(location.pathname, true)
+  game.start(createLoader()).catch(giveUp)
+  return game
 }
+
+// For the buttons: a click made while the room is built counts too.
+const room = openRoom().catch(giveUp)
 
 const actions: Record<string, (button: HTMLElement) => unknown> = {
   'toggle-theme': toggleTheme,
-  'toggle-sound': () => game?.toggleSound(),
-  'open-radio': () => game?.openRadio(),
-  'previous-channel': () => game?.seek(-1),
-  'next-channel': () => game?.seek(1),
-  recenter: () => game?.recenter(),
+  'toggle-sound': async () => (await room)?.toggleSound(),
+  'open-radio': async () => (await room)?.openRadio(),
+  'previous-channel': async () => (await room)?.seek(-1),
+  'next-channel': async () => (await room)?.seek(1),
+  recenter: async () => (await room)?.recenter(),
   'copy-email': copyEmail,
   fullscreen: (button) =>
     button.closest('figure')?.querySelector('iframe')?.requestFullscreen(),
@@ -135,7 +140,6 @@ function setUpPage() {
 
 setUpPage()
 delete root.dataset.filtering
-void openRoom()
 
 const pages = new Map<string, Promise<Document>>()
 
