@@ -1,5 +1,6 @@
 import { type Actor, fixture } from './actor'
 import { CHANNELS, FM } from './channels'
+import { deskChair } from './desk-chair'
 import { WINDOW } from './light'
 import { art, byFace, framed, INK, noise, planks, shade, wood } from './paint'
 import {
@@ -13,8 +14,10 @@ import {
   type Painter,
   type Part,
   SOUTH,
+  tilted,
   TOP,
   type Vector,
+  Y,
 } from './parts'
 import { ROOM } from './space'
 
@@ -276,20 +279,46 @@ function desk(): Part[] {
   ]
 }
 
-const KEYS = shade(INK.mist, 0.94)
+const MAT = { x: 53, y: 17, width: 60, depth: 22, thick: 0.6 }
+
+// Deep space in blues: a galaxy across it, a ringed planet on the left, stars.
+function spaceAt(u: number, v: number) {
+  const [x, y] = [u - 6.5, v - 8.5]
+  if (Math.abs(y + x * 0.4) < 0.8 && Math.abs(x) < 6) return INK.sky
+  if (Math.hypot(x, y) < 4) return y < 0 ? INK.cyan : INK.blue
+  if (noise(u, v, 12) > 0.95) return INK.paper
+  const far = Math.abs(v - 21 + u * 0.24 + Math.sin(u / 5) * 1.6)
+  if (far < 1.6) return INK.sky
+  if (far < 3.4) return INK.blue
+  return far < 5.6 ? INK.indigo : INK.navy
+}
+
+function deskMat(): Part[] {
+  const { x, y, width, depth, thick } = MAT
+  return [
+    box(x, y, DESK.z, width, depth, thick, (face, u, v) => {
+      const isRim = u === 0 || v === 0 || u === width - 1 || v === depth - 1
+      return face !== TOP || isRim ? INK.cyan : spaceAt(u, v)
+    }),
+  ]
+}
+
+const BLACK = 0x1c1930
+const KEYS = 0x3d3958
 
 function deskThings(): Part[] {
-  const { z } = DESK
+  const z = DESK.z + MAT.thick
   return [
+    ...deskMat(),
     box(66, 25, z, 32, 10, 2, (face, u, v) => {
-      if (face !== TOP) return INK.steel
-      if (u === 0 || v === 0 || u === 31 || v === 9) return INK.silver
-      if (u % 3 === 0 || v % 3 === 0) return INK.steel
+      if (face !== TOP || u % 3 === 0 || v % 3 === 0) return BLACK
+      if (u === 31) return BLACK
       return noise(Math.floor(u / 3), Math.floor(v / 3), 3) > 0.88
-        ? INK.violet
+        ? INK.cyan
         : KEYS
     }),
-    box(102, 26, z, 5, 8, 2, byFace(KEYS, INK.silver)),
+    ball(104.5, 30, z, 2.6, 4, 2.6, BLACK),
+    box(104, 27, z + 1.6, 1, 2, 0.9, INK.cyan),
   ]
 }
 
@@ -338,13 +367,35 @@ const screen = (): Part[] => [
   ),
 ]
 
-// A flat panel on a thin metal stand.
+const ARM = { x: 103, elbow: 126, y: 5 }
+
+// From a clamp on the desk out to an elbow beside the screen, then back up behind it.
+function monitorArm(): Part[] {
+  const { x, elbow, y } = ARM
+  const { z } = DESK
+  const middle = SCREEN.x + SCREEN.width / 2
+  const height = SCREEN.z + SCREEN.height / 2
+  const reach = elbow - middle
+  const upper = box(middle, y - 1.5, z + 15, reach, 3, 4, INK.silver)
+  const rise = Math.atan2(height - z - 17, reach) * (180 / Math.PI)
+  return [
+    box(x - 5, 0, z, 10, 10, 1.5, INK.soot),
+    drum(x, y, z + 1.5, 2, 2, 12, INK.silver),
+    drum(x, y, z + 8, 3, 3, 5, INK.soot),
+    box(x, y - 1.5, z + 9, elbow - x, 3, 3.5, INK.silver),
+    drum(elbow, y, z + 8.5, 2.2, 2.2, 11, (_, __, v) =>
+      v > 3 && v < 7 ? INK.soot : INK.silver,
+    ),
+    tilted(upper, Y, rise, [elbow, y, z + 17]),
+    box(middle - 2.5, y - 2, height - 3, 5, 4, 6, INK.soot),
+    box(middle - 6, y + 2, height - 6, 12, 4, 12, INK.soot),
+  ]
+}
+
 function monitor(): Part[] {
   const { x, y, z, width, height } = SCREEN
-  const middle = x + width / 2
   return [
-    box(middle - 11, y - 7, DESK.z, 22, 11, 1, INK.silver),
-    box(middle - 3, y - 6, DESK.z + 1, 6, 2, 26, shade(INK.silver, 0.9)),
+    ...monitorArm(),
     box(x - 1, y - 3, z - 1, width + 2, 3, height + 2, (face) =>
       face === SOUTH ? INK.soot : INK.silver,
     ),
@@ -648,7 +699,7 @@ function rug(): Part[] {
   const width = 104
   const depth = 84
   return [
-    box(74, 92, 0, width, depth, 1, (face, u, v) => {
+    box(84, 118, 0, width, depth, 1, (face, u, v) => {
       if (face !== TOP) return INK.grape
       if (u < 2 || u > width - 3) return v % 2 ? INK.mist : INK.lilac
       const rim = Math.min(u - 2, width - 3 - u, v, depth - 1 - v)
@@ -661,24 +712,6 @@ function rug(): Part[] {
       if (a + b < 6) return INK.grape
       return a + b > 14 && a + b < 17 ? INK.mist : INK.violet
     }),
-  ]
-}
-
-function stool(): Part[] {
-  return [
-    ...[
-      [76, 52],
-      [90, 52],
-      [76, 64],
-      [90, 64],
-    ].map(([x, y]) => box(x, y, 0, 2, 2, 22, INK.walnut)),
-    drum(84, 59, 22, 12, 12, 4, (face, u, v) =>
-      face === TOP
-        ? Math.hypot(u - 11.5, v - 11.5) < 1.5
-          ? INK.indigo
-          : INK.blue
-        : INK.indigo,
-    ),
   ]
 }
 
@@ -727,7 +760,7 @@ function bigPlant(): Part[] {
 }
 
 function armchair(): Part[] {
-  const [x, y] = [82, 96]
+  const [x, y] = [92, 122]
   const cloth =
     (color: number): Paint =>
     (_, u, v) =>
@@ -918,7 +951,7 @@ export const furniture = (now: Date): Actor[] => [
   fixture('cabinet', cabinet()),
   fixture('keepsake-shelf', keepsakeShelf()),
   fixture('lamp', floorLamp(), { sheer: true }),
-  fixture('stool', stool()),
+  fixture('desk-chair', deskChair(), { x: 84, y: 63 }),
   fixture('plant', bigPlant()),
   fixture('armchair', armchair()),
 ]

@@ -66,6 +66,8 @@ type Station = {
   actors: readonly string[]
   // Prefix of the objects that open one of its documents.
   items?: string
+  // What stands between it and the camera, and dissolves.
+  hides?: readonly string[]
 }
 
 const facing = (
@@ -89,6 +91,7 @@ export const STATIONS: Readonly<Record<string, Station>> = {
     sign: [22, 56, 124],
     actors: ['bookcase', 'old-books'],
     items: 'book:',
+    hides: ['desk-chair'],
   },
   '/projects': {
     label: 'Computer',
@@ -96,6 +99,7 @@ export const STATIONS: Readonly<Record<string, Station>> = {
     sign: [83, 14, 102],
     actors: ['desk', 'desk-things', 'monitor', 'screen', 'mug', 'duck'],
     items: 'icon:',
+    hides: ['desk-chair'],
     surface: {
       at: [
         SCREEN.x + SCREEN.width / 2,
@@ -143,6 +147,10 @@ export const STATIONS: Readonly<Record<string, Station>> = {
   },
 }
 
+export const HIDEABLE = new Set(
+  Object.values(STATIONS).flatMap(({ hides = [] }) => hides),
+)
+
 export const OVERVIEW: Pose = {
   x: 126,
   y: 102,
@@ -160,7 +168,7 @@ export const RADIO_VIEW = {
 }
 
 // The dog looks after pages that do not exist.
-export const LOST = facing([130, 164, 12], 45, 22, 62)
+export const LOST = facing([140, 190, 12], 45, 22, 62)
 
 type RoomDocument = {
   path: string
