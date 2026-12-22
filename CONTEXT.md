@@ -54,7 +54,7 @@ The window that holds a page's text. Talks are read on the television, projects 
 _Avoid_: modal, drawer, sidebar
 
 **Keepsake**:
-The object on the shelf that stands for one organization of the Experiences: a teddy bear, a diploma, a cactus.
+What stands for one organization of the Experiences: its logo, made solid. Schools hang in frames on the wall, all the others stand on the shelf. An organization without a model gets a cup, a school a diploma.
 _Avoid_: trophy, icon
 
 **Talk**:

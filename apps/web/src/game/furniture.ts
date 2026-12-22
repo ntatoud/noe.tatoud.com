@@ -482,7 +482,10 @@ export function clock(date: Date): Part[] {
   )
 }
 
-export const SHOW = { x: 8, y0: 110, y1: 208, z: 86 }
+export const SHOW = { x: 8, y0: 140, y1: 208, z: 86 }
+
+// Between the shelf and the bookcase, under the pennants.
+export const HANG = { y: 122, top: 110 }
 
 function keepsakeShelf(): Part[] {
   const { y0, y1, z } = SHOW

@@ -14,6 +14,7 @@ import { clock, radio, SHELL_SIZE } from './furniture'
 import { listen, type Point } from './input'
 import { createReader, SPREAD } from './open-book'
 import { createParticles } from './particles'
+import type { Vector } from './parts'
 import {
   actors,
   documentAt,
@@ -228,16 +229,23 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 
   async function hop(id: string) {
     const body = stage.find(id)
-    if (body.lift > 0) return
+    if (body.lift > 0 || body.slide.some(Boolean)) return
+    const { outward } = body
     await animate(420, (t) => {
-      body.lift = Math.sin(t * Math.PI) * 9
+      const height = Math.sin(t * Math.PI)
+      if (outward) {
+        body.slide = outward.map((axis) => axis * height * -5) as Vector
+        return
+      }
+      body.lift = height * 9
       body.squash = 1 + Math.sin(t * Math.PI * 2) * 0.08
     })
     body.lift = 0
+    body.slide = [0, 0, 0]
     body.squash = 1
   }
 
-  // Its keepsake jumps, and its card comes into view in the panel.
+  // Its keepsake jumps, or comes off the wall, and its card comes into view in the panel.
   function showOrganization(id: string) {
     play('pick')
     void hop(id)

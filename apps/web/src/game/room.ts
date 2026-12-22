@@ -8,19 +8,11 @@ import {
 import { fixture } from './actor'
 import type { Pose, Surface } from './camera'
 import { furniture, radio, SCREEN, TV } from './furniture'
+import { keepsakeName, keepsakes } from './keepsakes'
 import { openBook } from './open-book'
 import { INK } from './paint'
 import type { Vector } from './parts'
-import {
-  book,
-  cat,
-  coverOf,
-  icon,
-  keepsake,
-  keepsakeName,
-  tape,
-  toys,
-} from './things'
+import { book, cat, coverOf, icon, tape, toys } from './things'
 
 export const organizations = organizationsOf(experiences)
 
@@ -38,14 +30,11 @@ export const actors = (now: Date) => [
   ...talks.map((talk, index) => tape(talk.slug, index)),
   ...cat(),
   ...toys(),
-  ...organizations.map((organization, index) =>
-    keepsake(
-      organization.id,
-      organization.name,
-      colorOf(organization),
-      index,
-      organizations.length,
-    ),
+  ...keepsakes(
+    organizations.map((organization) => ({
+      ...organization,
+      color: colorOf(organization),
+    })),
   ),
 ]
 
@@ -109,7 +98,7 @@ export const STATIONS: Readonly<Record<string, Station>> = {
   '/experiences': {
     label: 'Keepsakes',
     pose: facing([8, 159, 96], 12, 14, 106),
-    sign: [16, 159, 126],
+    sign: [16, 178, 126],
     actors: ['keepsake-shelf'],
     items: 'keepsake:',
   },
@@ -190,7 +179,7 @@ export function nameOf(id: string) {
   const [kind, key] = id.split(':')
   if (kind === 'keepsake') {
     const owner = organizations.find((organization) => organization.id === key)
-    return owner ? `${keepsakeName(owner.name)}, from ${owner.name}` : null
+    return owner ? `${keepsakeName(owner)}, from ${owner.name}` : null
   }
   return documentOf(id)?.title ?? SWITCHES[id] ?? null
 }

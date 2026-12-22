@@ -10,7 +10,7 @@ Every page is a place in one pixel-art room. Opening a page moves the camera to 
 ## Shape
 
 - **The markup stays the page.** The canvas is `aria-hidden` and sits behind the prerendered HTML. Without WebGL 2 or JavaScript, `data-game` is not set and the same markup is an ordinary document. Search engines and the markdown twins (ADR-0009) see no difference.
-- **Models are code.** Furniture is made of boxes, balls and drums, painted texel by texel by functions. There is no image or model file to download.
+- **Models are code.** Furniture is made of boxes, balls, drums and cut-out slabs, painted texel by texel by functions. There is no image or model file to download.
 - **Light is computed once**, on the CPU, into a day atlas and a night atlas. The shader mixes the two, so the theme button switches the lamps on without computing anything. The work is cut into short tasks, and the room fades in when it is done.
 - **The canvas is small.** One pixel of the room is two or three of the screen, which is both the style and why it runs well on an integrated GPU.
 - **Pages are read on the objects.** The text on the television, the monitor or an open book is the real HTML, laid on the 3D surface with a perspective matrix while the camera travels and with no transform once it has arrived. It stays selectable, searchable and sharp.
