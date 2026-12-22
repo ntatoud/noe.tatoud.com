@@ -2,8 +2,8 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { loadProject, projects } from 'virtual:content'
 
-import { pageMeta } from '@/features/og/metadata'
 import { ProjectPage } from '@/features/projects/project-page'
+import { pageHead } from '@/features/seo/page-head'
 import { loadDocument } from '@/lib/load-document'
 import { others } from '@/lib/more'
 
@@ -12,7 +12,7 @@ export const Route = createFileRoute('/projects/$slug')({
   loader: async ({ params }) => ({
     project: await loadDocument(loadProject, params.slug),
   }),
-  head: ({ match }) => ({ meta: pageMeta(match.pathname) }),
+  head: ({ match }) => pageHead(match.pathname),
 })
 
 function ProjectPageRoute() {

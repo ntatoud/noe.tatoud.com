@@ -19,7 +19,8 @@
   "dependencies": {
     "@ntatoud/effect-collections": "workspace:*",
     "@ntatoud/effect-markdown": "workspace:*",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "image-size": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

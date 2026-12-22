@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
 import Copy01Icon from '@hugeicons/core-free-icons/Copy01Icon'
 import Mail01Icon from '@hugeicons/core-free-icons/Mail01Icon'
@@ -7,11 +7,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 
 import { Button } from '@/components/ui/button'
 import { ButtonAnchor } from '@/components/ui/button-link'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
+import { Tooltip } from '@/components/ui/tooltip'
 import { CONTACT_EMAIL, emailHref } from '@/layout/site-config'
 import { cn } from '@/lib/utils'
 
@@ -63,45 +59,48 @@ export function SayHello({
   )
 }
 
+// client.ts copies the address, then sets `data-status` and fills the live region.
 function CopyEmailButton() {
-  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(CONTACT_EMAIL)
-      setStatus('copied')
-    } catch {
-      setStatus('failed')
-    }
-    setTimeout(() => setStatus('idle'), 2500)
-  }
-
   return (
-    <>
-      <Tooltip closeOnPress={false}>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Copy email address"
-              onClick={() => void copy()}
-            />
-          }
+    <span
+      className="group/copy inline-flex items-center"
+      data-slot="copy-email"
+    >
+      <Tooltip
+        content={
+          <>
+            <span className="group-data-[status=copied]/copy:hidden">
+              Copy email address
+            </span>
+            <span className="hidden group-data-[status=copied]/copy:inline">
+              Copied
+            </span>
+          </>
+        }
+      >
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Copy email address"
+          data-action="copy-email"
+          data-email={CONTACT_EMAIL}
         >
           <HugeiconsIcon
-            icon={status === 'copied' ? Tick02Icon : Copy01Icon}
+            icon={Copy01Icon}
             size={16}
+            className="group-data-[status=copied]/copy:hidden"
           />
-        </TooltipTrigger>
-        <TooltipContent>
-          {status === 'copied' ? 'Copied' : 'Copy email address'}
-        </TooltipContent>
+          <HugeiconsIcon
+            icon={Tick02Icon}
+            size={16}
+            className="hidden group-data-[status=copied]/copy:block"
+          />
+        </Button>
       </Tooltip>
-      <span role="status" className="text-xs">
-        {status === 'copied' && <span className="sr-only">Copied</span>}
-        {status === 'failed' && 'Select the address to copy it'}
-      </span>
-    </>
+      <span
+        role="status"
+        className="text-xs group-data-[status=copied]/copy:sr-only"
+      />
+    </span>
   )
 }

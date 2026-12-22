@@ -6,12 +6,13 @@ import GraduationCapIcon from '@hugeicons/core-free-icons/GraduationCapIcon'
 import SparklesIcon from '@hugeicons/core-free-icons/SparklesIcon'
 import { HugeiconsIcon } from '@hugeicons/react'
 
+import { HoverCard } from '@/components/ui/hover-card'
 import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from '@/components/ui/hover-card'
-import { formatMonthRange, formatMonthYear, initials } from '@/lib/format'
+  BUILD_DATE,
+  formatMonthRange,
+  formatMonthYear,
+  initials,
+} from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { Slice } from './slice'
@@ -19,8 +20,6 @@ import { Slice } from './slice'
 type ExperiencesSliceProps = {
   experiences: readonly Experience[]
 }
-
-const today = import.meta.env.BUILD_DATE
 
 const time = (date: string) => new Date(date).getTime()
 
@@ -53,7 +52,7 @@ function timeScale(experiences: readonly Experience[]) {
   const roles = experiences.filter((exp) => !isMilestone(exp)).reverse()
 
   const origin = Math.min(...experiences.map((exp) => time(exp.startDate)))
-  const end = time(today)
+  const end = time(BUILD_DATE)
 
   const position = (date: string) =>
     Math.min(100, Math.max(0, ((time(date) - origin) / (end - origin)) * 100))
@@ -135,53 +134,49 @@ function ExperienceLink({
   }
 
   return (
-    <HoverCardTrigger
-      payload={experience}
-      render={
-        <a
-          href={experience.url}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={label}
-          className={cn('group', className)}
-        />
-      }
-    >
-      {children}
-    </HoverCardTrigger>
+    <>
+      <a
+        href={experience.url}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={label}
+        className={cn('group', className)}
+      >
+        {children}
+      </a>
+      <ExperiencePreview experience={experience} url={experience.url} />
+    </>
   )
 }
 
-function ExperiencePreview() {
+function ExperiencePreview({
+  experience,
+  url,
+}: {
+  experience: Experience
+  url: string
+}) {
   return (
-    <HoverCardContent<Experience>
-      className="flex w-72 flex-col overflow-hidden"
-      data-name="experience-preview"
-    >
-      {({ payload }) =>
-        payload?.url && (
-          <>
-            {payload.preview && (
-              <img
-                src={payload.preview}
-                alt=""
-                width={640}
-                height={360}
-                className="aspect-video w-full border-b border-border object-cover object-top"
-              />
-            )}
-            <span className="flex flex-col gap-0.5 p-2.5">
-              <span className="text-sm text-foreground">
-                {payload.title} · {payload.organization}
-              </span>
-              <span className="truncate text-xs text-muted-foreground">
-                {new URL(payload.url).host}
-              </span>
-            </span>
-          </>
-        )
-      }
-    </HoverCardContent>
+    <HoverCard>
+      {experience.preview && (
+        <img
+          src={experience.preview}
+          alt=""
+          width={640}
+          height={360}
+          loading="lazy"
+          className="aspect-video w-full border-b border-border object-cover object-top"
+        />
+      )}
+      <span className="flex flex-col gap-0.5 p-2.5">
+        <span className="text-sm text-foreground">
+          {experience.title} · {experience.organization}
+        </span>
+        <span className="truncate text-xs text-muted-foreground">
+          {new URL(url).host}
+        </span>
+      </span>
+    </HoverCard>
   )
 }
 
@@ -272,7 +267,7 @@ function TimelineRole({
   position: Position
 }) {
   const from = position(exp.startDate)
-  const to = position(exp.endDate ?? today)
+  const to = position(exp.endDate ?? BUILD_DATE)
   const room =
     next && to > from
       ? `calc(${((position(next.startDate) - from) / (to - from)) * 100}% - 0.75rem)`
@@ -323,7 +318,7 @@ function TimelineLane({
   const [first] = roles as [Experience, ...Experience[]]
   const last = roles.at(-1) ?? first
   const start = position(first.startDate)
-  const end = position(last.endDate ?? today)
+  const end = position(last.endDate ?? BUILD_DATE)
   const alignEnd = start > 50
 
   return (
@@ -415,39 +410,36 @@ export function ExperiencesSlice({ experiences }: ExperiencesSliceProps) {
       description="Where I have worked, studied and volunteered so far."
       slot="experiences-slice"
     >
-      <HoverCard delay={200}>
-        <div className="-mx-4 overflow-x-auto px-4 pb-2">
-          <div
-            className={cn(
-              'relative min-w-3xl',
-              milestones.length > 1 ? 'pt-26' : 'pt-16',
-            )}
-            data-slot="experiences-timeline"
-          >
-            {milestones.map((exp, index) => (
-              <TimelineMilestone
-                key={exp.slug}
-                experience={exp}
-                index={index}
+      <div className="-mx-4 overflow-x-auto px-4 pb-2">
+        <div
+          className={cn(
+            'relative min-w-3xl',
+            milestones.length > 1 ? 'pt-26' : 'pt-16',
+          )}
+          data-slot="experiences-timeline"
+        >
+          {milestones.map((exp, index) => (
+            <TimelineMilestone
+              key={exp.slug}
+              experience={exp}
+              index={index}
+              position={position}
+            />
+          ))}
+
+          <ol className="relative flex flex-col gap-6 pt-4 pb-6">
+            {lanes.map((lane) => (
+              <TimelineLane
+                key={lane.organization}
+                lane={lane}
                 position={position}
               />
             ))}
+          </ol>
 
-            <ol className="relative flex flex-col gap-6 pt-4 pb-6">
-              {lanes.map((lane) => (
-                <TimelineLane
-                  key={lane.organization}
-                  lane={lane}
-                  position={position}
-                />
-              ))}
-            </ol>
-
-            <TimelineAxis origin={origin} ticks={ticks} position={position} />
-          </div>
+          <TimelineAxis origin={origin} ticks={ticks} position={position} />
         </div>
-        <ExperiencePreview />
-      </HoverCard>
+      </div>
     </Slice>
   )
 }

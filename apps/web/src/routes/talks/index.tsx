@@ -2,13 +2,13 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { talks } from 'virtual:content'
 
-import { pageMeta } from '@/features/og/metadata'
+import { pageHead } from '@/features/seo/page-head'
 import { TalksPage } from '@/features/talks/talks-page'
 import { STATIC_PAGES } from '@/lib/site'
 
 export const Route = createFileRoute('/talks/')({
   component: TalksPageRoute,
-  head: () => ({ meta: pageMeta(STATIC_PAGES.talks.path) }),
+  head: () => pageHead(STATIC_PAGES.talks.path),
 })
 
 function TalksPageRoute() {

@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { blogPosts, talks } from 'virtual:content'
 
 import { eventPlace } from '@/features/talks/event-place'
-import { formatMonthYear } from '@/lib/format'
+import { BUILD_DATE, formatMonthYear } from '@/lib/format'
 
 type Activity = {
   kind: 'post' | 'talk'
@@ -35,7 +35,7 @@ const activities: Activity[] = [
 ]
 
 const latest: Activity | undefined = activities
-  .filter((activity) => activity.date <= import.meta.env.BUILD_DATE)
+  .filter((activity) => activity.date <= BUILD_DATE)
   .sort((a, b) => b.date.localeCompare(a.date))[0]
 
 export function LatestActivity({ linkClassName }: { linkClassName: string }) {

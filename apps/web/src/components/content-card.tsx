@@ -21,6 +21,8 @@ type ContentCardProps = {
   link: CardLink
   media?: ReactNode
   featured?: boolean
+  // Read by the blog's tag filter in client.ts.
+  tags?: ReadonlyArray<string>
   children: ReactNode
 }
 
@@ -29,6 +31,7 @@ export function ContentCard({
   link,
   media,
   featured = false,
+  tags,
   children,
 }: ContentCardProps) {
   const className = cn(
@@ -53,7 +56,7 @@ export function ContentCard({
     <li
       className={cn(featured && 'sm:col-span-full')}
       data-slot={slot}
-      data-featured={featured || undefined}
+      data-tags={tags?.join(',')}
     >
       {link.external ? (
         <a
@@ -65,12 +68,7 @@ export function ContentCard({
           {body}
         </a>
       ) : (
-        <Link
-          to={link.to}
-          params={{ slug: link.slug }}
-          preload="intent"
-          className={className}
-        >
+        <Link to={link.to} params={{ slug: link.slug }} className={className}>
           {body}
         </Link>
       )}

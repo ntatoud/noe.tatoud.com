@@ -18,12 +18,12 @@ const FORBIDDEN_PATHS = ['.netlify/v1/functions']
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47]
 
-// The `content` of a page's `<meta property="...">` tag, if it has exactly one.
-const metaProperty = (html: string, property: string) => {
-  const tags = html.match(/<meta\b[^>]*>/g) ?? []
+// The value of the one head tag that carries `marker`, if there is exactly one.
+const headValue = (html: string, marker: string) => {
+  const tags = html.match(/<(?:meta|link)\b[^>]*>/g) ?? []
   const values = tags
-    .filter((tag) => tag.includes(`property="${property}"`))
-    .map((tag) => /\bcontent="([^"]*)"/.exec(tag)?.[1])
+    .filter((tag) => tag.includes(marker))
+    .map((tag) => /\b(?:content|href)="([^"]*)"/.exec(tag)?.[1])
   return values.length === 1 ? values[0] : undefined
 }
 
@@ -37,13 +37,13 @@ const forbidden = FORBIDDEN_PATHS.filter((name) =>
   existsSync(fileURLToPath(new URL(name, app))),
 )
 
-// A page's meta tags must name the page itself, not a parent route's page.
+// A page's head must name the page itself, not a parent route's page.
 const pages = sitePages(await readContentPages(), STATIC_PAGES)
 const wrongMeta: string[] = []
 
 for (const { path, ogImage, markdown } of pages) {
-  const trimmed = path.replace(/^\/+|\/+$/g, '')
-  const html = trimmed ? `${trimmed}/index.html` : 'index.html'
+  // `/blog.html`: Netlify would redirect `/blog` to `/blog/` for a `/blog/index.html`.
+  const html = path === '/' ? 'index.html' : `${path.slice(1)}.html`
   for (const name of [html, markdown.slice(1)]) {
     if (!existsSync(file(name))) missing.push(name)
   }
@@ -51,14 +51,15 @@ for (const { path, ogImage, markdown } of pages) {
   if (existsSync(file(html))) {
     const document = readFileSync(file(html), 'utf8')
     const expected = {
-      'og:url': SITE_URL + path,
-      'og:image': SITE_URL + ogImage,
+      'rel="canonical"': SITE_URL + path,
+      'property="og:url"': SITE_URL + path,
+      'property="og:image"': SITE_URL + ogImage,
     }
-    for (const [property, value] of Object.entries(expected)) {
-      const actual = metaProperty(document, property)
+    for (const [marker, value] of Object.entries(expected)) {
+      const actual = headValue(document, marker)
       if (actual !== value) {
         wrongMeta.push(
-          `${html}: ${property} is ${actual ?? 'not set once'}, expected ${value}`,
+          `${html}: ${marker} is ${actual ?? 'not set once'}, expected ${value}`,
         )
       }
     }
@@ -75,7 +76,7 @@ for (const { path, ogImage, markdown } of pages) {
   }
 }
 
-// A route missing from the inventory is never prerendered or checked, and TanStack swallows `pageMeta`'s throw.
+// A route missing from the inventory is never prerendered or checked, and TanStack swallows `pageHead`'s throw.
 const routeTree = readFileSync(new URL('src/routeTree.gen.ts', app), 'utf8')
 const fullPaths =
   /interface FileRoutesByFullPath \{([^}]*)\}/

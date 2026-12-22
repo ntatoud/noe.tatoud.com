@@ -1,49 +1,30 @@
 import Moon02Icon from '@hugeicons/core-free-icons/Moon02Icon'
 import Sun01Icon from '@hugeicons/core-free-icons/Sun01Icon'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { usePreference } from '@ui-sdk/react/preferences'
 
 import { Button } from '@/components/ui/button'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import { colorScheme } from '@/lib/color-scheme'
+import { Tooltip } from '@/components/ui/tooltip'
 
-export function ThemeToggle({ className }: { className?: string }) {
-  const { resolved, system } = usePreference(colorScheme)
-  // `unknown` before hydration: render the dark icon, as the prerendered page always did.
-  const theme = resolved === 'light' ? 'light' : 'dark'
-  const label =
-    theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+// Both themes are rendered and CSS shows the current one, so the button is right before any script runs.
+const label = (
+  <>
+    <span className="dark:hidden">Switch to dark theme</span>
+    <span className="hidden dark:inline">Switch to light theme</span>
+  </>
+)
 
+export function ThemeToggle() {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            className={className}
-            aria-label={label}
-            data-name="theme-toggle"
-            onClick={(event) => {
-              const next = theme === 'dark' ? 'light' : 'dark'
-              colorScheme.set(next === system ? 'system' : next, {
-                reason: 'toggle-press',
-                event: event.nativeEvent,
-              })
-            }}
-          />
-        }
-      >
+    <Tooltip content={label} side="bottom-end">
+      <Button variant="ghost" size="icon" data-action="toggle-theme">
+        <span className="sr-only">{label}</span>
+        <HugeiconsIcon icon={Moon02Icon} size={18} className="dark:hidden" />
         <HugeiconsIcon
-          icon={theme === 'dark' ? Sun01Icon : Moon02Icon}
+          icon={Sun01Icon}
           size={18}
+          className="hidden dark:block"
         />
-      </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
+      </Button>
     </Tooltip>
   )
 }

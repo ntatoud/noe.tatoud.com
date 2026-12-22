@@ -29,6 +29,7 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
           : { to: '/blog/$slug', slug: post.slug }
       }
       featured={featured}
+      tags={post.tags}
       media={
         <div
           className={cn(
@@ -42,7 +43,9 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
               alt=""
               width={post.heroDimensions?.width}
               height={post.heroDimensions?.height}
-              loading="lazy"
+              {...(featured
+                ? { fetchPriority: 'high' }
+                : { loading: 'lazy', decoding: 'async' })}
               className="size-full object-cover dark:brightness-90"
             />
           ) : (

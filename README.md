@@ -1,6 +1,6 @@
 # noe.tatoud.com
 
-Personal website and blog of Noé Tatoud, built with TanStack Start, React 19,
+Personal website and blog of Noé Tatoud, rendered to static HTML with TanStack Start, React 19,
 Tailwind CSS 4 and an Effect-based content pipeline.
 
 ## Develop

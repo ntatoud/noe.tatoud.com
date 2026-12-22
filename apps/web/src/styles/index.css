@@ -1,10 +1,28 @@
-@layer ui-sdk;
-
 @import 'tailwindcss';
 @import './typeset.css';
 @import './highlight.css';
 @import '@fontsource-variable/dm-sans';
 @import '@fontsource/young-serif';
+
+/* System fonts resized to the web fonts' metrics (computed with @capsizecss/core), so the swap does not move the text. */
+@font-face {
+  font-family: 'DM Sans Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  ascent-override: 94.9%;
+  descent-override: 29.66%;
+  line-gap-override: 0%;
+  size-adjust: 104.53%;
+}
+@font-face {
+  font-family: 'Young Serif Fallback';
+  src:
+    local('Times New Roman'), local('TimesNewRomanPSMT'),
+    local('Liberation Serif');
+  ascent-override: 83.16%;
+  descent-override: 29.1%;
+  line-gap-override: 0%;
+  size-adjust: 125.78%;
+}
 
 .typeset-docs {
   --typeset-font-body: var(--font-sans);
@@ -76,9 +94,9 @@
   --input: oklch(0.87 0.02 65);
   --ring: oklch(0.54 0.14 38);
 
-  --font-sans: 'DM Sans Variable', sans-serif;
+  --font-sans: 'DM Sans Variable', 'DM Sans Fallback', sans-serif;
   --font-mono: ui-monospace, monospace;
-  --font-serif: 'Young Serif', serif;
+  --font-serif: 'Young Serif', 'Young Serif Fallback', serif;
   --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --radius: 1rem;
   /* Room kept free under the content for the floating MobileDock (layout/mobile-dock.tsx). */
@@ -188,11 +206,6 @@
   ::selection {
     background-color: color-mix(in oklch, var(--primary) 30%, transparent);
   }
-  @media (prefers-reduced-motion: no-preference) {
-    html {
-      scroll-behavior: smooth;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -202,15 +215,7 @@
       transition-duration: 0.01ms !important;
     }
   }
-  /* Until NavigationMenuIndicator mounts (components/ui/navigation-menu.tsx), the current link draws its own chip. */
-  [data-slot='navigation-menu']:not(
-      :has(> [data-slot='navigation-menu-indicator'][data-visible])
-    )
-    [data-slot='navigation-menu-link'][data-current] {
-    border-color: var(--border);
-    background-color: var(--accent);
-  }
-  /* Set by HEAD_SCRIPT (lib/head-script.ts) until the tag filter hydrates, so the unfiltered list never flashes. */
+  /* Set by HEAD_SCRIPT (lib/head-script.ts) until client.ts has filtered the list, so the full one never flashes. */
   html[data-filtering]
     :is([data-slot='blog-page-list'], [data-slot='blog-intro']) {
     visibility: hidden;

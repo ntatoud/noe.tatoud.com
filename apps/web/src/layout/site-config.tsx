@@ -10,7 +10,7 @@ import PaintBoardIcon from '@hugeicons/core-free-icons/PaintBoardIcon'
 
 import type { RouteTo } from '@/lib/routes'
 
-type NavItem = {
+export type NavItem = {
   label: string
   href: RouteTo
   icon: typeof Note01Icon
@@ -26,11 +26,6 @@ export const siteLinks: readonly NavItem[] = [
   { label: 'Home', href: '/', icon: Home09Icon },
   ...navItems,
 ]
-
-export const isCurrentPath = (pathname: string, href: string) =>
-  href === '/'
-    ? pathname === '/'
-    : pathname === href || pathname.startsWith(`${href}/`)
 
 export const CONTACT_EMAIL = 'noe.tatoud@gmail.com'
 

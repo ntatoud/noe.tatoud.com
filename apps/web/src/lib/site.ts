@@ -6,25 +6,35 @@ export const SITE_URL = 'https://noe.tatoud.com'
 
 export const SITE_NAME = 'noe.tatoud.com'
 
-export const SITE_DESCRIPTION = 'Noé Tatoud | Software engineer.'
+export const AUTHOR = 'Noé Tatoud'
+
+export const SITE_DESCRIPTION =
+  'Noé Tatoud is a software engineer. Articles on web development, TypeScript and AI agents, plus open-source projects, conference talks and workshops.'
 
 // Meta tags, social cards and markdown twins (ADR-0009) all read this, so they cannot disagree.
 export const STATIC_PAGES = {
-  home: { path: '/', title: 'Noé Tatoud', description: SITE_DESCRIPTION },
+  home: {
+    path: '/',
+    title: 'Noé Tatoud | Software engineer',
+    description: SITE_DESCRIPTION,
+  },
   blog: {
     path: '/blog',
     title: 'Blog | Noé Tatoud',
-    description: 'Articles on software engineering.',
+    description:
+      'Articles by Noé Tatoud on building for the web: frontend, tooling, AI agents and the craft around it.',
   },
   projects: {
     path: '/projects',
     title: 'Projects | Noé Tatoud',
-    description: 'Personal and open-source projects.',
+    description:
+      'Side projects and open-source work by Noé Tatoud, from a React renderer for HTTP servers to the Start UI starter kit.',
   },
   talks: {
     path: '/talks',
     title: 'Talks | Noé Tatoud',
-    description: 'Conference talks and workshops.',
+    description:
+      'Conference talks and hands-on workshops by Noé Tatoud on React, design systems and teaching kids to code.',
   },
   styleguide: {
     path: '/styleguide',

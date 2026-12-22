@@ -1,44 +1,25 @@
-import * as React from 'react'
+import type { ComponentProps } from 'react'
 
-import { createLink, type LinkComponent } from '@tanstack/react-router'
+import { createLink } from '@tanstack/react-router'
 
 import type { VariantProps } from 'class-variance-authority'
 
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-type ButtonLinkProps = Omit<
-  React.AnchorHTMLAttributes<HTMLAnchorElement>,
-  'color' | 'hidden'
-> &
-  VariantProps<typeof buttonVariants> & {
-    ref?: React.Ref<HTMLAnchorElement>
-  }
-
-function ButtonLinkComponent({
+export function ButtonAnchor({
   variant,
   size,
   className,
-  children,
-  ref,
-  ...rest
-}: ButtonLinkProps) {
+  ...props
+}: ComponentProps<'a'> & VariantProps<typeof buttonVariants>) {
   return (
     <a
-      ref={ref}
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
-      {...rest}
-    >
-      {children}
-    </a>
+      {...props}
+    />
   )
 }
 
-const CreatedLinkComponent = createLink(ButtonLinkComponent)
-
-export const ButtonLink: LinkComponent<typeof ButtonLinkComponent> = (
-  props,
-) => <CreatedLinkComponent preload="intent" {...props} />
-
-export { ButtonLinkComponent as ButtonAnchor }
+export const ButtonLink = createLink(ButtonAnchor)

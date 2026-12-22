@@ -1,5 +1,6 @@
-// Matched by `html[data-filtering]` in index.css.
-export const TAG_FILTERING_FLAG = 'filtering'
-
-// Runs before hydration: hides the blog list until the tag filter can run.
-export const HEAD_SCRIPT = `if(location.pathname.indexOf('/blog')===0&&/[?&]tag=/.test(location.search))document.documentElement.dataset.${TAG_FILTERING_FLAG}='';`
+// Runs before first paint: applies the saved theme, and hides the blog list until client.ts has filtered it by tag.
+export const HEAD_SCRIPT = `
+const { dataset } = document.documentElement
+try { dataset.colorScheme = localStorage.getItem('theme') ?? 'system' } catch {}
+if (location.pathname.startsWith('/blog') && location.search.includes('tag=')) dataset.filtering = ''
+`
