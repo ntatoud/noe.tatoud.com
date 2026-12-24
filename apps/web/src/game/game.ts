@@ -522,9 +522,12 @@ export async function createGame(
     return at !== null
   }
 
-  // Nothing is where it was once the room is unfolded.
-  const touched = ({ x, y }: Point) =>
-    dials.folds < 1 ? null : stage.pick(lens.rayAt(x, y))
+  // Around a text that drives the room, only what the text is about: a tap must not close it.
+  function touched({ x, y }: Point) {
+    const hit = stage.pick(lens.rayAt(x, y))
+    if (!direction) return hit
+    return hit && dials.folds === 1 && hit.id.endsWith('lamp') ? hit : null
+  }
 
   function tap(point: Point) {
     if (document.querySelector('.panel[data-arriving]')) return
@@ -546,7 +549,7 @@ export async function createGame(
       isStale = true
       return
     }
-    if (!hit && reachUp(point)) return
+    if (!hit && (direction || reachUp(point))) return
     const target = stationOf(id)
     if (isSuggesting && id === suggested?.book) hooks.go(suggested.path)
     else if (target && target === placeOf(path)) useHere(id)
@@ -644,7 +647,7 @@ export async function createGame(
       const base = isHome() ? null : pagePose()
       const [low, high] = base ? [base.span * 0.4, base.span * 1.5] : [70, 560]
       const span = clamp(goal.span * factor, low, high)
-      const hit = touched(point)
+      const hit = stage.pick(lens.rayAt(point.x, point.y))
       const pulled = 1 - span / goal.span
       goal.span = span
       if (!hit || pulled <= 0) return

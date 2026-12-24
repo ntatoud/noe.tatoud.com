@@ -20,6 +20,7 @@ scenes:
 - **Dials are numbers, not states** (`game/dials.ts`), one uniform each. They change how the room is drawn, never what is in it: nothing is baked again, no model is built twice, and at rest the room is drawn exactly as before.
 - **The Panel stands beside the room**, above it on a phone, next to it on a larger screen, instead of lying on the open book (ADR-0013). It covers nothing of what it talks about.
 - **Nothing is drawn when nobody scrolls**, as under any post (ADR-0014). The dog waits, and the weather leaves: a snowfall that stops with the thumb looks like dust.
+- **The room can still be turned by hand**, until the next scroll takes it back. A tap only switches the lamps: anywhere else in the site a tap opens or closes something, and here it would close the text.
 - **The code is only downloaded by such a post**, 0.7 KB of it, and the boxes of the furniture are only computed there.
 
 Without WebGL 2 or JavaScript it is an ordinary post, which must hold without its illustration. With `prefers-reduced-motion`, each scene comes in one step and the camera does not move while a section is read.
