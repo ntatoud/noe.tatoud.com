@@ -227,9 +227,12 @@ void main() {
   ivec2 texel = ivec2(floor(v_uv));
   vec4 day = texelFetch(u_day, texel, 0);
   if (day.a < 0.25) discard;
-  vec3 paint = mix(day.rgb, texelFetch(u_night, texel, 0).rgb, u_dark);
+  vec4 night = texelFetch(u_night, texel, 0);
+  vec3 paint = mix(day.rgb, night.rgb, u_dark);
+  // Some paint only shines by night.
+  float shining = mix(step(0.9, day.a), step(0.9, night.a), u_dark);
   o_data = vec4(u_id / 255.0, v_side / 255.0, u_marked, 1.0);
-  if (day.a > 0.9) {
+  if (shining == 1.0) {
     o_color = vec4(paint * u_glow, 1.0);
     return;
   }
@@ -264,7 +267,8 @@ void main() {
   // Flat bands with a 2×2 dither between them, as a limited palette would do.
   float most = max(light.r, max(light.g, light.b));
   float band = floor(most * LEVELS + ditherAt(texel) * 0.45 + 0.28) / LEVELS;
-  o_color = vec4(paint * max(light, 0.0) * band / max(most, 0.01), 1.0);
+  vec3 lit = max(light, 0.0) * band / max(most, 0.01);
+  o_color = vec4(paint * mix(lit, vec3(u_glow), shining), 1.0);
 }`
 
 export const SPECK_VERTEX = `#version 300 es

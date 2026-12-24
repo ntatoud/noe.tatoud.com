@@ -90,25 +90,44 @@ export function createSpace() {
     filled.delete(body)
   }
 
+  function paint(
+    part: Part,
+    side: number,
+    [us, vs]: readonly [readonly number[], readonly number[]],
+    at: (u: number, v: number) => { cell: number; u: number; v: number },
+  ) {
+    const chart = part.charts.find((each) => each.side === side)!
+    for (const v of vs)
+      for (const u of us) {
+        const spot = at(u, v)
+        cells[spot.cell] = dyeAt(chart, spot.u, spot.v)
+      }
+  }
+
   // The colors of a surface that closes the room: a floor, a carpet, a wall.
-  function line({ bounds: [x0, y0, , x1, y1, z1], charts }: Part) {
-    const find = (side: number) => charts.find((chart) => chart.side === side)!
-    if (z1 <= CELL) {
-      const top = find(TOP)
-      for (const y of middles(y0, y1, ROOM.y))
-        for (const x of middles(x0, x1, ROOM.x))
-          cells[indexOf(x, y, -1)] = dyeAt(top, x - x0, y - y0)
-    } else if (y1 === 0) {
-      const south = find(SOUTH)
-      for (const z of middles(0, z1, ROOM.z))
-        for (const x of middles(x0, x1, ROOM.x))
-          cells[indexOf(x, -1, z)] = dyeAt(south, x - x0, z1 - z)
-    } else {
-      const east = find(EAST)
-      for (const z of middles(0, z1, ROOM.z))
-        for (const y of middles(y0, y1, ROOM.y))
-          cells[indexOf(-1, y, z)] = dyeAt(east, y1 - y, z1 - z)
-    }
+  function line(part: Part) {
+    const [x0, y0, , x1, y1, z1] = part.bounds
+    const xs = middles(x0, x1, ROOM.x)
+    const ys = middles(y0, y1, ROOM.y)
+    const zs = middles(0, z1, ROOM.z)
+    if (z1 <= CELL)
+      paint(part, TOP, [xs, ys], (x, y) => ({
+        cell: indexOf(x, y, -1),
+        u: x - x0,
+        v: y - y0,
+      }))
+    else if (y1 === 0)
+      paint(part, SOUTH, [xs, zs], (x, z) => ({
+        cell: indexOf(x, -1, z),
+        u: x - x0,
+        v: z1 - z,
+      }))
+    else
+      paint(part, EAST, [ys, zs], (y, z) => ({
+        cell: indexOf(-1, y, z),
+        u: y1 - y,
+        v: z1 - z,
+      }))
   }
 
   return { cells, add, remove, line, has: (body: Placed) => filled.has(body) }
