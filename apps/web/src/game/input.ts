@@ -4,18 +4,25 @@ type Handlers = {
   hover: (at: Point | null) => void
   tap: (at: Point) => void
   turn: (dx: number, dy: number) => void
+  // Whether a finger that moves sideways goes somewhere, instead of turning the room.
+  isWalking: () => boolean
+  walk: (dx: number) => void
+  // At the end of that gesture, with all of its way.
+  release: (dx: number) => void
   slide: (dx: number, dy: number) => void
   zoom: (factor: number, at: Point) => void
   press: (code: string) => boolean
 }
 
 const SLOP = 5
+// More on a Sign, where a thumb that trembles still means to press it.
+const SIGN_SLOP = 12
 
 // Turns mouse, touch and keyboard into the few gestures the room understands.
 export function listen(canvas: HTMLCanvasElement, on: Handlers) {
   const pointers = new Map<number, Point>()
   let start: Point = { x: 0, y: 0 }
-  let mode: 'idle' | 'undecided' | 'turn' | 'slide' | 'pinch' = 'idle'
+  let mode: 'idle' | 'undecided' | 'turn' | 'walk' | 'slide' | 'pinch' = 'idle'
 
   const pointOf = (event: MouseEvent): Point => ({
     x: event.clientX,
@@ -34,10 +41,14 @@ export function listen(canvas: HTMLCanvasElement, on: Handlers) {
     canvas.setPointerCapture(event.pointerId)
     pointers.set(event.pointerId, pointOf(event))
     if (pointers.size === 2) {
+      if (mode === 'walk') on.release(0)
       mode = 'pinch'
+      on.hover(null)
       return
     }
     start = pointOf(event)
+    // Under a finger, what it presses lights up.
+    if (event.pointerType !== 'mouse') on.hover(start)
     mode = event.button === 0 ? 'undecided' : 'slide'
   })
 
@@ -60,25 +71,57 @@ export function listen(canvas: HTMLCanvasElement, on: Handlers) {
       return
     }
     if (mode === 'undecided') {
-      if (Math.hypot(at.x - start.x, at.y - start.y) < SLOP) return
-      mode = 'turn'
+      const [dx, dy] = [at.x - start.x, at.y - start.y]
+      if (Math.hypot(dx, dy) < SLOP) return
+      const isAcross = Math.abs(dx) > Math.abs(dy)
+      const isTouch = event.pointerType !== 'mouse'
+      mode = isTouch && isAcross && on.isWalking() ? 'walk' : 'turn'
       on.hover(null)
     }
+    if (mode === 'walk') on.walk(at.x - last.x)
     if (mode === 'turn') on.turn(at.x - last.x, at.y - last.y)
     if (mode === 'slide') on.slide(at.x - last.x, at.y - last.y)
   })
 
   const lift = (event: PointerEvent) => {
     if (!pointers.delete(event.pointerId)) return
+    if (event.pointerType !== 'mouse') on.hover(null)
     if (mode === 'undecided' && event.type === 'pointerup')
       on.tap(pointOf(event))
+    if (mode === 'walk') on.release(event.clientX - start.x)
     // The finger left after a pinch must not start turning the room.
     mode = 'idle'
   }
   canvas.addEventListener('pointerup', lift)
   canvas.addEventListener('pointercancel', lift)
+
+  // A swipe may start on a Sign: the room takes the finger over once it moves.
+  const isOnSign = ({ target, pointerType }: PointerEvent) =>
+    pointerType !== 'mouse' &&
+    target instanceof Element &&
+    target.closest('[data-spot]') !== null
+  document.addEventListener('pointerdown', (event) => {
+    if (!isOnSign(event) || pointers.size > 0) return
+    start = pointOf(event)
+    pointers.set(event.pointerId, start)
+    mode = 'undecided'
+  })
+  document.addEventListener('pointermove', (event) => {
+    if (!isOnSign(event) || !pointers.has(event.pointerId)) return
+    const at = pointOf(event)
+    if (Math.hypot(at.x - start.x, at.y - start.y) >= SIGN_SLOP)
+      canvas.setPointerCapture(event.pointerId)
+  })
+  const forget = (event: PointerEvent) => {
+    if (isOnSign(event) && pointers.delete(event.pointerId)) mode = 'idle'
+  }
+  document.addEventListener('pointerup', forget)
+  document.addEventListener('pointercancel', forget)
+
   // The browser's own click comes after the tap, and would land on the page that the tap has just opened.
-  canvas.addEventListener('touchend', (event) => event.preventDefault())
+  canvas.addEventListener('touchend', (event) => {
+    if (event.cancelable) event.preventDefault()
+  })
   canvas.addEventListener('pointerleave', () => on.hover(null))
   canvas.addEventListener('contextmenu', (event) => event.preventDefault())
   canvas.addEventListener(
@@ -97,6 +140,6 @@ export function listen(canvas: HTMLCanvasElement, on: Handlers) {
   })
 
   return {
-    isTouching: () => mode === 'turn' || mode === 'slide' || mode === 'pinch',
+    isTouching: () => mode !== 'idle' && mode !== 'undecided',
   }
 }

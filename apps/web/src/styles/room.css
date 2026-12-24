@@ -299,8 +299,20 @@
     width: 2.5rem;
     height: 2.5rem;
   }
-  .hud-tools {
+  .hud-tools,
+  .hud-tool[data-action='toggle-tilt'],
+  [data-tilt] .hud-tool[data-action='recenter'] {
     display: none;
+  }
+  [data-tilt] .hud-tool[data-action='toggle-tilt'] {
+    display: flex;
+  }
+  [data-tilt='on'] .hud-tool[data-action='toggle-tilt'] {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .hud-tool[data-end] {
+    opacity: 0.45;
   }
 
   .hud {
@@ -333,6 +345,7 @@
   .room,
   .room-tip,
   .sound-on,
+  .walker,
   .sign[data-spot='radio'] {
     display: none;
   }
@@ -505,8 +518,10 @@
     body:has(.panel[data-size='read']) .loader {
       right: min(50rem, 60vw);
     }
-    body:has(.panel[data-surface]) .loader {
-      display: none;
+    @media (width >= 48rem) and (height >= 28rem) {
+      body:has(.panel[data-surface]) .loader {
+        display: none;
+      }
     }
 
     .hud {
@@ -552,40 +567,9 @@
         pointer-events: none;
       }
     }
-    /* What lies on an object fills it; its proportions are those of SCREEN, TV and PAGE in the game. */
-    .panel[data-surface][data-size] {
-      --left: 7rem;
-      --right: 2.25rem;
-      --top: 4.75rem;
-      --bottom: 2.25rem;
-      --fill: 1;
-      --free-width: calc(100vw - var(--left) - var(--right));
-      --free-height: calc(100dvh - var(--top) - var(--bottom));
-      --width: calc(
-        min(var(--free-width), var(--free-height) * var(--ratio)) * var(--fill)
-      );
-      --height: calc(var(--width) / var(--ratio));
-      right: auto;
-      bottom: auto;
-      top: calc(var(--top) + (var(--free-height) - var(--height)) / 2);
-      left: calc(var(--left) + (var(--free-width) - var(--width)) / 2);
-      width: var(--width);
-      height: var(--height);
-      border: 0;
-      box-shadow: none;
-      container-type: size;
+    .panel[data-surface] {
       transform-origin: 0 0;
       transition: opacity 180ms steps(4);
-      animation: panel-on 220ms steps(5) 80ms backwards;
-      &[data-skin='tv'] {
-        --ratio: calc(72 / 42);
-      }
-      &[data-skin='screen'] {
-        --ratio: calc(54 / 32);
-      }
-      &[data-skin='book'] {
-        --ratio: calc(66 / 44);
-      }
       &[data-travelling] {
         will-change: transform;
       }
@@ -593,39 +577,68 @@
         opacity: 0;
         animation: none;
       }
-      .panel-body {
-        padding-inline: max(1.25rem, calc((100% - 52rem) / 2));
-      }
-      .panel-list {
-        gap: 1.5rem;
-      }
     }
-    /* A phone on its side. */
-    @container (height < 28rem) {
-      .panel-body h1 {
-        font-size: 1.75rem !important;
+    @media (width >= 48rem) and (height >= 28rem) {
+      /* What lies on an object fills it; its proportions are those of SCREEN, TV and PAGE in the game. On a phone the text comes on paper instead, except for a game. */
+      .panel[data-surface][data-size] {
+        --left: 7rem;
+        --right: 2.25rem;
+        --top: 4.75rem;
+        --bottom: 2.25rem;
+        --fill: 1;
+        --free-width: calc(100vw - var(--left) - var(--right));
+        --free-height: calc(100dvh - var(--top) - var(--bottom));
+        --width: calc(
+          min(var(--free-width), var(--free-height) * var(--ratio)) *
+            var(--fill)
+        );
+        --height: calc(var(--width) / var(--ratio));
+        right: auto;
+        bottom: auto;
+        top: calc(var(--top) + (var(--free-height) - var(--height)) / 2);
+        left: calc(var(--left) + (var(--free-width) - var(--width)) / 2);
+        width: var(--width);
+        height: var(--height);
+        border: 0;
+        box-shadow: none;
+        animation: panel-on 220ms steps(5) 80ms backwards;
+        &[data-skin='tv'] {
+          --ratio: calc(72 / 42);
+        }
+        &[data-skin='screen'] {
+          --ratio: calc(54 / 32);
+        }
+        &[data-skin='book'] {
+          --ratio: calc(66 / 44);
+        }
+        .panel-body {
+          padding-inline: max(1.25rem, calc((100% - 52rem) / 2));
+        }
+        .panel-list {
+          gap: 1.5rem;
+        }
       }
-    }
-    .panel[data-surface][data-size='list'] {
-      /* The furniture around it stays in sight. */
-      --fill: 0.84;
-      .panel-body {
-        padding-inline: max(1.25rem, 4%);
+      .panel[data-surface][data-size='list'] {
+        /* The furniture around it stays in sight. */
+        --fill: 0.84;
+        .panel-body {
+          padding-inline: max(1.25rem, 4%);
+        }
       }
-    }
 
-    /* A book from the future: its two pages are one screen. */
-    .panel[data-surface][data-skin='book'] {
-      .panel-label {
-        opacity: 1;
-      }
-      --bar: transparent;
-      --on-bar: var(--muted-foreground);
-      .panel-bar {
-        box-shadow: 0 1px 0 0 var(--border);
-      }
-      .panel-body {
-        padding-inline: max(1.25rem, calc((100% - 42rem) / 2));
+      /* A book from the future: its two pages are one screen. */
+      .panel[data-surface][data-skin='book'] {
+        .panel-label {
+          opacity: 1;
+        }
+        --bar: transparent;
+        --on-bar: var(--muted-foreground);
+        .panel-bar {
+          box-shadow: 0 1px 0 0 var(--border);
+        }
+        .panel-body {
+          padding-inline: max(1.25rem, calc((100% - 42rem) / 2));
+        }
       }
     }
 
@@ -728,16 +741,35 @@
     .signs {
       display: contents;
     }
+    /* Without a place (see `game/signs.ts`) it is out of sight, but still read aloud and reached with the keyboard. */
     .sign {
+      --stem: 50%;
+      --level: 0;
       position: fixed;
       z-index: 10;
       top: 0;
       left: 0;
-      padding: 0;
+      padding: 0 0 0.5rem;
       translate: -100vw 0;
       will-change: translate;
-      &[data-ahead='false'] {
-        visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      touch-action: none;
+      &[data-hung] {
+        opacity: 1;
+        pointer-events: auto;
+        transition: opacity 160ms steps(3);
+      }
+      /* The stem that holds it. */
+      &::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        top: calc(100% - 0.5rem);
+        left: calc(var(--stem) - 1.5px);
+        width: 3px;
+        height: calc(0.5rem + max(0, var(--level)) * (100% + 2px));
+        background: var(--frame);
       }
     }
     .sign-label {
@@ -769,7 +801,7 @@
       cursor: pointer;
     }
 
-    main:has(.tuner:not([hidden])) :is(.dialog, .signs, .controls) {
+    main:has(.tuner:not([hidden])) :is(.deck, .signs, .controls) {
       display: none;
     }
     .tuner-dial,
@@ -882,7 +914,7 @@
       .hud-tool {
         width: calc(2rem - 1.5px);
         height: 2rem;
-        &:last-child {
+        &[data-action='recenter'] {
           grid-column: span 2;
           width: auto;
         }
@@ -912,12 +944,7 @@
         clip-path: inset(0 -100vmax);
       }
     }
-    @media (width >= 48rem) and (height < 28rem) {
-      .hud-tools {
-        left: 5.5rem;
-      }
-    }
-    @media (width >= 48rem) and (height < 40rem) {
+    @media (width >= 48rem) and (28rem <= height < 40rem) {
       .panel[data-surface][data-size] {
         --top: 1.25rem;
         --bottom: 1.25rem;
@@ -934,7 +961,70 @@
       }
     }
 
-    @media (width < 48rem) {
+    /* A phone, upright or on its side: these two queries are also in `lib/shape.ts`. */
+    @media (width < 48rem), (height < 28rem) {
+      .controls {
+        display: none;
+      }
+      .sign-label {
+        min-height: 2.75rem;
+        padding: 0 0.75rem;
+        font-size: 1.125rem;
+      }
+      .walker {
+        display: flex;
+        gap: 3px;
+        align-items: stretch;
+        background: var(--frame);
+        pointer-events: auto;
+        @apply pixel-frame;
+        .hud-tool {
+          width: 2.75rem;
+          height: 2.75rem;
+        }
+      }
+      /* One dot for each stop of `game/walk.ts`, and the current one over them. */
+      .walker-dots {
+        --dot: 0.375rem;
+        --step: 0.875rem;
+        position: relative;
+        width: calc(var(--step) * 5 + 0.5rem);
+        background:
+          repeating-linear-gradient(
+              90deg,
+              var(--border) 0 var(--dot),
+              transparent 0 var(--step)
+            )
+            calc(0.25rem + (var(--step) - var(--dot)) / 2) 50% /
+            calc(var(--step) * 5 - 0.5rem) var(--dot) no-repeat,
+          var(--card);
+        &::after {
+          content: '';
+          position: absolute;
+          top: calc(50% - 0.3125rem);
+          left: calc(0.25rem + var(--step) / 2 - 0.3125rem);
+          width: 0.625rem;
+          height: 0.625rem;
+          background: var(--primary);
+          translate: calc(var(--stop, 2) * var(--step)) 0;
+          transition: translate 200ms steps(4);
+        }
+      }
+      .deck {
+        position: fixed;
+        z-index: 20;
+        pointer-events: none;
+      }
+      .dialog {
+        position: static;
+        pointer-events: auto;
+        max-width: none;
+        font-size: 0.9375rem;
+      }
+    }
+
+    /* Upright. */
+    @media (width < 48rem) and (height >= 28rem) {
       .hud-name {
         top: max(0.75rem, env(safe-area-inset-top));
         left: 0.75rem;
@@ -961,26 +1051,87 @@
         height: 3.5rem;
         font-size: 0.75rem;
       }
-      .panel {
-        --top: max(6.5rem, 22dvh);
-        top: var(--top);
-        right: 6px;
-        bottom: calc(3.5rem + 9px + env(safe-area-inset-bottom));
-        left: 6px;
-        &[data-size='read'] {
-          --top: max(5.5rem, 13dvh);
+      .deck {
+        --above-nav: calc(3.5rem + 12px + env(safe-area-inset-bottom));
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: end;
+        gap: 0.75rem;
+        right: 9px;
+        bottom: var(--above-nav);
+        left: 9px;
+      }
+      .walker {
+        grid-area: 1 / 2;
+        justify-self: end;
+      }
+      .dialog {
+        grid-area: 1 / 1;
+        touch-action: none;
+        transition: translate 160ms steps(5);
+        animation: sheet-in 220ms steps(6);
+        &[open] {
+          grid-area: 2 / 1 / 3 / 3;
+        }
+        &:not([open]) .dialog-name {
+          margin: 0;
         }
       }
-      .panel[data-surface][data-size] {
-        top: calc(4.25rem + env(safe-area-inset-top));
-        right: 0;
-        bottom: calc(4.5rem + env(safe-area-inset-bottom));
-        left: 0;
-        width: auto;
-        height: auto;
-        .panel-body {
-          padding-inline: 1.25rem;
+      .dialog-name {
+        min-height: 2.75rem;
+        margin-top: -1.625rem;
+      }
+
+      /* A paper that slides over the room: the panel is only what scrolls, and its top is a hole. */
+      .panel:not(:has(.cartridge-game)) {
+        --view: 40dvh;
+        inset: 0 0 calc(3.5rem + 3px + env(safe-area-inset-bottom));
+        display: block;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        pointer-events: none;
+        &[data-size='read'] {
+          --view: 34dvh;
         }
+        .panel-bar {
+          position: sticky;
+          z-index: 2;
+          top: 0;
+          height: auto;
+          min-height: 3rem;
+          margin-top: var(--view);
+          padding-top: env(safe-area-inset-top);
+          box-shadow:
+            0 -3px 0 0 var(--frame),
+            0 3px 0 0 var(--frame);
+          pointer-events: auto;
+        }
+        .panel-body {
+          min-height: calc(100% - var(--view) - 3rem);
+          overflow: visible;
+          background: var(--card);
+          pointer-events: auto;
+        }
+      }
+      .panel[data-skin='book'] {
+        --bar: oklch(0.42 0.17 290);
+      }
+      /* Nothing is left of the room: its toolbar would cover the text. */
+      &[data-covered] :is(.hud-name, .hud-tools) {
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 120ms steps(3),
+          visibility 0s 120ms;
+      }
+      .panel:has(.cartridge-game) {
+        inset: calc(4.25rem + env(safe-area-inset-top)) 0
+          calc(4.5rem + env(safe-area-inset-bottom));
+        box-shadow: none;
       }
       .loader {
         inset: 4rem 0 45dvh;
@@ -988,64 +1139,127 @@
       body:has(.panel) .loader {
         --dog: 4.875rem;
         inset: 4rem 0 auto;
-        height: calc(max(6.5rem, 22dvh) - 4rem);
+        height: calc(34dvh - 4rem);
       }
-      body:has(.panel) .loader-lines,
-      body:has(.panel[data-size='read']) .loader {
+      body:has(.cartridge-game) .loader,
+      body:has(.panel) .loader-lines {
         display: none;
-      }
-      .dialog {
-        right: 9px;
-        bottom: calc(3.5rem + 12px + env(safe-area-inset-bottom));
-        left: 9px;
-        max-width: none;
-        font-size: 0.9375rem;
-      }
-      .controls,
-      .sign[data-spot='/styleguide'] {
-        display: none;
-      }
-      /* Under the radio: above it, the sign would cover the one of the mailbox. */
-      .sign[data-spot='radio'] {
-        margin-top: 5rem;
       }
     }
-    /* A phone on its side: the dialog stands next to the room, and scrolls when it has to. */
+
+    /* On its side: the text stands next to the room, and scrolls when it has to. */
     @media (height < 28rem) {
+      .hud-nav {
+        top: 4rem;
+        left: max(0.75rem, env(safe-area-inset-left));
+        translate: none;
+      }
+      .hud-nav ul {
+        flex-direction: column;
+      }
+      .hud-slot {
+        width: 4rem;
+        height: calc((100dvh - 4.75rem - 15px) / 6);
+        font-size: 0.75rem;
+        svg {
+          width: 1.25rem;
+          height: 1.25rem;
+        }
+      }
+      .hud-name {
+        top: 0.75rem;
+        left: max(0.75rem, env(safe-area-inset-left));
+      }
+      .hud-tools {
+        inset: 0.75rem max(0.75rem, env(safe-area-inset-right)) auto auto;
+        display: flex;
+      }
+      .hud-tools .hud-tool {
+        width: 2.5rem;
+        height: 2.5rem;
+      }
+      .deck {
+        inset: auto max(0.75rem, env(safe-area-inset-right)) 0.75rem
+          calc(5.5rem + env(safe-area-inset-left));
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      .walker {
+        margin-left: auto;
+      }
       .dialog {
-        --under: 0.75rem;
-        right: auto;
-        bottom: var(--under);
-        width: min(25rem, 54vw);
-        font-size: 0.9375rem;
+        flex: 0 1 23rem;
         h1 {
           @apply sr-only;
         }
+        &:not([open]) .dialog-name {
+          margin: 0;
+        }
+      }
+      .dialog-name {
+        min-height: 2.5rem;
+        margin-top: -1.5rem;
       }
       .dialog-text {
         overflow-y: auto;
-        max-height: calc(100dvh - var(--under) - 6.25rem);
+        max-height: calc(100dvh - 6.5rem);
         padding: 0.5rem 1rem 1rem;
         scrollbar-color: var(--muted-foreground) transparent;
       }
-      body:has(.dialog) .hud-tools {
-        inset: max(0.75rem, env(safe-area-inset-top)) 0.75rem auto auto;
-        display: flex;
-        .hud-tool {
-          width: 2.5rem;
-          height: 2.5rem;
+      .panel:not(:has(.cartridge-game)) {
+        inset: 0 0 0 auto;
+        width: 54vw;
+        border: 0;
+        padding-right: env(safe-area-inset-right);
+        box-shadow: -3px 0 0 0 var(--frame);
+        &[data-size='read'] {
+          width: 60vw;
+        }
+        .panel-bar {
+          height: 2.75rem;
+        }
+        .panel-body {
+          padding: 1rem 1.25rem 2rem;
+        }
+        h1 {
+          font-size: 1.75rem !important;
         }
       }
-      .controls {
-        display: none;
+      /* The object is what there is to see, so the name leaves its place to the tools. */
+      body:has(.panel) {
+        .hud-name {
+          display: none;
+        }
+        .hud-nav {
+          top: 0.75rem;
+        }
+        .hud-slot {
+          height: calc((100dvh - 1.5rem - 15px) / 6);
+        }
+        .hud-tools {
+          right: auto;
+          left: calc(5.5rem + env(safe-area-inset-left));
+        }
       }
-    }
-    @media (width < 48rem) and (height < 28rem) {
-      .dialog {
-        --under: calc(3.5rem + 12px + env(safe-area-inset-bottom));
+      .panel:has(.cartridge-game) {
+        inset: 0.75rem 0.75rem 0.75rem calc(5.5rem + env(safe-area-inset-left));
+        width: auto;
+        box-shadow: none;
+      }
+      body:has(.cartridge-game) .hud-tools {
+        display: none;
       }
       .loader {
         inset: 4rem 0 3.5rem 55vw;
+      }
+      body:has(.panel) .loader {
+        inset: 4rem 60vw 0 5.5rem;
+      }
+      body:has(.cartridge-game) .loader,
+      body:has(.panel) .loader-lines {
+        display: none;
       }
     }
     @media (hover: none) {
@@ -1078,6 +1292,11 @@
     opacity: 0;
     scale: 0.86;
     translate: -4rem 0;
+  }
+}
+@keyframes sheet-in {
+  from {
+    translate: 0 40%;
   }
 }
 @keyframes panel-on {

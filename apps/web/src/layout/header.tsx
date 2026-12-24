@@ -46,12 +46,15 @@ export function Header() {
         <Tool action="recenter" label="See the whole room" hint="C">
           <PixelIcon name="orbit" className="size-5" />
         </Tool>
+        <Tool action="toggle-tilt" label="Look around by tilting the phone">
+          <PixelIcon name="tilt" className="size-5" />
+        </Tool>
       </div>
     </header>
   )
 }
 
-type ToolAction = 'toggle-theme' | 'toggle-sound' | 'recenter'
+type ToolAction = 'toggle-theme' | 'toggle-sound' | 'recenter' | 'toggle-tilt'
 
 function Tool({
   action,

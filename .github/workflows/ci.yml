@@ -77,3 +77,7 @@ jobs:
 
       - name: 📦 Check static output
         run: pnpm --filter @ntatoud/web check:static
+
+      # In the Chrome of the runner: weight of the home page, Signs on ten phone sizes, redraws under a post.
+      - name: 📱 Check the room on a phone
+        run: pnpm --filter @ntatoud/web check:room

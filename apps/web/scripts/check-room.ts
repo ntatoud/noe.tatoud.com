@@ -1,0 +1,233 @@
+// Run by Node with type stripping, on a build: keeps what makes the room good on a phone from being lost quietly.
+import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { extname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { brotliCompressSync } from 'node:zlib'
+
+import { type Browser, chromium, type Page } from 'playwright-core'
+
+const HEAVIEST = 150_000
+const SMALLEST_SIGN = 44
+const STOPS = 5
+
+const PHONES = [
+  [320, 568],
+  [360, 640],
+  [375, 667],
+  [390, 844],
+  [430, 932],
+  [568, 320],
+  [640, 360],
+  [667, 375],
+  [844, 390],
+  [932, 430],
+] as const
+
+const POST = '/blog/what-is-mcp'
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.woff2': 'font/woff2',
+  '.avif': 'image/avif',
+  '.png': 'image/png',
+}
+
+// Brotli is the only thing Netlify adds that counts here.
+const COMPRESSED = new Set(['.html', '.js', '.css', '.wav'])
+
+const client = new URL('../dist/client/', import.meta.url)
+
+const server = createServer(async ({ url = '/' }, response) => {
+  const { pathname } = new URL(url, 'http://localhost')
+  const extension = extname(pathname) || '.html'
+  const page = pathname === '/' ? '/index' : pathname
+  const name = extname(pathname) ? pathname : `${page}.html`
+  try {
+    const file = await readFile(fileURLToPath(new URL(`.${name}`, client)))
+    const isSmaller = COMPRESSED.has(extension)
+    response.writeHead(200, {
+      'content-type': TYPES[extension] ?? 'application/octet-stream',
+      ...(isSmaller ? { 'content-encoding': 'br' } : {}),
+    })
+    response.end(isSmaller ? brotliCompressSync(file) : file)
+  } catch {
+    response.writeHead(404).end()
+  }
+})
+
+const problems: string[] = []
+
+async function open(
+  browser: Browser,
+  [width, height]: readonly [number, number],
+  path: string,
+  prepare?: (page: Page) => Promise<unknown>,
+  isCalm = false,
+) {
+  const isPhone = Math.min(width, height) < 500
+  const context = await browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: isPhone ? 2 : 1,
+    isMobile: isPhone,
+    hasTouch: isPhone,
+    reducedMotion: isCalm ? 'reduce' : 'no-preference',
+  })
+  const page = await context.newPage()
+  await prepare?.(page)
+  const { port } = server.address() as AddressInfo
+  await page.goto(`http://127.0.0.1:${port}${path}`)
+  await page.waitForSelector('.room[data-ready]', { timeout: 60_000 })
+  return page
+}
+
+async function checkWeight(browser: Browser) {
+  let total = 0
+  const page = await open(browser, [390, 844], '/', async (blank) => {
+    const session = await blank.context().newCDPSession(blank)
+    await session.send('Network.enable')
+    session.on('Network.loadingFinished', ({ encodedDataLength }) => {
+      total += encodedDataLength
+    })
+  })
+  // The bark comes last.
+  await page.waitForLoadState('networkidle')
+  await page.context().close()
+  console.log(`home page: ${(total / 1000).toFixed(1)} KB`)
+  if (total > HEAVIEST)
+    problems.push(`the home page weighs ${total} bytes, over ${HEAVIEST}`)
+}
+
+type Box = { name: string; x: number; y: number; width: number; height: number }
+
+// The Signs on screen and what they must not touch, once they have been drawn.
+async function readSigns(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  )
+  return page.evaluate(() => {
+    const read = (selector: string) =>
+      [...document.querySelectorAll<HTMLElement>(selector)]
+        .map((element) => {
+          const { x, y, width, height } = element.getBoundingClientRect()
+          const name = element.dataset.spot ?? element.className
+          return { name, x, y, width, height }
+        })
+        .filter(({ width }) => width > 0)
+    return {
+      signs: read('[data-hung]'),
+      covers: read('.hud-name, .hud-tools, .hud-nav, .dialog, .walker'),
+    }
+  })
+}
+
+const touches = (a: Box, b: Box) =>
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height
+
+async function checkSigns(browser: Browser, size: readonly [number, number]) {
+  // Without the travels of the camera: only where it stops matters.
+  const page = await open(browser, size, '/', undefined, true)
+  const [width, height] = size
+  const seen = new Set<string>()
+  const check = async (where: string) => {
+    const { signs, covers } = await readSigns(page)
+    const complain = (text: string) =>
+      problems.push(`${width}x${height}, ${where}: ${text}`)
+    if (signs.length === 0) complain('no Sign at all')
+    for (const [index, sign] of signs.entries()) {
+      seen.add(sign.name)
+      if (sign.height < SMALLEST_SIGN)
+        complain(`the Sign ${sign.name} is ${sign.height}px high`)
+      const isInside =
+        sign.x >= 0 &&
+        sign.y >= 0 &&
+        sign.x + sign.width <= width &&
+        sign.y + sign.height <= height
+      if (!isInside) complain(`the Sign ${sign.name} leaves the screen`)
+      for (const other of [...signs.slice(index + 1), ...covers])
+        if (touches(sign, other))
+          complain(`the Sign ${sign.name} touches ${other.name}`)
+    }
+  }
+  await check('introduction open')
+  await page.click('.dialog-name')
+  for (let step = 0; step < STOPS; step++)
+    await page.locator('[data-action=walk-back]').dispatchEvent('click')
+  for (let stop = 0; stop < STOPS; stop++) {
+    await check(`stop ${stop + 1}`)
+    await page.locator('[data-action=walk-on]').dispatchEvent('click')
+  }
+  const all = await page
+    .locator('[data-spot]')
+    .evaluateAll((signs) =>
+      signs.map((sign) => (sign as HTMLElement).dataset.spot ?? ''),
+    )
+  for (const spot of all)
+    if (!seen.has(spot))
+      problems.push(`${width}x${height}: no stop shows the Sign ${spot}`)
+  await page.context().close()
+}
+
+async function checkRest(browser: Browser, size: readonly [number, number]) {
+  const page = await open(browser, size, POST, (blank) =>
+    blank.addInitScript(() => {
+      const { prototype } = WebGL2RenderingContext
+      const draw = prototype.drawArrays
+      Object.assign(window, { drawn: 0 })
+      prototype.drawArrays = function (...asked) {
+        ;(window as unknown as { drawn: number }).drawn += 1
+        draw.apply(this, asked)
+      }
+    }),
+  )
+  const drawn = () =>
+    page.evaluate(() => (window as unknown as { drawn: number }).drawn)
+  await page.evaluate(() => {
+    for (const selector of ['.panel', '.panel-body'])
+      document.querySelector(selector)?.scrollBy(0, 900)
+  })
+  await page.waitForTimeout(3000)
+  const before = await drawn()
+  await page.waitForTimeout(2000)
+  const count = (await drawn()) - before
+  const [width, height] = size
+  console.log(`${width}x${height}, reading a post: ${count} drawings in 2 s`)
+  if (count > 0)
+    problems.push(`${width}x${height}: the room is drawn under a post`)
+  await page.context().close()
+}
+
+await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready))
+
+// Chrome is on the runners of GitHub; elsewhere, `CHROME_CHANNEL=chromium` takes the one of Playwright.
+const browser = await chromium.launch({
+  channel: process.env.CHROME_CHANNEL ?? 'chrome',
+  args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+})
+
+const jobs = [
+  () => checkWeight(browser),
+  () => checkRest(browser, [390, 844]),
+  () => checkRest(browser, [1440, 900]),
+  ...PHONES.map((size) => () => checkSigns(browser, size)),
+]
+const worker = async () => {
+  for (let job = jobs.shift(); job; job = jobs.shift()) await job()
+}
+await Promise.all([worker(), worker(), worker(), worker()])
+
+await browser.close()
+server.close()
+
+for (const problem of problems) console.error(problem)
+if (problems.length > 0) process.exit(1)
+console.log(`ok (${PHONES.length} phone sizes)`)

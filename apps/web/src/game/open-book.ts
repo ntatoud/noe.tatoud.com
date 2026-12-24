@@ -1,7 +1,7 @@
 import { type Actor, fixture } from './actor'
-import type { Surface } from './camera'
+import type { Pose, Surface } from './camera'
 import type { createAnimator } from './effects'
-import { INK, shade } from './paint'
+import { INK, noise, shade } from './paint'
 import { box, dual, EAST, glow, type Paint, type Vector } from './parts'
 import type { Stage } from './stage'
 
@@ -17,14 +17,48 @@ export const SPREAD: Surface = {
   height: PAGE.height,
 }
 
-// Lit from the inside, with the faint lines of a screen.
-const sheets: Paint = (_, u, v) => {
-  const isLine = v % 4 === 0 || u % 11 === 0
-  return dual(
-    glow(isLine ? 0xe4defd : 0xf8f6ff),
-    glow(isLine ? 0x2c2f66 : 0x1c1d3a),
-  )
+// From a little higher, when the text is next to the book.
+export const OPEN_BOOK: Pose = {
+  x: AT[0],
+  y: AT[1],
+  z: AT[2] - 4,
+  yaw: 16,
+  pitch: 17,
+  span: 74,
+  fov: 30,
 }
+
+const PAPER = dual(glow(0xf8f6ff), glow(0x1c1d3a))
+const PRINT = dual(glow(0xb9b0dd), glow(0x5a5f9c))
+const TEXT = { width: PAGE.width - 8, height: PAGE.height - 10, line: 3 }
+
+// Paragraphs of four lines, the last one shorter.
+function isPrinted(across: number, down: number) {
+  const row = Math.floor(down / TEXT.line)
+  if (down % TEXT.line > 0 || row % 5 === 4) return false
+  const end = row % 5 === 3 ? 0.55 : 0.88 + noise(row, 2) * 0.12
+  return across < TEXT.width * end
+}
+
+// What comes before them: a title on the left page, a picture on the right one.
+const HEADS = {
+  left: (across: number, down: number) => down < 3 && across < 17,
+  right: (_: number, down: number) => down < 12,
+}
+
+// Lit from the inside.
+const sheets =
+  (side: 'left' | 'right', color: number): Paint =>
+  (_, u, v) => {
+    const [across, down] = [u - 4, v - 5]
+    const isMargin =
+      Math.min(across, down) < 0 || across >= TEXT.width || down >= TEXT.height
+    if (isMargin) return PAPER
+    if (HEADS[side](across, down))
+      return glow(shade(color, across + down > 17 ? 0.8 : 1))
+    if (down < (side === 'left' ? 6 : 15)) return PAPER
+    return isPrinted(across, down) ? PRINT : PAPER
+  }
 
 // Both halves turn around the spine; the right one lies towards smaller `y`.
 function half(side: 'left' | 'right', color: number) {
@@ -43,7 +77,15 @@ function half(side: 'left' | 'right', color: number) {
   }
   return [
     box(-4, board, -height / 2 - 2, 2, width + 2, height + 4, cover),
-    box(-2, isLeft ? 0 : -width, -height / 2, 2, width, height, sheets),
+    box(
+      -2,
+      isLeft ? 0 : -width,
+      -height / 2,
+      2,
+      width,
+      height,
+      sheets(side, color),
+    ),
   ]
 }
 
