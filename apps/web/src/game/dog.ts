@@ -97,7 +97,7 @@ type Leg = {
 export const FRONT: Leg = { joint: [3.2, 4.4, 6], lengths: [5.4, 6], bend: -1 }
 export const HIND: Leg = { joint: [3.9, -7.4, 6], lengths: [5.6, 5.8], bend: 1 }
 
-const torso: readonly Part[] = [
+const torso = (): Part[] => [
   byPlace(ball(0, -6.6, 5.8, 5.4, 6, 5.5, 0), merle),
   byPlace(ball(0, -0.6, 6.2, 5, 6.6, 5.6, 0), merle),
   ...both((side) => [
@@ -124,22 +124,25 @@ const shin = ({ lengths: [, length] }: Leg): Part[] => [
 ]
 
 // A plume that comes back over the hips: silver, then black, then silver again.
-const tail: readonly Part[] = (
-  [
-    [-0.8, 0.6, 1.7, COAT.silver],
-    [-2.6, 3.2, 2.1, COAT.silver],
-    [-3, 6.2, 2.6, COAT.black],
-    [-1.4, 9, 3, COAT.black],
-    [1.4, 10.2, 3.1, COAT.silver],
-    [4.2, 9.4, 2.6, COAT.silver],
-    [6, 7.8, 1.7, COAT.light],
-  ] as const
-).map(([y, z, thick, color]) => ball(0, y, z, thick * 0.9, thick, thick, color))
+const tail = (): Part[] =>
+  (
+    [
+      [-0.8, 0.6, 1.7, COAT.silver],
+      [-2.6, 3.2, 2.1, COAT.silver],
+      [-3, 6.2, 2.6, COAT.black],
+      [-1.4, 9, 3, COAT.black],
+      [1.4, 10.2, 3.1, COAT.silver],
+      [4.2, 9.4, 2.6, COAT.silver],
+      [6, 7.8, 1.7, COAT.light],
+    ] as const
+  ).map(([y, z, thick, color]) =>
+    ball(0, y, z, thick * 0.9, thick, thick, color),
+  )
 
 const LEASH = dual(0xe0505c, glow(INK.star))
 
 // It lights up at night, for a dark dog to be seen on a dark floor.
-const collar: readonly Part[] = [
+const collar = (): Part[] => [
   drum(0, 4.4, 9, 6.2, 5.8, 1.8, LEASH),
   ball(0, 10.4, 8.2, 1.3, 0.9, 1.4, dual(INK.star, glow(INK.paper))),
 ]
@@ -180,11 +183,10 @@ const ear = (side: number): readonly Part[] =>
 
 const lid: PlacePainter = (_, __, z) => (z < -1.1 ? INK.soot : COAT.slate)
 
-const lids = both((side) => [
-  byPlace(ball(side * 3.2, 5.2, -0.1, 2, 1.7, 2.2, 0), lid),
-])
+const lids = () =>
+  both((side) => [byPlace(ball(side * 3.2, 5.2, -0.1, 2, 1.7, 2.2, 0), lid)])
 
-const head: readonly Part[] = [
+const head = (): Part[] => [
   byPlace(ball(0, 0, 0, 7, 6.2, 6.2, 0), face),
   byPlace(ball(0, 5.6, -2.8, 2.5, 2.2, 1.9, 0), muzzle),
   ball(0, 1.6, -4.4, 4.4, 3.6, 2.6, COAT.white),
@@ -212,7 +214,7 @@ const LEGS = [FRONT, FRONT, HIND, HIND]
 export const dog = ({ outfit }: Season): Actor[] => [
   bone(
     'dog',
-    [...torso, ...collar, ...(outfit.neck ?? [])],
+    [...torso(), ...collar(), ...(outfit.neck ?? [])],
     [
       [0, -6.6, 5.8, 5.4],
       [0, -0.6, 6.2, 5.4],
@@ -221,16 +223,16 @@ export const dog = ({ outfit }: Season): Actor[] => [
   ),
   bone(
     'dog-head',
-    [...head, ...outfit.head],
+    [...head(), ...outfit.head],
     [
       [0, 0, 0, 6.6],
       [0, 5, -2.8, 2.4],
     ],
   ),
-  bone('dog-lids', lids, [], true),
+  bone('dog-lids', lids(), [], true),
   bone('dog-ear-0', ear(-1), [[-3, 0, 4.4, 2.6]]),
   bone('dog-ear-1', ear(1), [[3, 0, 4.4, 2.6]]),
-  bone('dog-tail', tail, [
+  bone('dog-tail', tail(), [
     [0, -2.6, 5, 2.4],
     [0, 2, 9.6, 2.8],
   ]),
