@@ -1,27 +1,62 @@
 import type { Actor } from './actor'
 import type { Lens } from './camera'
-import { illuminate } from './light'
+import type { Daylight } from './light'
 import { createPacer } from './pace'
 import {
   type Bounds,
   boundsOf,
-  type Chart,
   enter,
   type Part,
   type Ray,
   turned,
   type Vector,
 } from './parts'
-import { createRenderer, type Speck } from './renderer'
-import { createSpace } from './space'
+import {
+  type Area,
+  type Ball,
+  createRenderer,
+  pixelOf,
+  type Slot,
+  type Speck,
+  type Veil,
+} from './renderer'
+import { createSpace, dyeOf } from './space'
 
 type Body = Actor & {
   number: number
   // Of the model itself, before it is turned and moved.
   bounds: Bounds
+  // Out of its place: it throws its own shadow, instead of the one baked around it.
+  isLoose: boolean
 }
 
-const sizeOf = ({ width, height }: Chart) => width * height
+// Bodies lit again in one frame.
+const SHARE = 6
+
+// A part as one ball, or a row of them along its longest side.
+function ballsOf(body: Body): Ball[] {
+  const matrix = modelMatrix(body)
+  const place = ([x, y, z]: Vector) =>
+    [0, 1, 2].map(
+      (row) =>
+        matrix[row] * x +
+        matrix[row + 4] * y +
+        matrix[row + 8] * z +
+        matrix[row + 12],
+    ) as Vector
+  return body.parts.flatMap(({ bounds: [x0, y0, z0, x1, y1, z1] }) => {
+    const sides = [x1 - x0, y1 - y0, z1 - z0]
+    const longest = sides.indexOf(Math.max(...sides))
+    const thick = Math.sqrt(sides[(longest + 1) % 3] * sides[(longest + 2) % 3])
+    if (thick < 1.6) return []
+    const count = Math.min(3, Math.max(1, Math.round(sides[longest] / thick)))
+    return Array.from({ length: count }, (_, index): Ball => {
+      const at: Vector = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]
+      at[longest] += ((index + 0.5) / count - 0.5) * sides[longest]
+      return [...place(at), thick * 0.55 * body.scale]
+    })
+  })
+}
 
 type Hit = { id: string; at: Vector }
 
@@ -72,18 +107,17 @@ export async function createStage(
     Object.assign(actor, {
       number: index + 1,
       bounds: boundsOf(actor.parts),
+      isLoose: false,
     }),
   )
   const byId = new Map(bodies.map((body) => [body.id, body]))
   const size = { width: 1, height: 1 }
-  let renderer = start(context)
-  let lighting = 0
-
-  function start(gl: WebGL2RenderingContext) {
-    const made = createRenderer(gl, plain)
-    made.load(bodies.map((body) => body.parts))
-    return made
-  }
+  // Where the sun was when it was last baked.
+  let sun: Vector = [0, -1, 1]
+  let renderer = createRenderer(context, plain)
+  await pace()
+  let atlas = renderer.load(bodies.map((body) => body.parts))
+  await pace()
 
   function find(id: string) {
     const body = byId.get(id)
@@ -91,39 +125,74 @@ export async function createStage(
     return body
   }
 
-  async function lightUp(report?: (progress: number) => void) {
-    lighting += 1
-    const run = lighting
-    const pause = createPacer()
-    const work = bodies.flatMap((body) =>
-      renderer.slotsOf(body.number).map((slot) => ({ body, slot })),
-    )
-    const total = work.reduce((sum, { slot }) => sum + sizeOf(slot.chart), 0)
-    let done = 0
-    for (const { body, slot } of work) {
-      const { chart } = slot
-      const rows = illuminate(chart, body, space)
-      let row = rows.next()
-      while (!row.done) {
-        await pause()
-        if (run !== lighting) return
-        row = rows.next()
+  // Answers the sum of its colors, for the light that bounces on it.
+  function paint(
+    { chart }: Slot,
+    { x, y }: { x: number; y: number },
+    width: number,
+    day: Uint32Array,
+    night: Uint32Array,
+  ) {
+    const sum = [0, 0, 0, 0]
+    for (let v = 0; v < chart.height; v++) {
+      let index = (y + v) * width + x
+      for (let u = 0; u < chart.width; u++, index++) {
+        const code = chart.code(u, v)
+        if (code < 0) continue
+        const pixel = pixelOf(code, false)
+        day[index] = pixel
+        night[index] = pixelOf(code, true)
+        sum[0] += pixel & 255
+        sum[1] += (pixel >> 8) & 255
+        sum[2] += (pixel >> 16) & 255
+        sum[3] += 1
       }
-      // Repainted meanwhile: it already has its light.
-      if (slot.chart === chart) renderer.upload(slot, row.value)
-      done += sizeOf(chart)
-      report?.(done / total)
     }
+    return sum
   }
 
-  function lightNow(chart: Chart, body: Body) {
-    const rows = illuminate(chart, body, space)
-    let row = rows.next()
-    while (!row.done) row = rows.next()
-    return row.value
+  const dyes = new Map<Part, number>()
+
+  async function paintAll(report: (progress: number) => void) {
+    const { width, height } = atlas
+    const day = new Uint32Array(width * height)
+    const night = new Uint32Array(width * height)
+    for (const [index, body] of bodies.entries()) {
+      const slots = new Map(
+        renderer.slotsOf(body.number).map((slot) => [slot.chart, slot]),
+      )
+      for (const part of body.parts) {
+        const total = [0, 0, 0, 0]
+        for (const chart of part.charts) {
+          const slot = slots.get(chart)!
+          paint(slot, slot, width, day, night).forEach((value, channel) => {
+            total[channel] += value
+          })
+          await pace()
+        }
+        const [red, green, blue] = total.map((value) => value / (total[3] || 1))
+        dyes.set(part, dyeOf(red, green, blue))
+      }
+      report((index + 1) / bodies.length)
+    }
+    const area: Area = { x: 0, y: 0, width, height }
+    renderer.color(area, day, night)
   }
 
-  // Same shapes with another paint: a screen that changes, a clock that ticks.
+  const dyesOf = (body: Body) => body.parts.map((part) => dyes.get(part) ?? 1)
+
+  const lightOf = (body: Body) => ({
+    id: body.number,
+    model: modelMatrix({
+      ...body,
+      lift: 0,
+      slide: [0, 0, 0],
+      scale: 1,
+      squash: 1,
+    }),
+  })
+
+  // Same shapes with another paint: a screen that changes, a clock that ticks. The light stays.
   function repaint(id: string, parts: readonly Part[]) {
     const body = find(id)
     const slots = renderer.slotsOf(body.number)
@@ -133,24 +202,74 @@ export async function createStage(
       const slot = slots.find(({ chart: old }) => old === before[index])
       if (!slot) return
       slot.chart = chart
-      // Before that, `lightUp` will come to it.
-      if (lighting > 0) renderer.upload(slot, lightNow(chart, body))
+      const { width, height } = chart
+      const day = new Uint32Array(width * height)
+      const night = new Uint32Array(width * height)
+      paint(slot, { x: 0, y: 0 }, width, day, night)
+      renderer.color({ x: slot.x, y: slot.y, width, height }, day, night)
     })
     body.parts = parts
+  }
+
+  // What is still to be lit again: because the sun has moved, or something in the room.
+  let sunless: Body[] = []
+  let stale: Body[] = []
+
+  // A few bodies for each frame, so that neither is a hitch.
+  function follow(next: Vector) {
+    if (next.some((value, axis) => Math.abs(value - sun[axis]) > 0.004)) {
+      if (sunless.length === 0) sunless = [...bodies]
+      sun = next
+    }
+    if (stale.length > 0)
+      renderer.light(stale.splice(0, SHARE).map(lightOf), sun, false)
+    else if (sunless.length > 0)
+      renderer.light(sunless.splice(0, SHARE).map(lightOf), sun, true)
+  }
+
+  // Whether a body stops the light: one that is gone must not leave its shadow behind.
+  function weigh(body: Body, isThere: boolean) {
+    if (body.sheer || isThere === space.has(body)) return
+    if (isThere) space.add(body, dyesOf(body))
+    else space.remove(body)
+    renderer.fill(space.cells)
+    stale = [...bodies]
+  }
+
+  function loosen(id: string, isLoose: boolean) {
+    const body = find(id)
+    if (body.isLoose === isLoose) return
+    body.isLoose = isLoose
+    weigh(body, !isLoose)
   }
 
   function draw(options: {
     lens: Lens
     dark: number
+    daylight: Daylight
+    lamps: readonly number[]
+    // How lit a lamp or a screen is, whatever the hour.
+    levelOf: (id: string) => number | null
+    // Another sky than the one of the page, while a day goes by.
+    veil: Veil
     marked: ReadonlySet<string>
     sky: readonly [x: number, y: number, time: number]
     specks: readonly Speck[]
   }) {
-    const { lens, dark, marked, sky, specks } = options
+    const { lens, dark, marked, sky, specks, daylight, lamps, levelOf, veil } =
+      options
     renderer.draw({
       camera: lens.matrix,
       near: lens.near,
       far: lens.far,
+      eye: lens.eye,
+      view: lens.view,
+      daylight,
+      lamps,
+      veil,
+      casters: bodies
+        .filter((body) => body.isLoose && !body.hidden)
+        .flatMap(ballsOf),
       dark,
       sky,
       items: bodies
@@ -160,6 +279,9 @@ export async function createStage(
           model: modelMatrix(body),
           fade: body.fade,
           marked: marked.has(body.id),
+          dark: body.sheer ? (levelOf(body.id) ?? dark) : dark,
+          glow: body.sheer ? 1 : 0.1 + 0.9 * (levelOf(body.id) ?? 1),
+          isCaster: body.isLoose,
         })),
       specks,
     })
@@ -200,17 +322,30 @@ export async function createStage(
   }
 
   canvas.addEventListener('webglcontextlost', (event) => event.preventDefault())
-  canvas.addEventListener('webglcontextrestored', () => {
-    renderer = start(context)
+  canvas.addEventListener('webglcontextrestored', async () => {
+    renderer = createRenderer(context, plain)
+    atlas = renderer.load(bodies.map((body) => body.parts))
     renderer.resize(size.width, size.height)
-    void lightUp()
+    await lightUp(sun)
   })
 
-  for (const body of bodies) {
-    if (!body.sheer && !body.hidden) space.add(body)
-    await pace()
+  async function lightUp(
+    towards: Vector,
+    report: (progress: number) => void = () => {},
+  ) {
+    await paintAll(report)
+    for (const id of ['floor', 'rug', 'north-wall', 'west-wall'])
+      space.line(find(id).parts[0])
+    for (const body of bodies) {
+      if (!body.sheer && !body.hidden) space.add(body, dyesOf(body))
+      await pace()
+    }
+    renderer.fill(space.cells)
+    await renderer.compiled()
+    sun = towards
+    renderer.light(bodies.map(lightOf), sun, false)
+    await renderer.caughtUp()
   }
-  await renderer.compiled()
 
   return {
     find: (id: string): Actor => find(id),
@@ -218,6 +353,9 @@ export async function createStage(
     walls: () => bodies.filter((body) => body.outward !== null),
     floaters: () => bodies.filter((body) => body.floats),
     lightUp,
+    follow,
+    loosen,
+    weigh: (id: string, isThere: boolean) => weigh(find(id), isThere),
     repaint,
     draw,
     pick,

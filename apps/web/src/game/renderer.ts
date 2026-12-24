@@ -1,159 +1,24 @@
-import type { Chart, Part } from './parts'
-
-const ROOM_VERTEX = `#version 300 es
-in vec3 a_at;
-in vec2 a_uv;
-in float a_side;
-uniform mat4 u_camera;
-uniform mat4 u_model;
-out vec2 v_uv;
-flat out float v_side;
-void main() {
-  v_uv = a_uv;
-  v_side = a_side;
-  gl_Position = u_camera * u_model * vec4(a_at, 1.0);
-}`
-
-const ROOM_FRAGMENT = `#version 300 es
-precision highp float;
-in vec2 v_uv;
-flat in float v_side;
-uniform sampler2D u_day;
-uniform sampler2D u_night;
-uniform float u_dark;
-uniform float u_fade;
-uniform float u_id;
-uniform float u_marked;
-layout(location = 0) out vec4 o_color;
-layout(location = 1) out vec4 o_data;
-const float BAYER[16] = float[16](
-  0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0,
-  3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0
-);
-void main() {
-  ivec2 cell = ivec2(gl_FragCoord.xy) & 3;
-  if ((BAYER[cell.y * 4 + cell.x] + 0.5) / 16.0 > u_fade) discard;
-  ivec2 at = ivec2(floor(v_uv));
-  vec4 day = texelFetch(u_day, at, 0);
-  if (day.a < 0.5) discard;
-  o_color = vec4(mix(day.rgb, texelFetch(u_night, at, 0).rgb, u_dark), 1.0);
-  o_data = vec4(u_id / 255.0, v_side / 255.0, u_marked, 1.0);
-}`
-
-const SPECK_VERTEX = `#version 300 es
-in vec3 a_at;
-in vec4 a_color;
-in float a_size;
-uniform mat4 u_camera;
-out vec4 v_color;
-void main() {
-  v_color = a_color;
-  gl_Position = u_camera * vec4(a_at, 1.0);
-  gl_PointSize = a_size;
-}`
-
-const SPECK_FRAGMENT = `#version 300 es
-precision highp float;
-in vec4 v_color;
-layout(location = 0) out vec4 o_color;
-layout(location = 1) out vec4 o_data;
-void main() {
-  o_color = v_color;
-  o_data = vec4(0.0, 0.0, 0.0, 0.0);
-}`
-
-const INK_VERTEX = `#version 300 es
-void main() {
-  vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
-  gl_Position = vec4(corner * 4.0 - 1.0, 0.0, 1.0);
-}`
-
-// Dark outline where an object ends, light ridge where its top meets its front.
-const INK_FRAGMENT = `#version 300 es
-precision highp float;
-uniform sampler2D u_color;
-uniform sampler2D u_data;
-// Without a precision a sampler is lowp: Safari then draws steps of depth as outlines.
-uniform highp sampler2D u_depth;
-uniform vec2 u_range;
-uniform float u_plain;
-uniform vec3 u_sky;
-uniform float u_dark;
-out vec4 o_color;
-float random(vec2 at) {
-  return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453);
-}
-// One star or none in each square, some with rays; they drift with the camera and twinkle.
-vec4 starAt(vec2 pixel) {
-  vec2 at = floor(pixel + u_sky.xy);
-  vec2 square = floor(at / 22.0);
-  float chance = random(square);
-  if (chance > 0.6) return vec4(0.0);
-  vec2 star = 4.0 + floor(vec2(random(square + 3.1), random(square + 7.7)) * 14.0);
-  vec2 away = abs(at - square * 22.0 - star);
-  float reach = chance < 0.05 ? 2.0 : 0.0;
-  if (min(away.x, away.y) > 0.0 || max(away.x, away.y) > reach) return vec4(0.0);
-  float shine = 0.65 + 0.35 * sin(u_sky.z + chance * 60.0);
-  if (max(away.x, away.y) > 0.0) shine *= 0.55;
-  vec3 tone = chance < 0.2 ? vec3(1.0, 0.85, 0.45) : vec3(0.92, 0.9, 1.0);
-  return vec4(tone * shine, shine);
-}
-const vec2 FIELD = vec2(150.0, 74.0);
-// One cloud or none in each field: bumps on a flat base, carried by the wind.
-vec4 cloudAt(vec2 pixel) {
-  vec2 at = floor(pixel + u_sky.xy + vec2(u_sky.z * 0.7, 0.0));
-  float row = floor(at.y / FIELD.y);
-  at.x += floor(random(vec2(row, 4.2)) * FIELD.x);
-  vec2 field = floor(at / FIELD);
-  if (random(field + 1.7) > 0.55) return vec4(0.0);
-  float size = 0.6 + 0.4 * random(field + 5.3);
-  vec2 from = at - field * FIELD - vec2(FIELD.x * 0.5, 22.0);
-  if (from.y < 0.0) return vec4(0.0);
-  float inside = -1.0;
-  for (int bump = 0; bump < 5; bump++) {
-    float chance = random(field + float(bump) * 2.9);
-    float side = float(bump) - 2.0;
-    float wide = (8.0 + chance * 13.0 - abs(side) * 1.5) * size;
-    inside = max(inside, wide - length(from - vec2(side * 13.0 * size, 0.0)));
-  }
-  if (inside < 0.0) return vec4(0.0);
-  bool isShaded = from.y < 3.0 || (from.y < 6.0 && mod(from.x + from.y, 2.0) < 1.0);
-  return vec4(isShaded ? vec3(0.83, 0.82, 0.98) : vec3(0.98, 0.97, 1.0), 1.0);
-}
-vec4 skyAt(vec2 pixel) {
-  return mix(cloudAt(pixel) * 0.9, starAt(pixel), u_dark);
-}
-float distanceAt(ivec2 at) {
-  float depth = texelFetch(u_depth, at, 0).r * 2.0 - 1.0;
-  return 2.0 * u_range.x * u_range.y /
-    (u_range.y + u_range.x - depth * (u_range.y - u_range.x));
-}
-void main() {
-  ivec2 at = ivec2(gl_FragCoord.xy);
-  ivec2 last = textureSize(u_color, 0) - 1;
-  vec4 color = texelFetch(u_color, at, 0);
-  vec4 own = texelFetch(u_data, at, 0);
-  float id = floor(own.r * 255.0 + 0.5);
-  float side = floor(own.g * 255.0 + 0.5);
-  float far = distanceAt(at);
-  float ink = 1.0;
-  bool halo = false;
-  for (int step = 0; step < 4; step++) {
-    ivec2 shift = ivec2(step == 0 ? 1 : step == 1 ? -1 : 0, step == 2 ? 1 : step == 3 ? -1 : 0);
-    ivec2 there = clamp(at + shift, ivec2(0), last);
-    vec4 other = texelFetch(u_data, there, 0);
-    if (other.b > 0.5 && own.b < 0.5) halo = true;
-    if (id <= u_plain) continue;
-    float gap = distanceAt(there) - far;
-    bool elsewhere = abs(other.r - own.r) > 0.002;
-    if (gap > (elsewhere ? 1.6 : 7.0)) ink = 0.6;
-    else if (step == 3 && side == 0.0 && !elsewhere && other.g > 0.002 && other.g < 0.018 && ink == 1.0)
-      ink = 1.16;
-  }
-  if (halo) o_color = vec4(1.0, 0.97, 0.9, 1.0);
-  else if (color.a == 0.0) o_color = skyAt(gl_FragCoord.xy);
-  else o_color = vec4(color.rgb * ink, color.a);
-}`
+import {
+  BAKE_FRAGMENT,
+  BAKE_VERTEX,
+  CASTERS,
+  INK_FRAGMENT,
+  INK_VERTEX,
+  ROOM_FRAGMENT,
+  ROOM_VERTEX,
+  SPECK_FRAGMENT,
+  SPECK_VERTEX,
+} from './glsl'
+import { type Daylight, LAMPS } from './light'
+import {
+  type Chart,
+  isGlowing,
+  type Part,
+  resolve,
+  STRIDE,
+  type Vector,
+} from './parts'
+import { GRID } from './space'
 
 type Program = {
   program: WebGLProgram
@@ -167,7 +32,18 @@ type DrawItem = {
   model: Mat4
   fade: number
   marked: boolean
+  // Of its own paint, for a lamp that is on by day or off by night.
+  dark: number
+  // Of what shines by itself.
+  glow: number
+  // It throws no shadow on itself.
+  isCaster: boolean
 }
+
+// Red, green, blue and how much it covers, already multiplied.
+export type Veil = readonly [r: number, g: number, b: number, a: number]
+
+export type Ball = readonly [x: number, y: number, z: number, radius: number]
 
 export type Speck = {
   x: number
@@ -181,18 +57,52 @@ type Frame = {
   camera: Mat4
   near: number
   far: number
+  eye: Vector
+  // From a corner of the screen to the way it looks.
+  view: Float32Array
   dark: number
+  daylight: Daylight
+  // How strong each lamp is.
+  lamps: readonly number[]
+  casters: readonly Ball[]
+  veil: Veil
   // How far the sky has drifted, in pixels, and the time that moves its stars and clouds.
   sky: readonly [x: number, y: number, time: number]
   items: readonly DrawItem[]
   specks: readonly Speck[]
 }
 
-type Slot = { chart: Chart; x: number; y: number }
+export type Slot = { chart: Chart; x: number; y: number }
 
-type Model = { first: number; count: number; slots: Slot[] }
+// A range of corners to draw it, and one to light it, unfolded.
+type Model = {
+  slots: Slot[]
+  drawn: readonly [first: number, count: number]
+  unfolded: readonly [first: number, count: number]
+}
+
+const CORNER = 24
 
 const ATLAS_WIDTH = 2048
+
+// Never bound to anything else.
+const SPACE_UNIT = 7
+
+const LAMP_PLACES = LAMPS.flatMap(({ at, reach }) => [...at, reach])
+
+export type Area = { x: number; y: number; width: number; height: number }
+
+// How the shader tells paint from what shines by itself.
+const PAINT = 0xbf000000
+const SHINING = 0xff000000
+
+// A texel as the GPU stores it.
+export function pixelOf(code: number, night: boolean) {
+  const color = resolve(code, night)
+  const channels =
+    ((color >> 16) & 255) | (color & 0xff00) | ((color & 255) << 16)
+  return ((isGlowing(color) ? SHINING : PAINT) | channels) >>> 0
+}
 
 function layOut(charts: readonly Chart[]) {
   const slots = charts
@@ -282,7 +192,8 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
   const picture = (width: number, height: number) =>
     texture(gl.RGBA8, width, height, gl.RGBA, gl.UNSIGNED_BYTE)
 
-  const room = link(ROOM_VERTEX, ROOM_FRAGMENT, ['a_at', 'a_uv', 'a_side'])
+  const bake = link(BAKE_VERTEX, BAKE_FRAGMENT, ['a_at', 'a_normal', 'a_uv'])
+  const room = link(ROOM_VERTEX, ROOM_FRAGMENT, ['a_at', 'a_normal', 'a_uv'])
   const speck = link(SPECK_VERTEX, SPECK_FRAGMENT, [
     'a_at',
     'a_color',
@@ -290,20 +201,25 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
   ])
   const ink = link(INK_VERTEX, INK_FRAGMENT, [])
 
-  // Asking about a program blocks the page until the GPU has caught up, so this waits for it first.
-  async function compiled() {
-    const parallel = gl.getExtension('KHR_parallel_shader_compile')
-    const programs = [room, speck, ink].map(({ program }) => program)
-    const until = async (isDone: () => boolean) => {
-      while (!gl.isContextLost() && !isDone())
-        await new Promise((resume) => setTimeout(resume, 8))
-    }
+  const until = async (isDone: () => boolean) => {
+    while (!gl.isContextLost() && !isDone())
+      await new Promise((resume) => setTimeout(resume, 4))
+  }
+
+  async function caughtUp() {
     const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
     gl.flush()
     if (fence)
       await until(
         () => gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED,
       )
+  }
+
+  // Asking about a program blocks the page until the GPU has caught up, so this waits for it first.
+  async function compiled() {
+    const parallel = gl.getExtension('KHR_parallel_shader_compile')
+    const programs = [bake, room, speck, ink].map(({ program }) => program)
+    await caughtUp()
     for (const program of programs) {
       if (parallel)
         await until(() =>
@@ -319,52 +235,109 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
   const roomShape = gl.createVertexArray()
   const speckShape = gl.createVertexArray()
   const speckBuffer = gl.createBuffer()
-  let atlas: { day: WebGLTexture; night: WebGLTexture } | null = null
+  const lightTarget = gl.createFramebuffer()
+  let atlas: {
+    height: number
+    day: WebGLTexture
+    night: WebGLTexture
+    // What is around each texel, the light of the lamps, and the sun that bounces.
+    light: readonly WebGLTexture[]
+  } | null = null
 
+  // Paints everything in memory first: one big upload is much faster than hundreds of small ones.
   function load(bodies: readonly (readonly Part[])[]) {
     const { slots, height } = layOut(
       bodies.flatMap((parts) => parts.flatMap((part) => part.charts)),
     )
     atlas = {
+      height,
       day: picture(ATLAS_WIDTH, height),
       night: picture(ATLAS_WIDTH, height),
+      light: [0, 1, 2, 3].map(() => picture(ATLAS_WIDTH, height)),
     }
-    const vertices: number[] = []
-    for (const parts of bodies) {
-      const model: Model = { first: vertices.length / 6, count: 0, slots: [] }
-      for (const chart of parts.flatMap((part) => part.charts)) {
-        const slot = slots.get(chart)!
-        model.slots.push(slot)
-        const { triangles, side, width, height: rows } = chart
-        const inset = (value: number, size: number) =>
-          Math.min(size - 0.01, Math.max(0.01, value))
-        for (let index = 0; index < triangles.length; index += 5)
-          vertices.push(
-            triangles[index],
-            triangles[index + 1],
-            triangles[index + 2],
-            slot.x + inset(triangles[index + 3], width),
-            slot.y + inset(triangles[index + 4], rows),
-            side,
-          )
+    gl.bindFramebuffer(gl.FRAMEBUFFER, lightTarget)
+    atlas.light.forEach((made, index) =>
+      gl.framebufferTexture2D(
+        gl.FRAMEBUFFER,
+        gl.COLOR_ATTACHMENT0 + index,
+        gl.TEXTURE_2D,
+        made,
+        0,
+      ),
+    )
+    const count = bodies.reduce(
+      (sum, parts) =>
+        sum +
+        parts.reduce(
+          (total, { charts }) =>
+            total +
+            charts.reduce(
+              (all, { triangles, sheet = [] }) =>
+                all + triangles.length + sheet.length,
+              0,
+            ),
+          0,
+        ),
+      0,
+    )
+    const buffer = new ArrayBuffer((count / STRIDE) * CORNER)
+    const floats = new Float32Array(buffer)
+    const bytes = new Int8Array(buffer)
+    let corner = 0
+    // On the edge itself, a texel would be read from the next chart.
+    const inset = (value: number, size: number) =>
+      Math.min(size - 0.01, Math.max(0.01, value))
+    const write = ({ x, y, chart }: Slot, numbers: readonly number[]) => {
+      for (let at = 0; at < numbers.length; at += STRIDE) {
+        const start = corner * 6
+        floats[start] = numbers[at]
+        floats[start + 1] = numbers[at + 1]
+        floats[start + 2] = numbers[at + 2]
+        bytes[start * 4 + 12] = numbers[at + 3] * 127
+        bytes[start * 4 + 13] = numbers[at + 4] * 127
+        bytes[start * 4 + 14] = numbers[at + 5] * 127
+        bytes[start * 4 + 15] = chart.side
+        floats[start + 4] = x + inset(numbers[at + 6], chart.width)
+        floats[start + 5] = y + inset(numbers[at + 7], chart.height)
+        corner += 1
       }
-      model.count = vertices.length / 6 - model.first
-      models.push(model)
+    }
+    for (const parts of bodies) {
+      const own = parts.flatMap((part) =>
+        part.charts.map((chart) => slots.get(chart)!),
+      )
+      const cut = own.filter(({ chart }) => chart.sheet)
+      const whole = own.filter(({ chart }) => !chart.sheet)
+      const first = corner
+      for (const slot of cut) write(slot, slot.chart.triangles)
+      const middle = corner
+      for (const slot of whole) write(slot, slot.chart.triangles)
+      const drawn = corner
+      for (const slot of cut) write(slot, slot.chart.sheet!)
+      models.push({
+        slots: own,
+        drawn: [first, drawn - first],
+        unfolded: [middle, corner - middle],
+      })
     }
     gl.bindVertexArray(roomShape)
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW)
-    ;[3, 2, 1].forEach((size, index) => {
-      gl.enableVertexAttribArray(index)
+    gl.bufferData(gl.ARRAY_BUFFER, buffer, gl.STATIC_DRAW)
+    for (const [location, size, type, offset] of [
+      [0, 3, gl.FLOAT, 0],
+      [1, 4, gl.BYTE, 12],
+      [2, 2, gl.FLOAT, 16],
+    ]) {
+      gl.enableVertexAttribArray(location)
       gl.vertexAttribPointer(
-        index,
+        location,
         size,
-        gl.FLOAT,
-        false,
-        24,
-        [0, 12, 20][index],
+        type,
+        type === gl.BYTE,
+        CORNER,
+        offset,
       )
-    })
+    }
     gl.bindVertexArray(speckShape)
     gl.bindBuffer(gl.ARRAY_BUFFER, speckBuffer)
     for (const [location, size, offset] of [
@@ -375,29 +348,90 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
       gl.enableVertexAttribArray(location)
       gl.vertexAttribPointer(location, size, gl.FLOAT, false, 32, offset)
     }
+    return { width: ATLAS_WIDTH, height }
   }
 
   function upload(
-    { chart, x, y }: Slot,
-    lit: { day: Uint8ClampedArray; night: Uint8ClampedArray },
+    texture: WebGLTexture,
+    { x, y, width, height }: Area,
+    pixels: Uint32Array,
   ) {
-    if (!atlas) return
-    for (const theme of ['day', 'night'] as const) {
-      gl.bindTexture(gl.TEXTURE_2D, atlas[theme])
-      gl.texSubImage2D(
-        gl.TEXTURE_2D,
-        0,
-        x,
-        y,
-        chart.width,
-        chart.height,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        lit[theme],
-      )
-    }
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.texSubImage2D(
+      gl.TEXTURE_2D,
+      0,
+      x,
+      y,
+      width,
+      height,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      new Uint8Array(pixels.buffer),
+    )
   }
 
+  // The colors of an area of the atlas, by day and by night.
+  function color(area: Area, day: Uint32Array, night: Uint32Array) {
+    if (!atlas) return
+    upload(atlas.day, area, day)
+    upload(atlas.night, area, night)
+  }
+
+  const space = gl.createTexture()
+
+  function fill(cells: Uint8Array) {
+    const { columns, rows, layers } = GRID
+    gl.activeTexture(gl.TEXTURE0 + SPACE_UNIT)
+    gl.bindTexture(gl.TEXTURE_3D, space)
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    gl.texImage3D(
+      gl.TEXTURE_3D,
+      0,
+      gl.R8UI,
+      columns,
+      rows,
+      layers,
+      0,
+      gl.RED_INTEGER,
+      gl.UNSIGNED_BYTE,
+      cells,
+    )
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)
+  }
+
+  // Lights models where they stand. For the sun alone, when only the hour has changed.
+  function light(
+    items: readonly { id: number; model: Mat4 }[],
+    sun: Vector,
+    isJustSun: boolean,
+  ) {
+    if (!atlas) return
+    gl.bindFramebuffer(gl.FRAMEBUFFER, lightTarget)
+    const all = [0, 1, 2, 3].map((index) => gl.COLOR_ATTACHMENT0 + index)
+    gl.drawBuffers(isJustSun ? [gl.NONE, gl.NONE, gl.NONE, all[3]] : all)
+    // The last channel is not made of sun.
+    gl.colorMask(true, true, true, !isJustSun)
+    gl.viewport(0, 0, ATLAS_WIDTH, atlas.height)
+    gl.disable(gl.DEPTH_TEST)
+    gl.useProgram(bake.program)
+    gl.bindVertexArray(roomShape)
+    gl.uniform1i(bake.at('u_space'), SPACE_UNIT)
+    gl.uniform2f(bake.at('u_atlas'), ATLAS_WIDTH, atlas.height)
+    gl.uniform3fv(bake.at('u_sun'), sun)
+    gl.uniform1i(bake.at('u_justSun'), isJustSun ? 1 : 0)
+    gl.uniform4fv(bake.at('u_lamps'), LAMP_PLACES)
+    for (const { id, model } of items) {
+      gl.uniformMatrix4fv(bake.at('u_model'), false, model)
+      gl.drawArrays(gl.TRIANGLES, ...models[id - 1].unfolded)
+    }
+    gl.colorMask(true, true, true, true)
+    gl.viewport(0, 0, view.width, view.height)
+  }
+
+  const view = { width: 1, height: 1 }
   const target = gl.createFramebuffer()
   let surfaces: {
     color: WebGLTexture
@@ -433,6 +467,7 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
         0,
       )
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
+    Object.assign(view, { width, height })
     gl.viewport(0, 0, width, height)
   }
 
@@ -442,19 +477,40 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
   }
 
   function drawItems(frame: Frame) {
+    if (!atlas) return
+    const { daylight, casters } = frame
     gl.useProgram(room.program)
     gl.bindVertexArray(roomShape)
+    ;[atlas.day, atlas.night, ...atlas.light].forEach((made, unit) =>
+      bind(unit, made),
+    )
+    ;['u_day', 'u_night', 'u_around', 'u_near', 'u_far', 'u_bounce'].forEach(
+      (name, unit) => gl.uniform1i(room.at(name), unit),
+    )
+    gl.uniform1i(room.at('u_space'), SPACE_UNIT)
     gl.uniformMatrix4fv(room.at('u_camera'), false, frame.camera)
-    gl.uniform1i(room.at('u_day'), 0)
-    gl.uniform1i(room.at('u_night'), 1)
-    gl.uniform1f(room.at('u_dark'), frame.dark)
+    gl.uniform3fv(room.at('u_sun'), daylight.sun)
+    gl.uniform3fv(room.at('u_ambient'), daylight.ambient)
+    gl.uniform3fv(room.at('u_key'), daylight.key)
+    gl.uniform3fv(room.at('u_beam'), daylight.beam)
+    gl.uniform4fv(room.at('u_lamps'), LAMP_PLACES)
+    gl.uniform3fv(
+      room.at('u_shine'),
+      LAMPS.flatMap(({ color: tint }, index) =>
+        tint.map((channel) => channel * frame.lamps[index]),
+      ),
+    )
+    const balls = casters.slice(0, CASTERS)
+    if (balls.length > 0) gl.uniform4fv(room.at('u_casters'), balls.flat())
     for (const item of frame.items) {
-      const { first, count } = models[item.id - 1]
       gl.uniformMatrix4fv(room.at('u_model'), false, item.model)
       gl.uniform1f(room.at('u_id'), item.id)
       gl.uniform1f(room.at('u_fade'), item.fade)
+      gl.uniform1f(room.at('u_dark'), item.dark)
+      gl.uniform1f(room.at('u_glow'), item.glow)
       gl.uniform1f(room.at('u_marked'), item.marked ? 1 : 0)
-      gl.drawArrays(gl.TRIANGLES, first, count)
+      gl.uniform1i(room.at('u_casterCount'), item.isCaster ? 0 : balls.length)
+      gl.drawArrays(gl.TRIANGLES, ...models[item.id - 1].drawn)
     }
   }
 
@@ -479,8 +535,6 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
     gl.clearColor(0, 0, 0, 0)
     gl.enable(gl.DEPTH_TEST)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    bind(0, atlas.day)
-    bind(1, atlas.night)
     drawItems(frame)
     drawSpecks(
       frame.specks.flatMap(({ x, y, z, color, size }) => [
@@ -506,13 +560,30 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
     gl.uniform1f(ink.at('u_plain'), plain)
     gl.uniform3fv(ink.at('u_sky'), frame.sky)
     gl.uniform1f(ink.at('u_dark'), frame.dark)
+    gl.uniform1i(ink.at('u_space'), SPACE_UNIT)
+    gl.uniform4fv(ink.at('u_veil'), frame.veil)
+    gl.uniform3fv(ink.at('u_eye'), frame.eye)
+    gl.uniformMatrix3fv(ink.at('u_view'), false, frame.view)
+    gl.uniform3fv(ink.at('u_sun'), frame.daylight.sun)
+    gl.uniform3fv(ink.at('u_beam'), frame.daylight.beam)
+    gl.uniform4fv(ink.at('u_lamps'), LAMP_PLACES)
+    gl.uniform4fv(
+      ink.at('u_halos'),
+      LAMPS.flatMap(({ color: tint, halo }, index) => [
+        ...tint,
+        halo * frame.lamps[index],
+      ]),
+    )
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 
   return {
     compiled,
+    caughtUp,
     load,
-    upload,
+    color,
+    fill,
+    light,
     resize,
     draw,
     slotsOf: (id: number) => models[id - 1].slots,

@@ -12,9 +12,10 @@ import {
   straightOn,
   type Surface,
 } from './camera'
+import { createDaytime } from './daytime'
 import { createAnimator, isCalm } from './effects'
 import { freeArea } from './free-area'
-import { clock, SHELL_SIZE } from './furniture'
+import { SHELL_SIZE } from './furniture'
 import { listen, type Point } from './input'
 import { createReader, OPEN_BOOK, SPREAD } from './open-book'
 import { createPacer } from './pace'
@@ -113,6 +114,7 @@ export async function createGame(
   const animator = createAnimator()
   const { animate, wait } = animator
   const reader = createReader(stage, animator)
+  const daytime = createDaytime(stage, animator, season, hooks.isDark)
 
   let path = '/'
   // Asked for from another page: it opens once the room is back.
@@ -122,7 +124,6 @@ export async function createGame(
   let goalFree: Rect = { x: 0, y: 0, ...screenSize() }
   let free = goalFree
   let lens: Lens = lensOf(pose, free, screenSize())
-  let dark = hooks.isDark() ? 1 : 0
   let marked: ReadonlySet<string> = new Set()
   let isStale = true
   let reading: { panel: HTMLElement; surface: Surface; rect: Rect } | null =
@@ -366,8 +367,9 @@ export async function createGame(
   }
 
   const switches: Record<string, () => unknown> = {
-    lamp: hooks.toggleTheme,
-    'desk-lamp': hooks.toggleTheme,
+    lamp: () => daytime.toggleLamp('lamp'),
+    'desk-lamp': () => daytime.toggleLamp('desk-lamp'),
+    clock: daytime.passDay,
     radio: useRadio,
     'radio-needle': useRadio,
     dog: pet,
@@ -378,6 +380,7 @@ export async function createGame(
     const body = stage.find(id)
     if (body.lift > 0 || body.slide.some(Boolean)) return
     const { outward } = body
+    stage.loosen(id, true)
     await animate(420, (t) => {
       const height = Math.sin(t * Math.PI)
       if (outward) {
@@ -390,6 +393,7 @@ export async function createGame(
     body.lift = 0
     body.slide = [0, 0, 0]
     body.squash = 1
+    stage.loosen(id, false)
   }
 
   // Its keepsake jumps, or comes off the wall, and its card comes into view in the panel.
@@ -563,13 +567,14 @@ export async function createGame(
     const [x, y] = lens.eye
     let isMoving = false
     const step = isCalm() ? 1 : seconds * 5
-    const towards = (body: { fade: number }, target: number) => {
+    const towards = (body: Actor, target: number) => {
       if (body.fade === target) return
       body.fade =
         body.fade < target
           ? Math.min(target, body.fade + step)
           : Math.max(target, body.fade - step)
       isMoving = true
+      if (body.fade === target) stage.weigh(body.id, target === 1)
     }
     for (const body of stage.walls()) {
       const [ox, oy] = body.outward!
@@ -590,6 +595,7 @@ export async function createGame(
   // Small signs of life, a few times per second.
   function live() {
     beat += 1
+    daytime.beat(beat, radio.isPlaying())
     const dog = stage.find('dog')
     dog.squash = 1 + Math.sin(beat / 4) * 0.025
     for (const body of stage.floaters()) body.lift = 1 + Math.sin(beat / 7)
@@ -597,26 +603,12 @@ export async function createGame(
       const { x, y, z } = stage.find('mug')
       particles.steam([x, y, z + 9])
     }
-    if (beat % 5 === 0 && dark < 0.5)
-      particles.dust([
-        120 + Math.random() * 60,
-        30 + Math.random() * 60,
-        20 + Math.random() * 40,
-      ])
+    if (beat % 4 === 0) particles.dust(daytime.sunlit())
     if (beat % 9 === 0 && radio.isPlaying()) particles.note([158, 14, 52])
-    if (beat % 300 === 0) stage.repaint('clock', clock(new Date()))
   }
 
   let last = performance.now()
   let lastBeat = 0
-
-  function dim(seconds: number) {
-    const target = hooks.isDark() ? 1 : 0
-    if (dark === target) return false
-    const step = isCalm() ? 1 : seconds / 0.6
-    dark = dark < target ? Math.min(1, dark + step) : Math.max(0, dark - step)
-    return true
-  }
 
   // A still picture around the text of a document, which is what the visitor is here for.
   const isQuiet = () => isCalm() || (reading !== null && documentAt(path))
@@ -626,7 +618,7 @@ export async function createGame(
     requestAnimationFrame(frame)
     const seconds = Math.min(0.05, Math.max(0, now - last) / 1000)
     last = now
-    const isDimming = dim(seconds)
+    const isDimming = daytime.update(seconds)
     const isTravelling = moveCamera(seconds) || isLeaning
     if (isTravelling) {
       isLeaning = false
@@ -648,7 +640,7 @@ export async function createGame(
     isStale = false
     stage.draw({
       lens,
-      dark,
+      ...daytime.lighting(),
       marked,
       sky: [pose.yaw * 3, pose.pitch * -3, beat / 6],
       specks: isCalm()
@@ -728,7 +720,7 @@ export async function createGame(
       isStale = true
     },
     async start(report: (progress: number) => void) {
-      await stage.lightUp(report)
+      await daytime.open(report)
       void prepareBark()
       canvas.dataset.ready = ''
       isStale = true

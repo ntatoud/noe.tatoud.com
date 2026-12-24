@@ -46,10 +46,14 @@ export type Chart = {
   side: number
   code: (u: number, v: number) => number
   point: (u: number, v: number) => Vector
-  normal: (u: number, v: number) => Vector
-  // x, y, z, u, v for each corner of each triangle.
-  triangles: number[]
+  // For each corner of each triangle: its place, the way it faces, its texel.
+  triangles: readonly number[]
+  // The same for the whole rectangle, when the triangles only cover a part of it.
+  sheet?: readonly number[]
 }
+
+// Numbers for each corner.
+export const STRIDE = 8
 
 export type Part = {
   bounds: Bounds
@@ -77,11 +81,13 @@ function flat(
   down: number,
   at: (u: number, v: number) => Vector,
   paint: Paint,
+  normal = NORMALS[side],
 ): Chart {
   const width = texels(across)
   const height = texels(down)
   const corner = (u: number, v: number) => [
     ...at(u * across, v * down),
+    ...normal,
     u * width,
     v * height,
   ]
@@ -92,7 +98,6 @@ function flat(
     code: (u, v) => paintAt(paint, side, u, v),
     point: (u, v) =>
       at(((u + 0.5) / width) * across, ((v + 0.5) / height) * down),
-    normal: () => NORMALS[side],
     triangles: [
       [0, 0],
       [1, 0],
@@ -147,10 +152,14 @@ function curved(
   code: (point: Vector, v: number) => number,
 ): Chart {
   const triangles: number[] = []
-  const corner = (column: number, row: number) => {
-    const [s, t] = [column / columns, row / rows]
-    triangles.push(...at(s, t), s * width, t * height)
-  }
+  const corners = Array.from({ length: rows + 1 }, (_, row) =>
+    Array.from({ length: columns + 1 }, (__, column) => {
+      const [s, t] = [column / columns, row / rows]
+      return [...at(s, t), ...normal(s, t), s * width, t * height]
+    }),
+  )
+  const corner = (column: number, row: number) =>
+    triangles.push(...corners[row][column])
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
       corner(column, row)
@@ -169,7 +178,6 @@ function curved(
     side: CURVED,
     code: (u, v) => code(at(...middle(u, v)), v),
     point: (u, v) => at(...middle(u, v)),
-    normal: (u, v) => normal(...middle(u, v)),
     triangles,
   }
 }
@@ -273,10 +281,16 @@ export function slab(
     const chart = flat(side, width, height, at, paint)
     return {
       ...chart,
+      sheet: chart.triangles,
       triangles: triangles.flatMap(([x, z]) => {
         const across = (side === SOUTH ? x - x0 : x1 - x) / width
         const down = (z1 - z) / height
-        return [x, y, z, across * chart.width, down * chart.height]
+        return [
+          ...[x, y, z],
+          ...NORMALS[side],
+          across * chart.width,
+          down * chart.height,
+        ]
       }),
     }
   }
@@ -285,16 +299,14 @@ export function slab(
     const length = Math.hypot(bx - ax, bz - az)
     const [dx, dz] = [(bx - ax) / length, (bz - az) / length]
     const side = dx < -0.7 ? TOP : CURVED
-    return {
-      ...flat(
-        side,
-        length,
-        depth,
-        (u, v) => [bx - dx * u, y0 + v, bz - dz * u],
-        paint,
-      ),
-      normal: () => [dz, 0, -dx],
-    }
+    return flat(
+      side,
+      length,
+      depth,
+      (u, v) => [bx - dx * u, y0 + v, bz - dz * u],
+      paint,
+      [dz, 0, -dx],
+    )
   })
   return {
     bounds: [x0, y0, z0, x1, y1, z1],
@@ -346,6 +358,7 @@ export function drum(
       x,
       y,
       z,
+      ...NORMALS[side],
       (x - cx + radius) * scale,
       (y - cy + radius) * scale,
     ]
@@ -356,7 +369,7 @@ export function drum(
       code: (u, v) =>
         paintAt(paint, side, u + reach - radius, v + reach - radius),
       point: (u, v) => at(u + 0.5, v + 0.5),
-      normal: () => NORMALS[side],
+      sheet: flat(side, size, size, at, paint).triangles,
       triangles: [...Array(columns).keys()].flatMap((column) => [
         ...corner([cx, cy, z]),
         ...corner(ring(column / columns, radius, z)),
@@ -453,6 +466,20 @@ export function tilted(
   }
   const angle = degrees * RADIANS
   const move = (at: readonly number[]) => spin(at, angle, pivot) as Vector
+  // In place, corner after corner: a tuft of hair goes through this three times.
+  const swung = (triangles: readonly number[]) => {
+    const moved = [...triangles]
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+    for (let at = 0; at < moved.length; at += STRIDE) {
+      const [pa, pb] = [moved[at + a] - pivot[a], moved[at + b] - pivot[b]]
+      moved[at + a] = pivot[a] + pa * cos - pb * sin
+      moved[at + b] = pivot[b] + pa * sin + pb * cos
+      const [na, nb] = [moved[at + 3 + a], moved[at + 3 + b]]
+      moved[at + 3 + a] = na * cos - nb * sin
+      moved[at + 3 + b] = na * sin + nb * cos
+    }
+    return moved
+  }
   const [x0, y0, z0, x1, y1, z1] = part.bounds
   const corners = [x0, x1].flatMap((x) =>
     [y0, y1].flatMap((y) => [z0, z1].map((z) => move([x, y, z]))),
@@ -466,11 +493,8 @@ export function tilted(
     charts: part.charts.map((chart) => ({
       ...chart,
       point: (u, v) => move(chart.point(u, v)),
-      normal: (u, v) => spin(chart.normal(u, v), angle, [0, 0, 0]) as Vector,
-      triangles: Array.from({ length: chart.triangles.length / 5 }, (_, at) => {
-        const [x, y, z, u, v] = chart.triangles.slice(at * 5, at * 5 + 5)
-        return [...move([x, y, z]), u, v]
-      }).flat(),
+      triangles: swung(chart.triangles),
+      sheet: chart.sheet && swung(chart.sheet),
     })),
   }
 }

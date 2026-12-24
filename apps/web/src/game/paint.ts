@@ -1,4 +1,12 @@
-import { EAST, type Paint, type Painter, SOUTH, TOP, type Part } from './parts'
+import {
+  EAST,
+  type Paint,
+  type Painter,
+  type Part,
+  SOUTH,
+  STRIDE,
+  TOP,
+} from './parts'
 
 export const INK = {
   mist: 0xe6e2f7,
@@ -113,9 +121,8 @@ export const byPlace = (part: Part, paint: PlacePainter): Part => ({
       height: chart.height * FINE,
       code: (u, v) => paint(...point(u, v)),
       point,
-      normal: (u, v) => chart.normal(middle(u), middle(v)),
       triangles: chart.triangles.map((value, index) =>
-        index % 5 > 2 ? value * FINE : value,
+        index % STRIDE > 5 ? value * FINE : value,
       ),
     }
   }),

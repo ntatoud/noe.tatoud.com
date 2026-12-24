@@ -1,11 +1,24 @@
-import { type Part, turned, turnedBounds, type Vector } from './parts'
+import {
+  type Chart,
+  EAST,
+  type Part,
+  resolve,
+  SOUTH,
+  TOP,
+  turned,
+  turnedBounds,
+} from './parts'
 
 export const ROOM = { x: 264, y: 216, z: 128 }
 
 const CELL = 2
-const COLUMNS = ROOM.x / CELL
-const ROWS = ROOM.y / CELL
-const LAYERS = 72
+
+// One more cell on the low side of each axis, for the floor and the two walls that never go away.
+export const GRID = {
+  columns: ROOM.x / CELL + 1,
+  rows: ROOM.y / CELL + 1,
+  layers: ROOM.z / CELL + 1,
+}
 
 type Placed = {
   parts: readonly Part[]
@@ -14,8 +27,6 @@ type Placed = {
   z: number
   turn: number
 }
-
-export type Space = ReturnType<typeof createSpace>
 
 // Middles of the cells between two coordinates, cut to the size of the room.
 function middles(from: number, to: number, size: number) {
@@ -26,60 +37,81 @@ function middles(from: number, to: number, size: number) {
   return found
 }
 
-// Which cells of the room are full, for the light to know what stops it.
+const LEVELS = 6
+
+// Six levels of each channel fit in a byte, and leave 0 for an empty cell; `colorOf` in `glsl.ts` reads it back.
+export function dyeOf(red: number, green: number, blue: number) {
+  const level = (channel: number) => Math.round((channel / 255) * (LEVELS - 1))
+  return 1 + (level(red) * LEVELS + level(green)) * LEVELS + level(blue)
+}
+
+function dyeAt(chart: Chart, u: number, v: number) {
+  const code = chart.code(Math.floor(u), Math.floor(v))
+  // Through the window, nothing comes back.
+  if (code < 0) return 1
+  const color = resolve(code, false)
+  return dyeOf((color >> 16) & 255, (color >> 8) & 255, color & 255)
+}
+
+export type Space = ReturnType<typeof createSpace>
+
+// Which cells of the room are full, and of what color: what stops the light, and what it takes away.
 export function createSpace() {
-  const cells = new Uint8Array(COLUMNS * ROWS * LAYERS)
+  const { columns, rows, layers } = GRID
+  const cells = new Uint8Array(columns * rows * layers)
+  // What a body has filled, to empty it again when it leaves its place.
+  const filled = new Map<Placed, number[]>()
 
   const indexOf = (x: number, y: number, z: number) =>
-    (Math.floor(z / CELL) * ROWS + Math.floor(y / CELL)) * COLUMNS +
-    Math.floor(x / CELL)
+    ((Math.floor(z / CELL) + 1) * rows + Math.floor(y / CELL) + 1) * columns +
+    Math.floor(x / CELL) +
+    1
 
-  function add(body: Placed) {
+  function add(body: Placed, dyes: readonly number[]) {
     const back = (4 - body.turn) % 4
-    for (const part of body.parts) {
+    const own: number[] = []
+    body.parts.forEach((part, index) => {
       const [x0, y0, z0, x1, y1, z1] = turnedBounds(part.bounds, body.turn)
       const xs = middles(x0 + body.x, x1 + body.x, ROOM.x)
       const ys = middles(y0 + body.y, y1 + body.y, ROOM.y)
-      for (const z of middles(z0 + body.z, z1 + body.z, LAYERS * CELL))
+      for (const z of middles(z0 + body.z, z1 + body.z, ROOM.z))
         for (const y of ys)
           for (const x of xs) {
             const [mx, my] = turned(x - body.x, y - body.y, back)
-            if (part.contains(mx, my, z - body.z)) cells[indexOf(x, y, z)] = 1
+            if (!part.contains(mx, my, z - body.z)) continue
+            const cell = indexOf(x, y, z)
+            if (cells[cell] === 0) own.push(cell)
+            cells[cell] = dyes[index]
           }
+    })
+    filled.set(body, own)
+  }
+
+  function remove(body: Placed) {
+    for (const cell of filled.get(body) ?? []) cells[cell] = 0
+    filled.delete(body)
+  }
+
+  // The colors of a surface that closes the room: a floor, a carpet, a wall.
+  function line({ bounds: [x0, y0, , x1, y1, z1], charts }: Part) {
+    const find = (side: number) => charts.find((chart) => chart.side === side)!
+    if (z1 <= CELL) {
+      const top = find(TOP)
+      for (const y of middles(y0, y1, ROOM.y))
+        for (const x of middles(x0, x1, ROOM.x))
+          cells[indexOf(x, y, -1)] = dyeAt(top, x - x0, y - y0)
+    } else if (y1 === 0) {
+      const south = find(SOUTH)
+      for (const z of middles(0, z1, ROOM.z))
+        for (const x of middles(x0, x1, ROOM.x))
+          cells[indexOf(x, -1, z)] = dyeAt(south, x - x0, z1 - z)
+    } else {
+      const east = find(EAST)
+      for (const z of middles(0, z1, ROOM.z))
+        for (const y of middles(y0, y1, ROOM.y))
+          cells[indexOf(-1, y, z)] = dyeAt(east, y1 - y, z1 - z)
     }
   }
 
-  const isSolid = (x: number, y: number, z: number) => {
-    if (z < 0) return true
-    if (x < 0 || y < 0) return z < ROOM.z
-    if (x >= ROOM.x || y >= ROOM.y || z >= LAYERS * CELL) return false
-    return cells[indexOf(x, y, z)] > 0
-  }
-
-  // How far a ray gets before it meets something solid, at most `reach`.
-  function clearance(at: Vector, along: Vector, reach: number) {
-    const [x, y, z] = at
-    const [dx, dy, dz] = along
-    for (let step = 3; step < reach; step += CELL) {
-      const px = x + dx * step
-      const py = y + dy * step
-      const pz = z + dz * step
-      if (px >= ROOM.x || py >= ROOM.y || pz >= ROOM.z) return reach
-      if (px < 0 || py < 0 || pz < 0) return step
-      const cell = ((pz >> 1) * ROWS + (py >> 1)) * COLUMNS + (px >> 1)
-      if (cells[cell] > 0) return step
-    }
-    return reach
-  }
-
-  // A surface pressed against another one: nobody sees it, no need to light it.
-  const isBuried = ([x, y, z]: Vector, [nx, ny, nz]: Vector) =>
-    isSolid(x + nx * 1.4, y + ny * 1.4, z + nz * 1.4) &&
-    isSolid(x + nx * 3, y + ny * 3, z + nz * 3)
-
-  return {
-    add,
-    clearance,
-    isBuried,
-  }
+  return { cells, add, remove, line, has: (body: Placed) => filled.has(body) }
 }
