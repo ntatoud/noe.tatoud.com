@@ -10,10 +10,12 @@ import type { Pose, Surface } from './camera'
 import { dog } from './dog'
 import {
   furniture,
+  hangings,
   radio,
   RADIO_MIDDLE,
   radioNeedle,
   SCREEN,
+  shell,
   TV,
 } from './furniture'
 import { keepsakeName, keepsakes } from './keepsakes'
@@ -30,6 +32,8 @@ const colorOf = ({ color }: Organization) =>
 
 // In several steps, for the page to stay responsive between them.
 export const BUILDERS: readonly ((season: Season) => readonly Actor[])[] = [
+  shell,
+  hangings,
   furniture,
   () => [
     fixture('radio', radio(false)),
