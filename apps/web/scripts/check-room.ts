@@ -11,6 +11,8 @@ import { type Browser, chromium, type Page } from 'playwright-core'
 const HEAVIEST = 150_000
 const SMALLEST_SIGN = 44
 const STOPS = 5
+// Shown on arrival whatever the phone: neither the introduction nor the dog may cost them their place.
+const FIRST_SIGNS = ['/blog', '/projects']
 
 const PHONES = [
   [320, 568],
@@ -159,6 +161,9 @@ async function checkSigns(browser: Browser, size: readonly [number, number]) {
     }
   }
   await check('introduction open')
+  for (const spot of FIRST_SIGNS)
+    if (!seen.has(spot))
+      problems.push(`${width}x${height}: ${spot} is not there on arrival`)
   await page.click('.dialog-name')
   for (let step = 0; step < STOPS; step++)
     await page.locator('[data-action=walk-back]').dispatchEvent('click')

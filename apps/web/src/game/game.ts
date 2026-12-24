@@ -713,16 +713,13 @@ export async function createGame(
     if (isHome()) hangSigns(isTravelling)
   }
 
-  // That of the dog is only for where its book is in view, and there it comes first.
-  function wantedSigns() {
-    const spots = isOnFoot() ? walk.spots() : ALL_SPOTS
-    return spots.includes('/blog') ? ['dog', ...spots] : spots
-  }
-
   function hangSigns(isTravelling: boolean) {
     if (isTravelling || isPlanned) {
       isPlanned = false
-      signs.plan(lensOf(goal, goalFree, screenSize()), wantedSigns())
+      const spots = isOnFoot() ? walk.spots() : ALL_SPOTS
+      // That of the dog is only for where its book is in view.
+      const guest = isSuggesting && spots.includes('/blog') ? 'dog' : undefined
+      signs.plan(lensOf(goal, goalFree, screenSize()), spots, guest)
     }
     signs.hang(lens)
   }

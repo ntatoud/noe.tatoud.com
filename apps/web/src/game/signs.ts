@@ -23,10 +23,14 @@ const overlaps = (a: Rect, b: Rect) =>
 
 // Straight above its object, then higher on a longer stem, then in front of it. Each time centered, then aside.
 const LEVELS = [0, 1, -1, 2, -2, -3]
+// The guest squeezes in under another Sign rather than climbing above it.
+const LOW_LEVELS = [0, -0.15, -0.35, -0.5]
 const ASIDE = [0, -0.42, 0.42]
-const PLACES = LEVELS.flatMap((level) =>
-  ASIDE.map((aside) => ({ level, aside })),
-)
+const placesOn = (levels: readonly number[]) =>
+  levels.flatMap((level) => ASIDE.map((aside) => ({ level, aside })))
+
+const PLACES = placesOn(LEVELS)
+const GUEST_PLACES = placesOn(LOW_LEVELS)
 
 type Place = { sign: Sign; anchor: Vector; level: number; aside: number }
 
@@ -53,26 +57,53 @@ export function createSigns(anchorOf: (spot: string) => Vector | undefined) {
     return isClear ? { box, stem: x - box.x } : null
   }
 
+  type Chosen = Place & { box: Rect }
+
+  // The first place where a Sign covers none of the others.
+  function settle(
+    spot: string,
+    places: typeof PLACES,
+    lens: Lens,
+    others: readonly Chosen[],
+  ): Chosen[] {
+    const sign = signs.find((candidate) => candidate.spot === spot)
+    const anchor = anchorOf(spot)
+    if (!sign || !anchor) return []
+    for (const { level, aside } of places) {
+      const place = { sign, anchor, level, aside }
+      const box = boxAt(place, lens)?.box
+      if (box && !others.some((other) => overlaps(other.box, box)))
+        return [{ ...place, box }]
+    }
+    return []
+  }
+
   // Which of them have room, seen from where the camera is going: the same view always gives the same Signs.
-  function choose(lens: Lens, wanted: readonly string[]) {
+  function choose(
+    lens: Lens,
+    wanted: readonly string[],
+    first: readonly Chosen[] = [],
+  ) {
     const focused = signs.find(
       ({ element }) => element === document.activeElement,
     )
     const spots = new Set([...(focused ? [focused.spot] : []), ...wanted])
-    const chosen: (Place & { box: Rect })[] = []
-    for (const spot of spots) {
-      const sign = signs.find((candidate) => candidate.spot === spot)
-      const anchor = anchorOf(spot)
-      if (!sign || !anchor) continue
-      for (const { level, aside } of PLACES) {
-        const place = { sign, anchor, level, aside }
-        const box = boxAt(place, lens)?.box
-        if (!box || chosen.some((other) => overlaps(other.box, box))) continue
-        chosen.push({ ...place, box })
-        break
-      }
-    }
+    for (const { sign } of first) spots.delete(sign.spot)
+    const chosen = [...first]
+    for (const spot of spots) chosen.push(...settle(spot, PLACES, lens, chosen))
     return chosen
+  }
+
+  // The Sign of the dog comes and goes: it is shown where that costs no other Sign its place.
+  function invite(lens: Lens, wanted: readonly string[], guest: string) {
+    const usual = choose(lens, wanted)
+    for (const place of GUEST_PLACES) {
+      const seat = settle(guest, [place], lens, [])
+      if (seat.length === 0) continue
+      const all = choose(lens, wanted, seat)
+      if (all.length > usual.length) return all
+    }
+    return usual
   }
 
   let hung: readonly Place[] = []
@@ -94,8 +125,8 @@ export function createSigns(anchorOf: (spot: string) => Vector | undefined) {
     },
 
     // `goal` is where the camera is going, and `wanted` the ones to show from there, the most important first.
-    plan(goal: Lens, wanted: readonly string[]) {
-      hung = choose(goal, wanted)
+    plan(goal: Lens, wanted: readonly string[], guest?: string) {
+      hung = guest ? invite(goal, wanted, guest) : choose(goal, wanted)
     },
 
     hang(lens: Lens) {
