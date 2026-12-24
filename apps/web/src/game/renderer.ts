@@ -356,19 +356,23 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
     { x, y, width, height }: Area,
     pixels: Uint32Array,
   ) {
+    const bytes = new Uint8Array(pixels.buffer)
+    const kind = [gl.RGBA, gl.UNSIGNED_BYTE] as const
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, texture)
-    gl.texSubImage2D(
-      gl.TEXTURE_2D,
-      0,
-      x,
-      y,
-      width,
-      height,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      new Uint8Array(pixels.buffer),
-    )
+    // Filled in one go: a browser clears a texture before it takes a part of it.
+    if (width === ATLAS_WIDTH)
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA8,
+        width,
+        height,
+        0,
+        ...kind,
+        bytes,
+      )
+    else gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, ...kind, bytes)
   }
 
   // The colors of an area of the atlas, by day and by night.

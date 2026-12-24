@@ -92,7 +92,7 @@ vec3 colorOf(uint dye) {
 bool isSolid(vec3 at) {
   return !isOut(at) && cellAt(at) > 0u;
 }
-const int RAYS = 26;
+const int RAYS = 44;
 void main() {
   vec3 at = v_at;
   vec3 normal = normalize(v_normal);
@@ -102,14 +102,13 @@ void main() {
     o_near = o_far = o_sun = vec4(0.0);
     return;
   }
-  float turn = ditherAt(ivec2(gl_FragCoord.xy)) * 1.2;
   float total = 0.0;
   float blocked = 0.0;
   vec3 around = vec3(0.0);
   vec3 sun = vec3(0.0);
   for (int index = 0; index < RAYS; index++) {
     float up = 1.0 - (2.0 * float(index) + 1.0) / float(RAYS);
-    float angle = float(index) * 2.39996 + turn;
+    float angle = float(index) * 2.39996;
     vec3 ray = vec3(sqrt(1.0 - up * up) * vec2(cos(angle), sin(angle)), up);
     float facing = dot(ray, normal);
     if (facing <= 0.05) continue;

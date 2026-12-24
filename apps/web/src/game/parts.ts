@@ -286,7 +286,9 @@ export function slab(
         const across = (side === SOUTH ? x - x0 : x1 - x) / width
         const down = (z1 - z) / height
         return [
-          ...[x, y, z],
+          x,
+          y,
+          z,
           ...NORMALS[side],
           across * chart.width,
           down * chart.height,

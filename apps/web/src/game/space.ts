@@ -53,8 +53,6 @@ function dyeAt(chart: Chart, u: number, v: number) {
   return dyeOf((color >> 16) & 255, (color >> 8) & 255, color & 255)
 }
 
-export type Space = ReturnType<typeof createSpace>
-
 // Which cells of the room are full, and of what color: what stops the light, and what it takes away.
 export function createSpace() {
   const { columns, rows, layers } = GRID
