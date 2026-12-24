@@ -157,19 +157,35 @@ export const ROOM_VERTEX = `#version 300 es
 in vec3 a_at;
 in vec4 a_normal;
 in vec2 a_uv;
+// The same corner on the box around its part, and the color of the whole part.
+in vec3 a_box;
+in vec3 a_dye;
 uniform mat4 u_camera;
 uniform mat4 u_model;
+uniform float u_curves;
+uniform float u_folds;
+// Where the textures lie once unrolled, and how wide they are.
+uniform vec4 u_sheet;
 out vec2 v_uv;
 out vec3 v_at;
 out vec3 v_normal;
 flat out float v_side;
+flat out vec3 v_dye;
+// They leave one after the other, from the left of the sheet to its right.
+vec3 unroll(vec3 at) {
+  float share = clamp((1.0 - u_folds) * 2.0 - a_uv.x / u_sheet.w, 0.0, 1.0);
+  float way = share * share * (3.0 - 2.0 * share);
+  vec3 there = vec3(u_sheet.xy + a_uv * u_sheet.z, 0.0);
+  return mix(at, there, way) + vec3(0.0, 0.0, sin(way * 3.14159) * 70.0);
+}
 void main() {
-  vec4 at = u_model * vec4(a_at, 1.0);
+  vec4 at = u_model * vec4(mix(a_box, a_at, u_curves), 1.0);
+  v_dye = a_dye;
   v_uv = a_uv;
   v_at = at.xyz;
   v_normal = mat3(u_model) * a_normal.xyz;
   v_side = floor(a_normal.w * 127.0 + 0.5);
-  gl_Position = u_camera * at;
+  gl_Position = u_camera * vec4(u_folds < 1.0 ? unroll(at.xyz) : at.xyz, 1.0);
 }`
 
 export const ROOM_FRAGMENT = `#version 300 es
@@ -178,6 +194,10 @@ in vec2 v_uv;
 in vec3 v_at;
 in vec3 v_normal;
 flat in float v_side;
+flat in vec3 v_dye;
+uniform float u_paint;
+uniform float u_light;
+uniform float u_curves;
 uniform sampler2D u_day;
 uniform sampler2D u_night;
 uniform sampler2D u_around;
@@ -245,14 +265,14 @@ void main() {
   if (bayerAt(ivec2(gl_FragCoord.xy)) > u_fade) discard;
   ivec2 texel = ivec2(floor(v_uv));
   vec4 day = texelFetch(u_day, texel, 0);
-  if (day.a < 0.25) discard;
+  if (day.a < 0.25 && u_paint > 0.5) discard;
   vec4 night = texelFetch(u_night, texel, 0);
-  vec3 paint = mix(day.rgb, night.rgb, u_dark);
+  vec3 paint = mix(v_dye, mix(day.rgb, night.rgb, u_dark), u_paint);
   // Some paint only shines by night.
-  float shining = mix(step(0.9, day.a), step(0.9, night.a), u_dark);
+  float shining = mix(step(0.9, day.a), step(0.9, night.a), u_dark) * step(0.5, u_paint);
   o_data = vec4(u_id / 255.0, v_side / 255.0, u_marked, 1.0);
   if (shining == 1.0) {
-    o_color = vec4(paint * u_glow, 1.0);
+    o_color = vec4(paint * mix(1.0, u_glow, u_light), 1.0);
     return;
   }
   vec4 around = texelFetch(u_around, texel, 0);
@@ -287,10 +307,12 @@ void main() {
     light += u_beam * floor(sun * 3.0 + ditherAt(texel)) / 3.0 * min(1.0, 0.45 + facing);
   }
   // Flat bands with a 2×2 dither between them, as a limited palette would do.
+  // A side that the box of its part brings out was never lit.
+  light = max(light, 0.3 * (1.0 - u_curves));
   float most = max(light.r, max(light.g, light.b));
   float band = floor(most * LEVELS + ditherAt(texel) * 0.45 + 0.28) / LEVELS;
   vec3 lit = max(light, 0.0) * band / max(most, 0.01);
-  o_color = vec4(paint * mix(lit, vec3(u_glow), shining), 1.0);
+  o_color = vec4(paint * mix(vec3(1.0), mix(lit, vec3(u_glow), shining), u_light), 1.0);
 }`
 
 export const SPECK_VERTEX = `#version 300 es
@@ -330,6 +352,7 @@ uniform sampler2D u_data;
 uniform highp sampler2D u_depth;
 uniform vec2 u_range;
 uniform float u_plain;
+uniform float u_outlines;
 uniform vec3 u_sky;
 uniform float u_dark;
 uniform vec3 u_eye;
@@ -466,6 +489,6 @@ void main() {
     vec4 sky = skyAt(gl_FragCoord.xy);
     o_color = sky + u_veil * (1.0 - sky.a);
   }
-  else o_color = vec4(color.rgb * ink, color.a);
+  else o_color = vec4(color.rgb * mix(1.0, ink, u_outlines), color.a);
   if (!halo) o_color = vec4(o_color.rgb + air, max(o_color.a, min(1.0, max(air.r, max(air.g, air.b)))));
 }`

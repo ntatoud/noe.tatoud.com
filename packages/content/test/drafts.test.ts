@@ -24,9 +24,10 @@ layer(CollectionsLive)('drafts', (it) => {
     Effect.gen(function* () {
       const { documents, draft } = yield* withDraft
       const snapshot = blog.snapshot(documents)
+      const published = documents.filter(({ data }) => data.published)
 
       expect(snapshot.listing).not.toContain(draft.data)
-      expect(snapshot.listing.length).toBe(documents.length - 1)
+      expect(snapshot.listing.length).toBe(published.length)
     }),
   )
 

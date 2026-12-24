@@ -19,6 +19,8 @@ type DetailPageProps = {
   tags?: ReadonlyArray<string>
   linkTags?: boolean
   html: string
+  // What the room does while each section is read, for `lib/scenes.ts`.
+  scenes?: ReadonlyArray<{ at: string }>
   // Shown before the title, like the picture of a television.
   lead?: ReactNode
   children?: ReactNode
@@ -37,6 +39,7 @@ export function DetailPage({
   tags,
   linkTags = false,
   html,
+  scenes,
   lead,
   children,
   footer,
@@ -48,6 +51,7 @@ export function DetailPage({
       size="read"
       label={label}
       back={back}
+      isBeside={scenes !== undefined}
     >
       {lead}
       <header className="flex flex-col gap-4">
@@ -81,6 +85,7 @@ export function DetailPage({
       <div
         className="typeset typeset-docs mt-10"
         data-slot={`${slot}-content`}
+        data-scenes={scenes && JSON.stringify(scenes)}
         dangerouslySetInnerHTML={{ __html: html }}
       />
 

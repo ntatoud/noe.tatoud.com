@@ -7,6 +7,7 @@ import {
   TOP,
   turned,
   turnedBounds,
+  type Vector,
 } from './parts'
 
 export const ROOM = { x: 264, y: 216, z: 128 }
@@ -43,6 +44,16 @@ const LEVELS = 6
 export function dyeOf(red: number, green: number, blue: number) {
   const level = (channel: number) => Math.round((channel / 255) * (LEVELS - 1))
   return 1 + (level(red) * LEVELS + level(green)) * LEVELS + level(blue)
+}
+
+// From 0 to 1, as the shader reads it.
+export function colorOf(dye: number): Vector {
+  const code = dye - 1
+  return [
+    Math.floor(code / LEVELS ** 2),
+    Math.floor(code / LEVELS) % LEVELS,
+    code % LEVELS,
+  ].map((level) => level / (LEVELS - 1)) as Vector
 }
 
 function dyeAt(chart: Chart, u: number, v: number) {
