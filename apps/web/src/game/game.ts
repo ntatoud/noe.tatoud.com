@@ -716,11 +716,11 @@ export async function createGame(
   // A still picture around the text of a document, which is what the visitor is here for.
   const isQuiet = () => isCalm() || (reading !== null && documentAt(path))
 
-  // Up there, a flake would pass for the star of somebody.
+  // Nothing comes between the telescope and the stars.
   const specks = () =>
     isCalm() || path === SKY
       ? particles.specks()
-      : [...weather(beat * 0.09), ...particles.specks()]
+      : [...weather(beat * 0.09, daytime.dark()), ...particles.specks()]
 
   // Each of them has to move, whether another does or not.
   const moveThings = (seconds: number) =>
