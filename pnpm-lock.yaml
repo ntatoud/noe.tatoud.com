@@ -290,9 +290,9 @@ importers:
 
   .:
     dependencies:
-      '@ntatoud/sky':
-        specifier: workspace:*
-        version: link:packages/sky
+      '@netlify/blobs':
+        specifier: 'catalog:'
+        version: 11.1.15
     devDependencies:
       '@netlify/edge-functions':
         specifier: 'catalog:'

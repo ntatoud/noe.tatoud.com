@@ -14,7 +14,7 @@
     "postinstall": "lefthook install"
   },
   "dependencies": {
-    "@ntatoud/sky": "workspace:*"
+    "@netlify/blobs": "catalog:"
   },
   "devDependencies": {
     "@netlify/edge-functions": "catalog:",

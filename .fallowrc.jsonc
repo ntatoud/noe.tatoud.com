@@ -5,6 +5,8 @@
   "includeEntryExports": true,
   // Generic libraries: their API is meant for callers this repo does not have yet.
   "publicPackages": ["@ntatoud/effect-collections", "@ntatoud/effect-markdown"],
+  // Netlify looks for it next to the functions, not in `packages/sky` where it is imported (ADR-0017).
+  "ignoreDependencies": ["@netlify/blobs"],
   "ignorePatterns": [
     // Read from disk, never imported.
     "content/**",

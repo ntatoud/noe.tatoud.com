@@ -1,5 +1,5 @@
-import { lookUp } from '@ntatoud/sky/keeper'
-import { onNetlify } from '@ntatoud/sky/netlify'
+import { lookUp } from '../../packages/sky/keeper.ts'
+import { onNetlify } from '../../packages/sky/netlify.ts'
 
 export default onNetlify(lookUp)
 

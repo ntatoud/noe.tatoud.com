@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -86,5 +86,19 @@ describe('on Netlify', () => {
   it('keeps those of the published site', async () => {
     const { name, seen } = await visit('production')
     expect(await seen('production')).toEqual({ stars: [name], here: [name] })
+  })
+})
+
+// Netlify does not compile what is in `node_modules`: by its name, a workspace package fails there and only there.
+describe('the functions', () => {
+  it('import this package by its path', async () => {
+    const directory = new URL('../../../netlify/functions/', import.meta.url)
+    const names = await readdir(directory)
+    expect(names.length).toBeGreaterThan(0)
+    for (const name of names) {
+      const code = await readFile(new URL(name, directory), 'utf8')
+      expect(code).toContain("'../../packages/sky/")
+      expect(code).not.toContain('@ntatoud/')
+    }
   })
 })

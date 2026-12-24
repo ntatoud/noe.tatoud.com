@@ -16,6 +16,8 @@ Nothing in it is free text. The shape is one of a list, and the page must exist 
 
 **Netlify Blobs**, one empty blob for each star. The site is already on Netlify, so there is no account to open and no secret to keep. A star is written once with `onlyIfNew` and never changed, which avoids the one weakness of Blobs: the last of two writes at the same time wins.
 
+The functions import `packages/sky` by its path, not by its name. Netlify leaves everything it finds in `node_modules` as it is, workspace packages included, and Node does not run TypeScript from there. For the same reason `@netlify/blobs` is also a dependency of the root.
+
 A deploy preview has its own store (`getDeployStore`), so nothing done there reaches the real sky.
 
 ## The browser only asks for what is new

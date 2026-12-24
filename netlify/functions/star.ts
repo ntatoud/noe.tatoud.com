@@ -1,5 +1,5 @@
-import { hang } from '@ntatoud/sky/keeper'
-import { onNetlify } from '@ntatoud/sky/netlify'
+import { hang } from '../../packages/sky/keeper.ts'
+import { onNetlify } from '../../packages/sky/netlify.ts'
 
 export default onNetlify(hang)
 
