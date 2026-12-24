@@ -130,5 +130,12 @@ export function createSpace() {
       }))
   }
 
-  return { cells, add, remove, line, has: (body: Placed) => filled.has(body) }
+  return {
+    cells,
+    add,
+    remove,
+    line,
+    has: (body: Placed) => filled.has(body),
+    isFull: (x: number, y: number, z: number) => cells[indexOf(x, y, z)] > 0,
+  }
 }

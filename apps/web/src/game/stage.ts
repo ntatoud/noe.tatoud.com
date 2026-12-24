@@ -8,13 +8,14 @@ import {
   enter,
   type Part,
   type Ray,
-  turned,
   type Vector,
 } from './parts'
 import {
   type Area,
   type Ball,
   createRenderer,
+  type Lantern,
+  type Mat4,
   pixelOf,
   type Slot,
   type Speck,
@@ -44,6 +45,8 @@ function ballsOf(body: Body): Ball[] {
         matrix[row + 8] * z +
         matrix[row + 12],
     ) as Vector
+  if (body.casts)
+    return body.casts.map(([x, y, z, size]) => [...place([x, y, z]), size])
   return body.parts.flatMap(({ bounds: [x0, y0, z0, x1, y1, z1] }) => {
     const sides = [x1 - x0, y1 - y0, z1 - z0]
     const longest = sides.indexOf(Math.max(...sides))
@@ -60,7 +63,9 @@ function ballsOf(body: Body): Ball[] {
 
 type Hit = { id: string; at: Vector }
 
-function modelMatrix({ x, y, z, turn, lift, slide, squash, scale }: Actor) {
+function modelMatrix(actor: Actor) {
+  if (actor.matrix) return actor.matrix
+  const { x, y, z, turn, lift, slide, squash, scale } = actor
   const angle = (turn * Math.PI) / 2
   const cos = Math.cos(angle)
   const sin = Math.sin(angle)
@@ -85,6 +90,18 @@ function modelMatrix({ x, y, z, turn, lift, slide, squash, scale }: Actor) {
   ])
 }
 
+// The same ray, in the axes of a model.
+function into(matrix: Mat4, { from, along }: Ray): Ray {
+  const away = from.map((value, axis) => value - matrix[12 + axis])
+  const back = (at: readonly number[]) =>
+    [0, 4, 8].map((column) => {
+      const axis = matrix.subarray(column, column + 3)
+      const size = axis[0] ** 2 + axis[1] ** 2 + axis[2] ** 2
+      return (at[0] * axis[0] + at[1] * axis[1] + at[2] * axis[2]) / size
+    }) as Vector
+  return { from: back(away), along: back(along) }
+}
+
 export type Stage = Awaited<ReturnType<typeof createStage>>
 
 export async function createStage(
@@ -107,7 +124,7 @@ export async function createStage(
     Object.assign(actor, {
       number: index + 1,
       bounds: boundsOf(actor.parts),
-      isLoose: false,
+      isLoose: actor.matrix !== null,
     }),
   )
   const byId = new Map(bodies.map((body) => [body.id, body]))
@@ -192,6 +209,9 @@ export async function createStage(
     }),
   })
 
+  // The bones of something that walks: their light goes with them.
+  const astray = new Set<Body>()
+
   // Same shapes with another paint: a screen that changes, a clock that ticks. The light stays.
   function repaint(id: string, parts: readonly Part[]) {
     const body = find(id)
@@ -221,7 +241,10 @@ export async function createStage(
       if (sunless.length === 0) sunless = [...bodies]
       sun = next
     }
-    if (stale.length > 0)
+    const share = [...astray].slice(0, SHARE)
+    for (const body of share) astray.delete(body)
+    if (share.length > 0) renderer.light(share.map(lightOf), sun, false)
+    else if (stale.length > 0)
       renderer.light(stale.splice(0, SHARE).map(lightOf), sun, false)
     else if (sunless.length > 0)
       renderer.light(sunless.splice(0, SHARE).map(lightOf), sun, true)
@@ -252,26 +275,22 @@ export async function createStage(
     levelOf: (id: string) => number | null
     // Another sky than the one of the page, while a day goes by.
     veil: Veil
+    lantern: Lantern
     marked: ReadonlySet<string>
     sky: readonly [x: number, y: number, time: number]
     specks: readonly Speck[]
   }) {
-    const { lens, dark, marked, sky, specks, daylight, lamps, levelOf, veil } =
-      options
+    const { lens, dark, marked, levelOf } = options
     renderer.draw({
+      ...options,
       camera: lens.matrix,
       near: lens.near,
       far: lens.far,
       eye: lens.eye,
       view: lens.view,
-      daylight,
-      lamps,
-      veil,
       casters: bodies
         .filter((body) => body.isLoose && !body.hidden)
         .flatMap(ballsOf),
-      dark,
-      sky,
       items: bodies
         .filter((body) => !body.hidden && body.fade > 0.02)
         .map((body) => ({
@@ -283,7 +302,6 @@ export async function createStage(
           glow: body.sheer ? 1 : 0.1 + 0.9 * (levelOf(body.id) ?? 1),
           isCaster: body.isLoose,
         })),
-      specks,
     })
   }
 
@@ -293,20 +311,7 @@ export async function createStage(
     let nearest = Infinity
     for (const body of bodies) {
       if (body.hidden || body.fade < 0.5) continue
-      const { turn, slide } = body
-      const from: Vector = [
-        ...turned(
-          ray.from[0] - body.x - slide[0],
-          ray.from[1] - body.y - slide[1],
-          -turn,
-        ),
-        ray.from[2] - body.z - body.lift - slide[2],
-      ]
-      const along: Vector = [
-        ...turned(ray.along[0], ray.along[1], -turn),
-        ray.along[2],
-      ]
-      const local = { from, along }
+      const local = into(modelMatrix(body), ray)
       if (enter(local, body.bounds).distance >= nearest) continue
       for (const part of body.parts) {
         const { distance } = enter(local, part.bounds)
@@ -337,7 +342,8 @@ export async function createStage(
     for (const id of ['floor', 'rug', 'north-wall', 'west-wall'])
       space.line(find(id).parts[0])
     for (const body of bodies) {
-      if (!body.sheer && !body.hidden) space.add(body, dyesOf(body))
+      if (!body.sheer && !body.hidden && !body.isLoose)
+        space.add(body, dyesOf(body))
       await pace()
     }
     renderer.fill(space.cells)
@@ -350,6 +356,13 @@ export async function createStage(
   return {
     find: (id: string): Actor => find(id),
     has: (id: string) => byId.has(id),
+    named: (start: string) =>
+      bodies.map(({ id }) => id).filter((id) => id.startsWith(start)),
+    isFull: space.isFull,
+    // Lights again everything whose name starts like this, where it now stands.
+    relight(name: string) {
+      for (const body of bodies) if (body.id.startsWith(name)) astray.add(body)
+    },
     walls: () => bodies.filter((body) => body.outward !== null),
     floaters: () => bodies.filter((body) => body.floats),
     lightUp,

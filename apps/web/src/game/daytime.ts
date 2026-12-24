@@ -72,6 +72,9 @@ export function createDaytime(
 
   return {
     toggleLamp: lamps.toggle,
+    daylight,
+    // 0 by day, 1 by night.
+    dark: () => dark,
 
     async open(report: (progress: number) => void) {
       tellTime()

@@ -104,6 +104,10 @@ const SOUNDS = {
     rustle(0.03, 3000, 0.7)
     tone({ from: 1100, to: 700, length: 0.03, wave: 'square', volume: 0.05 })
   },
+  squeak: () =>
+    [0, 0.09].forEach((delay) =>
+      tone({ from: 900, to: 1700, length: 0.08, delay, volume: 0.1 }),
+    ),
   rally: () => tone({ from: 420, to: 560, length: 0.07, volume: 0.12 }),
   point: () =>
     [587, 880].forEach((from, index) =>

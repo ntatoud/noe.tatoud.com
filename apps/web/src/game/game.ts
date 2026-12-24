@@ -1,3 +1,4 @@
+import { isJustIn, recall, remember } from '@/lib/memory'
 import { shapeOf } from '@/lib/shape'
 
 import type { Actor } from './actor'
@@ -12,9 +13,10 @@ import {
   straightOn,
   type Surface,
 } from './camera'
+import { createCompanion } from './companion'
 import { createDaytime } from './daytime'
 import { createAnimator, isCalm } from './effects'
-import { freeArea } from './free-area'
+import { clearing, freeArea } from './free-area'
 import { SHELL_SIZE } from './furniture'
 import { listen, type Point } from './input'
 import { createReader, OPEN_BOOK, SPREAD } from './open-book'
@@ -35,6 +37,7 @@ import {
   RADIO_VIEW,
   STATIONS,
   stationOf,
+  suggestion,
 } from './room'
 import type { Season } from './seasons/season'
 import { createSigns } from './signs'
@@ -63,6 +66,9 @@ function pixelSize() {
 const ARRIVAL = 600
 
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 }
+
+// Where a tap calls the dog.
+const GROUND = ['floor', 'rug', 'doormat']
 
 const placeOf = (path: string) => `/${path.split('/')[1]}`
 
@@ -112,7 +118,7 @@ export async function createGame(
   const weather = createWeather(season.weather)
   const particles = createParticles()
   const animator = createAnimator()
-  const { animate, wait } = animator
+  const { animate } = animator
   const reader = createReader(stage, animator)
   const daytime = createDaytime(stage, animator, season, hooks.isDark)
 
@@ -134,15 +140,31 @@ export async function createGame(
   })
 
   const walk = createWalk()
-  const signs = createSigns((spot) =>
-    spot === 'radio' ? RADIO_VIEW.sign : STATIONS[spot]?.sign,
-  )
+  const signs = createSigns((spot) => {
+    if (spot === 'dog') return isSuggesting ? companion.sign() : undefined
+    return spot === 'radio' ? RADIO_VIEW.sign : STATIONS[spot]?.sign
+  })
   // The Signs have to find their places again.
   let isPlanned = true
   // Nothing of the room is in sight.
   let isResting = false
   // The phone has been tilted.
   let isLeaning = false
+  // The dog waits next to a book.
+  let isSuggesting = false
+  let suggested = suggestion(recall())
+  let area: Rect = goalFree
+
+  const companion = createCompanion(stage, {
+    sight: () => ({ lens: lensOf(goal, goalFree, screenSize()), area }),
+    daylight: daytime.daylight,
+    dark: daytime.dark,
+    hearts: (at) => {
+      if (!isCalm()) particles.hearts(at, pixelsPerUnit())
+    },
+    snore: (at) => particles.snore(at),
+    suggest: showSuggestion,
+  })
 
   const isHome = () => path === '/'
   const station = () => STATIONS[placeOf(path)]
@@ -188,6 +210,28 @@ export async function createGame(
     focus()
   }
 
+  // The Sign of the dog says which book it waits next to.
+  function showSuggestion(isThere: boolean) {
+    isSuggesting = isThere
+    const sign = document.querySelector<HTMLAnchorElement>('[data-spot=dog]')
+    if (sign && isThere && suggested) {
+      sign.href = suggested.path
+      sign.querySelector('.sign-label')!.textContent = suggested.label
+      sign.querySelector('.sign-about')!.textContent = suggested.title
+    }
+    signs.measure()
+    isPlanned = isStale = true
+  }
+
+  // What the dog makes of where the visitor has gone.
+  function callDog() {
+    suggested = suggestion(recall())
+    if (isHome() && suggested) companion.lead(suggested.book)
+    else if (isHome() || station()) companion.attend()
+    else companion.wonder()
+    isStale = true
+  }
+
   // Everything that follows the camera.
   function focus() {
     lens = lensOf(eyePose(), free, screenSize())
@@ -218,6 +262,7 @@ export async function createGame(
     const place = station()
     reading = null
     goalFree = freeArea(shapeOf(), isHome())
+    area = clearing(shapeOf(), isHome())
     signs.measure()
     isPlanned = true
     if (radio.isOpen()) goal = radioPose()
@@ -293,6 +338,7 @@ export async function createGame(
     reflect(isFirst)
     jumpIfCalm()
     focus()
+    if (!isFirst) callDog()
   }
 
   function recenter() {
@@ -313,6 +359,12 @@ export async function createGame(
     play('zoom')
     aim()
     jumpIfCalm()
+    follow()
+  }
+
+  // The dog comes along, unless it is already there.
+  function follow() {
+    if (!isSuggesting) companion.attend()
   }
 
   // A sign that has no room to be seen gets the visitor to come closer.
@@ -352,19 +404,17 @@ export async function createGame(
     ((Math.min(free.width, free.height) / pose.span) * canvas.width) /
     innerWidth
 
-  async function pet() {
+  function pet() {
     void bark()
-    const head = stage.find('dog-head')
-    if (head.lift > 0) return
-    if (!isCalm()) particles.hearts([head.x, head.y, 26], pixelsPerUnit())
-    await animate(260, (t) => {
-      head.lift = t * 1.8
-    })
-    await wait(1500)
-    await animate(500, (t) => {
-      head.lift = 1.8 * (1 - t)
-    })
+    companion.pet()
   }
+
+  function throwDuck() {
+    play('squeak')
+    companion.throwDuck()
+  }
+
+  const DOG = stage.named('dog')
 
   const switches: Record<string, () => unknown> = {
     lamp: () => daytime.toggleLamp('lamp'),
@@ -372,9 +422,10 @@ export async function createGame(
     clock: daytime.passDay,
     radio: useRadio,
     'radio-needle': useRadio,
-    dog: pet,
-    'dog-head': pet,
+    duck: throwDuck,
   }
+
+  const switchOf = (id: string) => (id.startsWith('dog') ? pet : switches[id])
 
   async function hop(id: string) {
     const body = stage.find(id)
@@ -416,25 +467,34 @@ export async function createGame(
 
   function tap(point: Point) {
     if (document.querySelector('.panel[data-arriving]')) return
-    const id = stage.pick(lens.rayAt(point.x, point.y))?.id ?? ''
-    if (id in switches) {
+    const hit = stage.pick(lens.rayAt(point.x, point.y))
+    const id = hit?.id ?? ''
+    const use = switchOf(id)
+    if (use) {
       play('click')
-      void switches[id]()
+      void use()
+      isStale = true
       return
     }
     if (radio.isOpen()) {
       recenter()
       return
     }
+    if (hit && isHome() && GROUND.includes(id)) {
+      companion.call(hit.at)
+      isStale = true
+      return
+    }
     const target = stationOf(id)
-    if (target && target === placeOf(path)) useHere(id)
+    if (isSuggesting && id === suggested?.book) hooks.go(suggested.path)
+    else if (target && target === placeOf(path)) useHere(id)
     else if (target) hooks.go(target)
     else if (!isHome()) hooks.go(parentOf(path))
   }
 
   // What lights up: a whole station from afar, one of its objects up close.
   function groupOf(id: string): readonly string[] {
-    if (id.startsWith('dog')) return ['dog', 'dog-head']
+    if (id.startsWith('dog')) return DOG
     if (id.startsWith('radio')) return ['radio', 'radio-needle']
     if (id in switches) return [id]
     if (radio.isOpen()) return []
@@ -500,8 +560,11 @@ export async function createGame(
         goNext(dx)
         return
       }
-      if (walk.release()) play('zoom')
+      const isElsewhere = walk.release()
       aim()
+      if (!isElsewhere) return
+      play('zoom')
+      follow()
     },
     slide(dx, dy) {
       if (!isHome() || radio.isOpen()) return
@@ -596,8 +659,6 @@ export async function createGame(
   function live() {
     beat += 1
     daytime.beat(beat, radio.isPlaying())
-    const dog = stage.find('dog')
-    dog.squash = 1 + Math.sin(beat / 4) * 0.025
     for (const body of stage.floaters()) body.lift = 1 + Math.sin(beat / 7)
     if (beat % 6 === 0) {
       const { x, y, z } = stage.find('mug')
@@ -625,7 +686,8 @@ export async function createGame(
       focus()
     }
     const isOpening = clearView(seconds)
-    const isAnimating = animator.isBusy() || particles.isBusy()
+    const isDogMoving = !isQuiet() && companion.update(seconds)
+    const isAnimating = animator.isBusy() || particles.isBusy() || isDogMoving
     animator.update(now)
 
     const isBeat = !isQuiet() && now - lastBeat > 90
@@ -641,7 +703,8 @@ export async function createGame(
     stage.draw({
       lens,
       ...daytime.lighting(),
-      marked,
+      lantern: companion.lantern(),
+      marked: isSuggesting ? new Set([...marked, suggested!.book]) : marked,
       sky: [pose.yaw * 3, pose.pitch * -3, beat / 6],
       specks: isCalm()
         ? particles.specks()
@@ -650,13 +713,16 @@ export async function createGame(
     if (isHome()) hangSigns(isTravelling)
   }
 
+  // That of the dog is only for where its book is in view, and there it comes first.
+  function wantedSigns() {
+    const spots = isOnFoot() ? walk.spots() : ALL_SPOTS
+    return spots.includes('/blog') ? ['dog', ...spots] : spots
+  }
+
   function hangSigns(isTravelling: boolean) {
     if (isTravelling || isPlanned) {
       isPlanned = false
-      signs.plan(
-        lensOf(goal, goalFree, screenSize()),
-        isOnFoot() ? walk.spots() : ALL_SPOTS,
-      )
+      signs.plan(lensOf(goal, goalFree, screenSize()), wantedSigns())
     }
     signs.hang(lens)
   }
@@ -687,6 +753,7 @@ export async function createGame(
     'toggle',
     () => {
       goalFree = freeArea(shapeOf(), isHome())
+      area = clearing(shapeOf(), isHome())
       signs.measure()
       isPlanned = true
       jumpIfCalm()
@@ -720,7 +787,11 @@ export async function createGame(
       isStale = true
     },
     async start(report: (progress: number) => void) {
+      const isBack = isJustIn() && Boolean(recall().hasMet)
       await daytime.open(report)
+      if (isBack && isHome()) companion.greet(suggested?.book)
+      else callDog()
+      remember({ hasMet: true })
       void prepareBark()
       canvas.dataset.ready = ''
       isStale = true

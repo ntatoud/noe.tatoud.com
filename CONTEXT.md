@@ -69,6 +69,10 @@ _Avoid_: trophy, icon
 How the date dresses the site: spring, summer, autumn, winter, and three occasions that interrupt them, Halloween, Christmas and Noé's birthday (June 15). It changes the primary color, the sky, the soft furnishings of the Room, its decor and what the dog wears. Light and dark exist in every Season.
 _Avoid_: theme (that is light or dark), event (an Event is where a Talk is given)
 
+**Dog**:
+The chihuahua that lives in the Room. It naps in the sun, comes where one taps, brings the duck back, follows the visitor from Stop to Stop, and waits next to a book: the one marked `startHere` on a first visit, then the one left unfinished. It only shows the way; what it leads to is always reached without it.
+_Avoid_: pet, mascot, companion (that is its code, `game/companion.ts`)
+
 **Channel**:
 One of the radio's frequencies, with its own synthesized music. Between two Channels there is only static. The radio is not a Station: it has no page, only controls on the home page.
 _Avoid_: station (a Station is a place in the Room), track, playlist

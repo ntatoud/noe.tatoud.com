@@ -4,6 +4,7 @@ import '@/features/games/comet-rally.webp'
 import '@/styles/index.css'
 import { createGame, type Game } from '@/game/game'
 import { loadSeason } from '@/game/seasons'
+import { followReading, keepPlace, openBookmark } from '@/lib/bookmark'
 import { createLoader } from '@/lib/loader'
 import type { SeasonName } from '@/lib/season'
 import { shapeOf } from '@/lib/shape'
@@ -151,7 +152,18 @@ function rest() {
   game?.rest(isCovered)
 }
 
-document.addEventListener('scroll', rest, { capture: true, passive: true })
+document.addEventListener(
+  'scroll',
+  () => {
+    rest()
+    followReading(scroller())
+  },
+  { capture: true, passive: true },
+)
+// The last thing a phone tells about a page it closes.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) keepPlace(location.pathname)
+})
 addEventListener('resize', rest)
 
 // A page restored from the back/forward cache may predate the last theme change.
@@ -271,6 +283,8 @@ const scroller = () =>
   document.scrollingElement ??
   root
 
+openBookmark(scroller())
+
 function markCurrentPlace(path: string) {
   for (const link of document.querySelectorAll('[data-slot=hud-nav] a')) {
     const href = link.getAttribute('href') ?? ''
@@ -306,6 +320,7 @@ async function showPage(event: NavigateEvent, from: string, path: string) {
     markCurrentPlace(path)
     setUpPage()
     game?.visit(path)
+    openBookmark(scroller())
     rest()
     moveFocus(from)
   } catch {
@@ -326,6 +341,7 @@ window.navigation?.addEventListener('navigate', (event) => {
     isPage(url)
   ) {
     const from = location.pathname
+    keepPlace(from)
     event.intercept({
       focusReset: 'manual',
       handler: () => showPage(event, from, url.pathname),

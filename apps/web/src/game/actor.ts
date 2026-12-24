@@ -1,4 +1,5 @@
 import type { Part, Vector } from './parts'
+import type { Ball, Mat4 } from './renderer'
 
 export type Actor = {
   id: string
@@ -21,12 +22,25 @@ export type Actor = {
   slide: Vector
   squash: number
   scale: number
+  // Where it is and how it is turned, for a bone: it replaces all of the above.
+  matrix: Mat4 | null
+  // The shadow it throws, simpler than itself and in its own axes.
+  casts: readonly Ball[] | null
 }
 
 type Place = Partial<
   Pick<
     Actor,
-    'x' | 'y' | 'z' | 'turn' | 'outward' | 'sheer' | 'hidden' | 'floats'
+    | 'x'
+    | 'y'
+    | 'z'
+    | 'turn'
+    | 'outward'
+    | 'sheer'
+    | 'hidden'
+    | 'floats'
+    | 'matrix'
+    | 'casts'
   >
 >
 
@@ -50,5 +64,7 @@ export const fixture = (
   slide: [0, 0, 0],
   squash: 1,
   scale: 1,
+  matrix: null,
+  casts: null,
   ...place,
 })
