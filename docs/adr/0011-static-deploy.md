@@ -1,5 +1,7 @@
 # ADR-0011: the site deploys as static files only
 
+> Amended by ADR-0017: three functions keep the stars of the visitors. No page depends on them.
+
 Netlify publishes `apps/web/dist/client` and nothing else, plus the markdown-negotiation edge function (ADR-0009). There is no serverless function: `@netlify/vite-plugin-tanstack-start` is removed, and with it the catch-all `server.mjs` handler it generated, `netlify.toml`'s `[functions]` block and `pnpm-workspace.yaml`'s `publicHoistPattern`.
 
 ## Why

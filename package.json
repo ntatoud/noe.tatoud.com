@@ -13,6 +13,9 @@
     "fallow": "fallow",
     "postinstall": "lefthook install"
   },
+  "dependencies": {
+    "@ntatoud/sky": "workspace:*"
+  },
   "devDependencies": {
     "@netlify/edge-functions": "catalog:",
     "@shadcn/lint": "catalog:",
