@@ -21,6 +21,7 @@ import {
   type Speck,
   type Veil,
 } from './renderer'
+import type { SkyView } from './sky'
 import { createSpace, dyeOf } from './space'
 
 type Body = Actor & {
@@ -278,6 +279,7 @@ export async function createStage(
     lantern: Lantern
     marked: ReadonlySet<string>
     sky: readonly [x: number, y: number, time: number]
+    heavens: SkyView
     specks: readonly Speck[]
   }) {
     const { lens, dark, marked, levelOf } = options
@@ -326,12 +328,21 @@ export async function createStage(
     return best as Hit | null
   }
 
+  let sky: Parameters<typeof renderer.hang> = [[], new Set(), null]
+
+  // The stars of the visitors, and which of them are here now.
+  function hang(...stars: typeof sky) {
+    sky = stars
+    return renderer.hang(...sky)
+  }
+
   canvas.addEventListener('webglcontextlost', (event) => event.preventDefault())
   canvas.addEventListener('webglcontextrestored', async () => {
     renderer = createRenderer(context, plain)
     atlas = renderer.load(bodies.map((body) => body.parts))
     renderer.resize(size.width, size.height)
     await lightUp(sun)
+    await renderer.hang(...sky)
   })
 
   async function lightUp(
@@ -371,6 +382,9 @@ export async function createStage(
     weigh: (id: string, isThere: boolean) => weigh(find(id), isThere),
     repaint,
     draw,
+    hang,
+    fall: (...falling: Parameters<typeof renderer.fall>) =>
+      renderer.fall(...falling),
     pick,
     resize(width: number, height: number) {
       Object.assign(size, { width, height })

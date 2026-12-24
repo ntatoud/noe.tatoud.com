@@ -1,3 +1,5 @@
+import type { Star } from '@ntatoud/sky/star'
+
 import { isJustIn, recall, remember } from '@/lib/memory'
 import { shapeOf } from '@/lib/shape'
 
@@ -18,6 +20,7 @@ import { createDaytime } from './daytime'
 import { createAnimator, isCalm } from './effects'
 import { clearing, freeArea } from './free-area'
 import { SHELL_SIZE } from './furniture'
+import { createHeavens } from './heavens'
 import { listen, type Point } from './input'
 import { createReader, OPEN_BOOK, SPREAD } from './open-book'
 import { createPacer } from './pace'
@@ -65,6 +68,8 @@ function pixelSize() {
 // How long a page opened from the room ignores the pointer, in milliseconds.
 const ARRIVAL = 600
 
+const SKY = '/sky'
+
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 }
 
 // Where a tap calls the dog.
@@ -78,6 +83,8 @@ type Hooks = {
   isDark: () => boolean
   toggleTheme: () => void
   go: (path: string) => void
+  // On the page of the sky: a place in it, and the star that is already there.
+  pointAtSky: (at: { x: number; y: number; star: Star | null }) => void
   // Once the visitor walks around.
   leaveIntroduction: () => void
 }
@@ -133,6 +140,7 @@ export async function createGame(
   const animator = createAnimator()
   const { animate } = animator
   const reader = createReader(stage, animator)
+  const heavens = createHeavens(stage, canvas)
   const daytime = createDaytime(stage, animator, season, hooks.isDark)
 
   let path = '/'
@@ -211,7 +219,7 @@ export async function createGame(
     return {
       ...pose,
       yaw: pose.yaw - tilt.lean.across * 11,
-      pitch: clamp(pose.pitch + tilt.lean.up * 8, 2, 84),
+      pitch: clamp(pose.pitch + tilt.lean.up * 8, Math.min(2, pose.pitch), 84),
     }
   }
 
@@ -220,6 +228,7 @@ export async function createGame(
     if (!isCalm()) return
     pose = { ...goal }
     free = goalFree
+    heavens.follow(1)
     focus()
   }
 
@@ -287,7 +296,14 @@ export async function createGame(
       goalFree = rect
       goal = straightOn(surface, rect)
     } else goal = pagePose()
+    lookUp()
     showStop()
+  }
+
+  // The stars spread out over what the camera is going to leave of the sky.
+  function lookUp() {
+    const next = lensOf(goal, goalFree, screenSize())
+    heavens.aim(shapeOf(), next, path === SKY)
   }
 
   // The dots under the room.
@@ -478,6 +494,17 @@ export async function createGame(
       hooks.go(document.path === path ? parentOf(path) : document.path)
   }
 
+  // From the room it leads to the page of the sky, and there to a place in it.
+  function reachUp(point: Point) {
+    if (isHome()) {
+      hooks.go(SKY)
+      return true
+    }
+    const at = path === SKY ? heavens.at(point, daytime.dark()) : null
+    if (at) hooks.pointAtSky(at)
+    return at !== null
+  }
+
   function tap(point: Point) {
     if (document.querySelector('.panel[data-arriving]')) return
     const hit = stage.pick(lens.rayAt(point.x, point.y))
@@ -498,6 +525,7 @@ export async function createGame(
       isStale = true
       return
     }
+    if (!hit && reachUp(point)) return
     const target = stationOf(id)
     if (isSuggesting && id === suggested?.book) hooks.go(suggested.path)
     else if (target && target === placeOf(path)) useHere(id)
@@ -635,6 +663,7 @@ export async function createGame(
       width: between(free.width, goalFree.width),
       height: between(free.height, goalFree.height),
     }
+    heavens.follow(t)
     return true
   }
 
@@ -687,6 +716,21 @@ export async function createGame(
   // A still picture around the text of a document, which is what the visitor is here for.
   const isQuiet = () => isCalm() || (reading !== null && documentAt(path))
 
+  // Up there, a flake would pass for the star of somebody.
+  const specks = () =>
+    isCalm() || path === SKY
+      ? particles.specks()
+      : [...weather(beat * 0.09), ...particles.specks()]
+
+  // Each of them has to move, whether another does or not.
+  const moveThings = (seconds: number) =>
+    [
+      !isQuiet() && companion.update(seconds),
+      heavens.update(seconds),
+      animator.isBusy(),
+      particles.isBusy(),
+    ].includes(true)
+
   function frame(now: number) {
     if (isResting) return
     requestAnimationFrame(frame)
@@ -699,8 +743,7 @@ export async function createGame(
       focus()
     }
     const isOpening = clearView(seconds)
-    const isDogMoving = !isQuiet() && companion.update(seconds)
-    const isAnimating = animator.isBusy() || particles.isBusy() || isDogMoving
+    const isAnimating = moveThings(seconds)
     animator.update(now)
 
     const isBeat = !isQuiet() && now - lastBeat > 90
@@ -719,9 +762,13 @@ export async function createGame(
       lantern: companion.lantern(),
       marked: isSuggesting ? new Set([...marked, suggested!.book]) : marked,
       sky: [pose.yaw * 3, pose.pitch * -3, beat / 6],
-      specks: isCalm()
-        ? particles.specks()
-        : [...weather(beat * 0.09), ...particles.specks()],
+      heavens: heavens.view(
+        pose,
+        lens,
+        beat * 0.09,
+        shapeOf() === 'wide' && isHome(),
+      ),
+      specks: specks(),
     })
     if (isHome()) hangSigns(isTravelling)
   }
@@ -743,6 +790,7 @@ export async function createGame(
     aim()
     pose = { ...goal }
     free = goalFree
+    heavens.follow(1)
     focus()
     isStale = true
   }
@@ -762,6 +810,7 @@ export async function createGame(
     () => {
       goalFree = freeArea(shapeOf(), isHome())
       area = clearing(shapeOf(), isHome())
+      lookUp()
       signs.measure()
       isPlanned = true
       jumpIfCalm()
@@ -778,6 +827,22 @@ export async function createGame(
     walkBy,
     approach,
     toggleTilt: tilt.toggle,
+    async hang(...stars: Parameters<typeof heavens.hang>) {
+      await heavens.hang(...stars)
+      isStale = true
+    },
+    mark(...star: Parameters<typeof heavens.mark>) {
+      heavens.mark(...star)
+      isStale = true
+    },
+    // Somebody has just hung it: it falls into place, and the dog sees it too.
+    drop(star: Star) {
+      const at = heavens.drop(star, lens)
+      if (isResting) return
+      companion.notice(at)
+      play('star')
+      isStale = true
+    },
     rest(next: boolean) {
       if (next === isResting) return
       isResting = next

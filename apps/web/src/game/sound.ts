@@ -104,6 +104,19 @@ const SOUNDS = {
     rustle(0.03, 3000, 0.7)
     tone({ from: 1100, to: 700, length: 0.03, wave: 'square', volume: 0.05 })
   },
+  // A star coming down, and the place where it stays.
+  star: () => {
+    tone({ from: 2400, to: 700, length: 1.5, wave: 'sine', volume: 0.05 })
+    ;[1318, 1976, 2637].forEach((from, index) =>
+      tone({
+        from,
+        length: 1.1,
+        wave: 'sine',
+        volume: 0.07,
+        delay: 1.55 + index * 0.09,
+      }),
+    )
+  },
   squeak: () =>
     [0, 0.09].forEach((delay) =>
       tone({ from: 900, to: 1700, length: 0.08, delay, volume: 0.1 }),

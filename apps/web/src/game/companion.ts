@@ -96,6 +96,8 @@ export function createCompanion(stage: Stage, view: View) {
   const pose: Posture = { ...POSTURES.nap }
   let posture: Posture = POSTURES.nap
   let gaze: (() => readonly number[]) | null = null
+  // Something up there that it cannot help looking at, and until when.
+  let sighting: { at: Vector; until: number } | null = null
   let tilt = 0
   // From 0 to 1: how much its tail wags.
   let mood = 0
@@ -530,7 +532,8 @@ export function createCompanion(stage: Stage, view: View) {
 
   function lookAround(seconds: number) {
     const isUp = Math.abs(posture.roll) < 1
-    const target = isUp ? gaze?.() : undefined
+    if (sighting && time > sighting.until) sighting = null
+    const target = isUp ? (sighting?.at ?? gaze?.()) : undefined
     let [yaw, look] = [0, 0]
     if (target) {
       const from: Spot = [head[12], head[13]]
@@ -672,6 +675,10 @@ export function createCompanion(stage: Stage, view: View) {
     lead: (id: string) => run(lead(id)),
     attend: () => run(attend()),
     wonder: () => run(wonder()),
+    notice(at: Vector) {
+      sighting = { at, until: time + 3.2 }
+      mood = Math.max(mood, 0.6)
+    },
     // The visitor is back: it was waiting at the other end of the room, with the duck.
     greet(book?: string) {
       const far = firstSeen((spot) => -gap(spot, visitor() as unknown as Spot))

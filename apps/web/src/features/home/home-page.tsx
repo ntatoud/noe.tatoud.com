@@ -39,6 +39,7 @@ export function HomePage({
       ),
     },
     { to: '/contact', label: 'Contact', about: 'Email and social networks' },
+    { to: '/sky', label: 'Sky', about: 'Every star was hung by a visitor' },
     {
       to: '/styleguide',
       label: 'Nova',

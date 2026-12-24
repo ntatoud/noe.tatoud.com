@@ -182,6 +182,39 @@ async function checkSigns(browser: Browser, size: readonly [number, number]) {
   await page.context().close()
 }
 
+// Hung for the check only, in a sky that no server keeps.
+const STARS = ['tqkgtx.b2lj.spark.~', 'tqkgty.k0c5.compass.~blog']
+const NEW_STAR = 'tqkguz.9ga2.spark.~sky'
+
+// A star can be hung, and without a server the sky is still there.
+async function checkSky(browser: Browser, isUp: boolean) {
+  const where = `the sky, server ${isUp ? 'up' : 'down'}`
+  const page = await open(browser, [360, 640], '/sky', async (blank) => {
+    await blank.route('**/sky.txt', (route) =>
+      route.fulfill({ body: STARS.join('\n') }),
+    )
+    await blank.route('**/api/**', (route) => {
+      const isStar = route.request().url().endsWith('/star')
+      const json = isStar ? { name: NEW_STAR } : { stars: [], here: [] }
+      return isUp ? route.fulfill({ json }) : route.abort()
+    })
+  })
+  const rows = page.locator('.star-row')
+  await rows.nth(STARS.length - 1).waitFor()
+  const button = page.locator('[data-slot=sky-form] button')
+  const place = await button.boundingBox()
+  const nav = await page.locator('.hud-nav').boundingBox()
+  if (!place || !nav || place.y + place.height > nav.y)
+    problems.push(`${where}: the button is not on screen on arrival`)
+  await button.click()
+  await page.locator('.sky-caption:not(:empty)').waitFor()
+  const count = await rows.count()
+  const isHung = await page.locator('[data-slot=sky-own]').isVisible()
+  if (isHung !== isUp || count !== STARS.length + Number(isUp))
+    problems.push(`${where}: ${count} stars, hung: ${isHung}`)
+  await page.context().close()
+}
+
 async function checkRest(browser: Browser, size: readonly [number, number]) {
   const page = await open(browser, size, POST, (blank) =>
     blank.addInitScript(() => {
@@ -224,6 +257,8 @@ const browser = await chromium.launch({
 
 const jobs = [
   () => checkWeight(browser),
+  () => checkSky(browser, true),
+  () => checkSky(browser, false),
   () => checkRest(browser, [390, 844]),
   () => checkRest(browser, [1440, 900]),
   ...PHONES.map((size) => () => checkSigns(browser, size)),
