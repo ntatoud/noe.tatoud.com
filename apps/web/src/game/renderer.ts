@@ -73,7 +73,8 @@ const INK_FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D u_color;
 uniform sampler2D u_data;
-uniform sampler2D u_depth;
+// Without a precision a sampler is lowp: Safari then draws steps of depth as outlines.
+uniform highp sampler2D u_depth;
 uniform vec2 u_range;
 uniform float u_plain;
 uniform vec3 u_sky;
