@@ -99,8 +99,20 @@ const rectOf = (panel: HTMLElement): Rect => ({
 
 export type Game = Awaited<ReturnType<typeof createGame>>
 
+// Gives the canvas its size on the page, and answers how many pixels of the room fit in it.
+function fit(canvas: HTMLCanvasElement) {
+  const pixel = pixelSize()
+  const width = Math.ceil(innerWidth / pixel)
+  const height = Math.ceil(innerHeight / pixel)
+  canvas.style.width = `${width * pixel}px`
+  canvas.style.height = `${height * pixel}px`
+  return { width, height }
+}
+
 async function furnish(canvas: HTMLCanvasElement, season: Season) {
   const pace = createPacer()
+  // Before anything is drawn: later on, a new size blocks the page until the shaders are compiled.
+  Object.assign(canvas, fit(canvas))
   const actors: Actor[] = []
   for (const build of BUILDERS) {
     actors.push(...build(season))
@@ -115,6 +127,7 @@ export async function createGame(
   hooks: Hooks,
 ) {
   const stage = await furnish(canvas, season)
+  const pace = createPacer()
   const weather = createWeather(season.weather)
   const particles = createParticles()
   const animator = createAnimator()
@@ -725,11 +738,7 @@ export async function createGame(
   }
 
   function resize() {
-    const pixel = pixelSize()
-    const width = Math.ceil(innerWidth / pixel)
-    const height = Math.ceil(innerHeight / pixel)
-    canvas.style.width = `${width * pixel}px`
-    canvas.style.height = `${height * pixel}px`
+    const { width, height } = fit(canvas)
     stage.resize(width, height)
     aim()
     pose = { ...goal }
@@ -738,7 +747,9 @@ export async function createGame(
     isStale = true
   }
 
+  await pace()
   resize()
+  await pace()
   addEventListener('resize', resize)
   // The Signs are wider in their own font.
   void document.fonts.ready.then(() => {

@@ -373,8 +373,9 @@ export async function createStage(
     draw,
     pick,
     resize(width: number, height: number) {
-      size.width = canvas.width = width
-      size.height = canvas.height = height
+      Object.assign(size, { width, height })
+      if (canvas.width !== width) canvas.width = width
+      if (canvas.height !== height) canvas.height = height
       renderer.resize(width, height)
     },
   }

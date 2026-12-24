@@ -2,6 +2,7 @@ import { type createAnimator, isCalm } from './effects'
 import { clock, windowParts } from './furniture'
 import { createLamps } from './lamps'
 import { type Daylight, daylightAt, wayOf, WINDOW } from './light'
+import { createPacer } from './pace'
 import type { Vector } from './parts'
 import type { Veil } from './renderer'
 import type { Season } from './seasons/season'
@@ -77,7 +78,9 @@ export function createDaytime(
     dark: () => dark,
 
     async open(report: (progress: number) => void) {
+      const pace = createPacer()
       tellTime()
+      await pace()
       await stage.lightUp(daylight().sun, report)
       void animate(SUNRISE, (t) => {
         rise = 1 - (1 - t) ** 3

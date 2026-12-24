@@ -880,7 +880,8 @@ const span = ROOM.y + WALL * 2
 // Floor and walls come first: the renderer leaves them without an outline.
 export const SHELL_SIZE = 5
 
-export const furniture = (season: Season): Actor[] => [
+// Three steps, as each of them takes a while.
+export const shell = (season: Season): Actor[] => [
   fixture('floor', floor()),
   fixture('north-wall', northWall(), { outward: OUT.north }),
   fixture('west-wall', wall(-WALL, -WALL, WALL, span), { outward: OUT.west }),
@@ -888,6 +889,9 @@ export const furniture = (season: Season): Actor[] => [
   fixture('south-wall', wall(0, ROOM.y, ROOM.x, WALL), { outward: OUT.south }),
   fixture('window', windowParts(season), { outward: OUT.north }),
   fixture('door', door(), { outward: OUT.north }),
+]
+
+export const hangings = (season: Season): Actor[] => [
   fixture('doormat', doormat()),
   fixture('mailbox', mailbox(), { outward: OUT.north }),
   fixture('poster', poster(), { outward: OUT.north }),
@@ -898,6 +902,9 @@ export const furniture = (season: Season): Actor[] => [
   fixture('star-chart', chart(), { outward: OUT.east }),
   fixture('pictures', pictures(), { outward: OUT.south }),
   fixture('rug', rug(season.fabric)),
+]
+
+export const furniture = (season: Season): Actor[] => [
   fixture('bookcase', bookcase()),
   fixture('old-books', oldBooks()),
   fixture('desk', desk()),
