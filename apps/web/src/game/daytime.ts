@@ -48,6 +48,9 @@ export function createDaytime(
   let isNight = isDark()
   let dark = isNight ? 1 : 0
   let painted = -1
+  // How dark a post wants it, whatever the visitor has chosen, and whether that is still to be seen.
+  let held: number | null = null
+  let isHeld = false
 
   const turns = () => wayOf(hourOf(new Date())) + ahead
 
@@ -65,7 +68,7 @@ export function createDaytime(
 
   // The page keeps its own sky: the other one is drawn over it.
   function veil(): Veil {
-    if (!isPassing) return NO_VEIL
+    if (!isPassing && !isHeld) return NO_VEIL
     const [r, g, b] = dark > 0.5 ? [0.04, 0.05, 0.14] : [0.56, 0.7, 0.92]
     const cover = Math.abs(dark - (isDark() ? 1 : 0)) * 0.94
     return [r * cover, g * cover, b * cover, cover]
@@ -76,6 +79,11 @@ export function createDaytime(
     daylight,
     // 0 by day, 1 by night.
     dark: () => dark,
+
+    hold(night: number | null) {
+      held = night
+      if (night !== null) isHeld = true
+    },
 
     async open(report: (progress: number) => void) {
       const pace = createPacer()
@@ -101,15 +109,22 @@ export function createDaytime(
     update(seconds: number) {
       tellTime()
       const isOther = Math.floor(turns()) % 2 === 1
-      if (isNight !== (isDark() !== isOther)) {
+      const isWanted = held === null ? isDark() !== isOther : held > 0.5
+      if (isNight !== isWanted) {
         isNight = !isNight
         lamps.nightfall(isNight)
       }
       const isSwitching = lamps.update(seconds)
-      const target = isNight ? 1 : 0
-      if (dark === target) return isSwitching
+      const target = held ?? (isNight ? 1 : 0)
+      if (dark === target) {
+        isHeld = held !== null
+        return isSwitching
+      }
       const step = isCalm() ? 1 : seconds / FADE
-      dark = dark < target ? Math.min(1, dark + step) : Math.max(0, dark - step)
+      dark =
+        dark < target
+          ? Math.min(target, dark + step)
+          : Math.max(target, dark - step)
       return true
     },
 

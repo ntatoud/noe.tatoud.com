@@ -27,6 +27,22 @@ const headValue = (html: string, marker: string) => {
   return values.length === 1 ? values[0] : undefined
 }
 
+// What a scene can look at besides a Station (`lib/scenes.ts`).
+const VIEWS = ['room', 'sheet']
+
+// A scene of a post that would do nothing, or look at nothing, once its text is edited.
+function lostScenes(html: string, paths: ReadonlySet<string>) {
+  const written = /\bdata-scenes="([^"]*)"/.exec(html)?.[1]
+  if (!written) return []
+  const scenes: { at: string; look?: string }[] = JSON.parse(
+    written.replaceAll('&quot;', '"').replaceAll('&amp;', '&'),
+  )
+  return scenes.flatMap(({ at, look = 'room' }) => [
+    ...(html.includes(`id="${at}"`) ? [] : [`no heading is called ${at}`]),
+    ...(VIEWS.includes(look) || paths.has(look) ? [] : [`${look} is no page`]),
+  ])
+}
+
 const app = new URL('../', import.meta.url)
 const client = new URL('dist/client/', app)
 const file = (relative: string) => fileURLToPath(new URL(relative, client))
@@ -39,7 +55,9 @@ const forbidden = FORBIDDEN_PATHS.filter((name) =>
 
 // A page's head must name the page itself, not a parent route's page.
 const pages = sitePages(await readContentPages(), STATIC_PAGES)
+const paths = new Set(pages.map(({ path }) => path))
 const wrongMeta: string[] = []
+const wrongScenes: string[] = []
 
 for (const { path, ogImage, markdown } of pages) {
   // `/blog.html`: Netlify would redirect `/blog` to `/blog/` for a `/blog/index.html`.
@@ -56,6 +74,8 @@ for (const { path, ogImage, markdown } of pages) {
     )) {
       if (!existsSync(file(src))) missing.push(`${src} (image of ${html})`)
     }
+    for (const problem of lostScenes(document, paths))
+      wrongScenes.push(`${html}: ${problem}`)
     const expected = {
       'rel="canonical"': SITE_URL + path,
       'property="og:url"': SITE_URL + path,
@@ -89,11 +109,7 @@ const fullPaths =
     .exec(routeTree)?.[1]
     ?.match(/'[^']*'/g)
     ?.map((key) => key.slice(1, -1).replace(/(.)\/$/, '$1')) ?? []
-const covered = new Set([
-  ...pages.map((page) => page.path),
-  ...FILE_ROUTES,
-  '/404',
-])
+const covered = new Set([...paths, ...FILE_ROUTES, '/404'])
 const uncovered = fullPaths.filter((route) => {
   if (!route.includes('$')) return !covered.has(route)
   const pattern = new RegExp(`^${route.replace(/\$[^/]*/g, '[^/]+')}$`)
@@ -105,11 +121,13 @@ if (
   missing.length > 0 ||
   forbidden.length > 0 ||
   wrongMeta.length > 0 ||
+  wrongScenes.length > 0 ||
   uncovered.length > 0
 ) {
   for (const name of missing) console.error(`missing: dist/client/${name}`)
   for (const name of forbidden) console.error(`unexpected: ${name}`)
   for (const message of wrongMeta) console.error(`wrong meta: ${message}`)
+  for (const message of wrongScenes) console.error(`wrong scene: ${message}`)
   for (const route of uncovered) {
     console.error(`not in the Page Inventory: route ${route}`)
   }

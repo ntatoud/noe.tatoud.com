@@ -17,6 +17,7 @@ import {
 } from './camera'
 import { createCompanion } from './companion'
 import { createDaytime } from './daytime'
+import { blendDials, type Dials, gapBetween, WHOLE } from './dials'
 import { createAnimator, isCalm } from './effects'
 import { clearing, freeArea } from './free-area'
 import { SHELL_SIZE } from './furniture'
@@ -78,6 +79,17 @@ const GROUND = ['floor', 'rug', 'doormat']
 const placeOf = (path: string) => `/${path.split('/')[1]}`
 
 const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/'
+
+// What a post asks of the room while it is read.
+export type Direction = {
+  pose: Pose
+  dials: Dials
+  // The Station it looks at, for what stands in the way.
+  place: string
+}
+
+// Whether the post on screen drives the room (`lib/scenes.ts`).
+const hasScenes = () => document.querySelector('[data-scenes]') !== null
 
 type Hooks = {
   isDark: () => boolean
@@ -175,6 +187,8 @@ export async function createGame(
   let isSuggesting = false
   let suggested = suggestion(recall())
   let area: Rect = goalFree
+  let direction: Direction | null = null
+  let dials = WHOLE
 
   const companion = createCompanion(stage, {
     sight: () => ({ lens: lensOf(goal, goalFree, screenSize()), area }),
@@ -188,7 +202,7 @@ export async function createGame(
   })
 
   const isHome = () => path === '/'
-  const station = () => STATIONS[placeOf(path)]
+  const station = () => STATIONS[direction?.place ?? placeOf(path)]
   const isOnFoot = () => shapeOf() !== 'wide'
 
   function homePose(): Pose {
@@ -200,6 +214,8 @@ export async function createGame(
 
   // Next to the text rather than under it.
   function pagePose(): Pose {
+    if (direction) return { ...direction.pose }
+    if (hasScenes()) return { ...OVERVIEW }
     const isBook = documentAt(path)?.cover !== undefined
     return { ...(isBook ? OPEN_BOOK : (station()?.pose ?? LOST)) }
   }
@@ -263,7 +279,7 @@ export async function createGame(
 
   // The furniture shows which document is open.
   function reflect(isFirst: boolean) {
-    const open = documentAt(path)
+    const open = hasScenes() ? undefined : documentAt(path)
     for (const { id } of DOCUMENTS)
       if (id.startsWith('tape:')) stage.find(id).hidden = open?.id === id
     if (open?.cover !== undefined) void read(open.id, open.cover, isFirst)
@@ -354,6 +370,7 @@ export async function createGame(
     const isDeeper = next.length > path.length
     comeFrom(path)
     path = next
+    direction = null
     marked = new Set()
     canvas.dataset.place = isHome() ? 'room' : 'station'
     if (isHome() && isRadioNext) radio.open()
@@ -505,9 +522,16 @@ export async function createGame(
     return at !== null
   }
 
+  // Around a text that drives the room, only what the text is about: a tap must not close it.
+  function touched({ x, y }: Point) {
+    const hit = stage.pick(lens.rayAt(x, y))
+    if (!direction) return hit
+    return hit && dials.folds === 1 && hit.id.endsWith('lamp') ? hit : null
+  }
+
   function tap(point: Point) {
     if (document.querySelector('.panel[data-arriving]')) return
-    const hit = stage.pick(lens.rayAt(point.x, point.y))
+    const hit = touched(point)
     const id = hit?.id ?? ''
     const use = switchOf(id)
     if (use) {
@@ -525,7 +549,7 @@ export async function createGame(
       isStale = true
       return
     }
-    if (!hit && reachUp(point)) return
+    if (!hit && (direction || reachUp(point))) return
     const target = stationOf(id)
     if (isSuggesting && id === suggested?.book) hooks.go(suggested.path)
     else if (target && target === placeOf(path)) useHere(id)
@@ -555,7 +579,7 @@ export async function createGame(
   const tip = document.querySelector<HTMLElement>('[data-slot=room-tip]')
 
   function hover(point: Point | null) {
-    const hit = point && stage.pick(lens.rayAt(point.x, point.y))
+    const hit = point && touched(point)
     const id = hit?.id ?? ''
     const group = groupOf(id)
     if (group.some((member) => !marked.has(member))) play('hover')
@@ -653,7 +677,7 @@ export async function createGame(
       Math.abs(goalFree.width - free.width) +
       Math.abs(goalFree.height - free.height)
     if (left < 0.05) return false
-    const pace = controls.isTouching() ? 18 : 4.6
+    const pace = controls.isTouching() ? 18 : direction ? 9 : 4.6
     const t = isCalm() ? 1 : 1 - Math.exp(-seconds * pace)
     pose = blend(pose, goal, t)
     const between = (from: number, to: number) => from + (to - from) * t
@@ -664,6 +688,20 @@ export async function createGame(
       height: between(free.height, goalFree.height),
     }
     heavens.follow(t)
+    return true
+  }
+
+  // Answers whether the room is being taken apart, or put back together.
+  function turnDials(seconds: number) {
+    const target = direction?.dials ?? WHOLE
+    daytime.hold(target.night)
+    if (gapBetween(dials, target) < 0.002) {
+      const isDone = dials === target
+      dials = target
+      return !isDone
+    }
+    const share = isCalm() ? 1 : 1 - Math.exp(-seconds * 9)
+    dials = blendDials(dials, target, share, hooks.isDark())
     return true
   }
 
@@ -714,11 +752,12 @@ export async function createGame(
   let lastBeat = 0
 
   // A still picture around the text of a document, which is what the visitor is here for.
-  const isQuiet = () => isCalm() || (reading !== null && documentAt(path))
+  const isQuiet = () =>
+    isCalm() || direction !== null || (reading !== null && documentAt(path))
 
-  // Nothing comes between the telescope and the stars.
+  // Nothing comes between the telescope and the stars, and a snowfall that stops with the thumb looks like dust.
   const specks = () =>
-    isCalm() || path === SKY
+    isCalm() || path === SKY || direction
       ? particles.specks()
       : [...weather(beat * 0.09, daytime.dark()), ...particles.specks()]
 
@@ -727,6 +766,7 @@ export async function createGame(
     [
       !isQuiet() && companion.update(seconds),
       heavens.update(seconds),
+      turnDials(seconds),
       animator.isBusy(),
       particles.isBusy(),
     ].includes(true)
@@ -769,6 +809,7 @@ export async function createGame(
         shapeOf() === 'wide' && isHome(),
       ),
       specks: specks(),
+      dials,
     })
     if (isHome()) hangSigns(isTravelling)
   }
@@ -842,6 +883,14 @@ export async function createGame(
       companion.notice(at)
       play('star')
       isStale = true
+    },
+    // Null once the post is closed.
+    direct(next: Direction | null) {
+      if (next) stage.takeApart()
+      direction = next
+      if (!next) return
+      goal = { ...next.pose }
+      jumpIfCalm()
     },
     rest(next: boolean) {
       if (next === isResting) return

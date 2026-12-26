@@ -1,5 +1,6 @@
 import type { Actor } from './actor'
 import type { Lens } from './camera'
+import type { Dials } from './dials'
 import type { Daylight } from './light'
 import { createPacer } from './pace'
 import {
@@ -22,7 +23,7 @@ import {
   type Veil,
 } from './renderer'
 import type { SkyView } from './sky'
-import { createSpace, dyeOf } from './space'
+import { colorOf, createSpace, dyeOf } from './space'
 
 type Body = Actor & {
   number: number
@@ -281,10 +282,12 @@ export async function createStage(
     sky: readonly [x: number, y: number, time: number]
     heavens: SkyView
     specks: readonly Speck[]
+    dials: Dials
   }) {
-    const { lens, dark, marked, levelOf } = options
+    const { lens, dark, marked, levelOf, dials } = options
     renderer.draw({
       ...options,
+      lamps: options.lamps.map((power) => power * dials.lamps),
       camera: lens.matrix,
       near: lens.near,
       far: lens.far,
@@ -294,16 +297,23 @@ export async function createStage(
         .filter((body) => body.isLoose && !body.hidden)
         .flatMap(ballsOf),
       items: bodies
-        .filter((body) => !body.hidden && body.fade > 0.02)
-        .map((body) => ({
-          id: body.number,
-          model: modelMatrix(body),
-          fade: body.fade,
-          marked: marked.has(body.id),
-          dark: body.sheer ? (levelOf(body.id) ?? dark) : dark,
-          glow: body.sheer ? 1 : 0.1 + 0.9 * (levelOf(body.id) ?? 1),
-          isCaster: body.isLoose,
-        })),
+        .filter(
+          (body) => !body.hidden && Math.max(body.fade, 1 - dials.folds) > 0.02,
+        )
+        .map((body) => {
+          const level = levelOf(body.id)
+          const lit = level === null ? null : level * dials.lamps
+          return {
+            id: body.number,
+            model: modelMatrix(body),
+            // Every texture is on the sheet, those of the walls that are out of the way too.
+            fade: Math.max(body.fade, 1 - dials.folds),
+            marked: marked.has(body.id),
+            dark: body.sheer ? (lit ?? dark) : dark,
+            glow: body.sheer ? 1 : 0.1 + 0.9 * (lit ?? dials.lamps),
+            isCaster: body.isLoose,
+          }
+        }),
     })
   }
 
@@ -328,6 +338,20 @@ export async function createStage(
     return best as Hit | null
   }
 
+  let isPainted = false
+  let isApart = false
+
+  // A post may ask before the parts have their color.
+  function takeApart() {
+    if (!isPainted || !isApart) return
+    renderer.takeApart(
+      bodies.map((body) => ({
+        parts: body.parts,
+        dyes: dyesOf(body).map(colorOf),
+      })),
+    )
+  }
+
   let sky: Parameters<typeof renderer.hang> = [[], new Set(), null]
 
   // The stars of the visitors, and which of them are here now.
@@ -350,6 +374,8 @@ export async function createStage(
     report: (progress: number) => void = () => {},
   ) {
     await paintAll(report)
+    isPainted = true
+    takeApart()
     for (const id of ['floor', 'rug', 'north-wall', 'west-wall'])
       space.line(find(id).parts[0])
     for (const body of bodies) {
@@ -381,6 +407,12 @@ export async function createStage(
     loosen,
     weigh: (id: string, isThere: boolean) => weigh(find(id), isThere),
     repaint,
+    // Before any post turns the dials.
+    takeApart() {
+      if (isApart) return
+      isApart = true
+      takeApart()
+    },
     draw,
     hang,
     fall: (...falling: Parameters<typeof renderer.fall>) =>

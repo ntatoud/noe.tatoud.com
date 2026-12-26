@@ -1033,6 +1033,9 @@
         &[data-size='read'] {
           width: min(50rem, 60vw);
         }
+        &[data-beside] {
+          width: min(38rem, 46vw);
+        }
       }
       .dialog {
         bottom: 1.25rem;
@@ -1198,6 +1201,20 @@
         pointer-events: none;
         &[data-size='read'] {
           --view: 34dvh;
+        }
+        /* The room stays above the text, which drives it. */
+        &[data-beside] {
+          --view: 0px;
+          top: 40dvh;
+          background: var(--card);
+          box-shadow: 0 -3px 0 0 var(--frame);
+          pointer-events: auto;
+          .panel-bar {
+            position: static;
+            min-height: 2.75rem;
+            padding-top: 0;
+            box-shadow: 0 3px 0 0 var(--frame);
+          }
         }
         /* The sky is what there is to do there. */
         &[data-slot='sky-page'] {

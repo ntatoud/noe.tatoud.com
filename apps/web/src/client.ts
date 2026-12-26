@@ -187,6 +187,7 @@ function rest() {
   const isCovered =
     shapeOf() === 'tall' &&
     bar !== null &&
+    !document.querySelector('.panel[data-beside]') &&
     bar.getBoundingClientRect().top < COVERED
   root.toggleAttribute('data-covered', isCovered)
   game?.rest(isCovered)
@@ -196,6 +197,7 @@ document.addEventListener(
   'scroll',
   () => {
     rest()
+    followScenes()
     followReading(scroller())
   },
   { capture: true, passive: true },
@@ -204,7 +206,10 @@ document.addEventListener(
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) keepPlace(location.pathname)
 })
-addEventListener('resize', rest)
+addEventListener('resize', () => {
+  rest()
+  followScenes()
+})
 
 // A page restored from the back/forward cache may predate the last theme change.
 addEventListener('storage', applySavedScheme)
@@ -257,12 +262,25 @@ async function insertCartridge() {
   }
 }
 
+let followScenes = () => {}
+
+// Few posts drive the room: the others never download how.
+async function openScenes() {
+  followScenes = () => {}
+  const text = document.querySelector<HTMLElement>('[data-scenes]')
+  if (!text) return
+  const [scenes, game] = await Promise.all([import('@/lib/scenes'), room])
+  if (game && text.isConnected)
+    followScenes = scenes.openScenes(text, scroller(), game, isDark)
+}
+
 function setUpPage() {
   const blogPage = document.querySelector<HTMLElement>('[data-slot=blog-page]')
   const tag = new URLSearchParams(location.search).get('tag')
   if (blogPage && tag) filterPosts(blogPage, tag)
   if (isIntroduced) putIntroductionAway()
   void insertCartridge()
+  void openScenes()
   openSky()
 }
 

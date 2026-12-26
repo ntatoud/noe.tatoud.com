@@ -14,6 +14,8 @@ type PanelProps = {
   // What is written on the bar, like the name of a window.
   label: string
   back: { to: RouteTo; label: string }
+  // Next to the room rather than on its object: the text drives what it shows.
+  isBeside?: boolean
   children: ReactNode
 }
 
@@ -21,8 +23,16 @@ type PanelProps = {
 const isOnObject = (skin: Skin, size: PanelProps['size']) =>
   skin === 'tv' || skin === 'screen' || (skin === 'book' && size === 'read')
 
-export function Panel({ slot, skin, size, label, back, children }: PanelProps) {
-  const isSurface = isOnObject(skin, size)
+export function Panel({
+  slot,
+  skin,
+  size,
+  label,
+  back,
+  isBeside = false,
+  children,
+}: PanelProps) {
+  const isSurface = !isBeside && isOnObject(skin, size)
   return (
     <main
       id="main"
@@ -32,6 +42,7 @@ export function Panel({ slot, skin, size, label, back, children }: PanelProps) {
       data-size={size}
       data-cover
       data-surface={isSurface ? '' : undefined}
+      data-beside={isBeside ? '' : undefined}
       // The television always shows a night sky.
       data-color-scheme={skin === 'tv' ? 'dark' : undefined}
     >
