@@ -3,6 +3,11 @@ import { ROOM } from './space'
 
 const float = (value: number) => value.toFixed(3)
 
+// Where the baked light of each lamp is.
+const CHANNELS = ['near', 'far'].flatMap((image) =>
+  [...'xyzw'].map((channel) => `${image}.${channel}`),
+)
+
 export const CASTERS = 24
 
 // What stops the light, shared by the program that bakes it and the one that draws the room.
@@ -279,7 +284,9 @@ void main() {
   vec4 near = texelFetch(u_near, texel, 0);
   vec4 far = texelFetch(u_far, texel, 0);
   vec4 bounce = texelFetch(u_bounce, texel, 0);
-  float shine[${LAMPS.length}] = float[${LAMPS.length}](near.x, near.y, near.z, near.w, far.x, far.y, far.z, far.w);
+  // One by one: Mali GPUs refuse an array made of values that are only known while drawing.
+  float shine[${LAMPS.length}];
+  ${LAMPS.map((_, index) => `shine[${index}] = ${CHANNELS[index]};`).join(' ')}
   vec3 normal = normalize(v_normal);
   // The middle of the unit it belongs to: shadows are made of texels too.
   vec3 at = floor(v_at + normal * 0.5) + 0.5;
