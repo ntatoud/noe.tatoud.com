@@ -54,6 +54,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     <html lang="en" data-color-scheme="system">
       <head>
         <script dangerouslySetInnerHTML={{ __html: HEAD_SCRIPT }} />
+        <script src="/phone-check.js" />
         <HeadContent />
         <ClientScript />
       </head>
