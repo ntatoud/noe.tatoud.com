@@ -37,6 +37,8 @@ const boxOf = (selector: string) =>
 // Upright, the paper of a page slides over the room: what counts is where it starts, not where it has been pulled to.
 function paperTop() {
   const bar = document.querySelector('.panel-bar')
+  const beside = boxOf('.panel[data-beside]')
+  if (beside) return beside.y
   return bar ? Number.parseFloat(getComputedStyle(bar).marginTop) : null
 }
 

@@ -34,6 +34,7 @@ export function BlogPostPage({ post, morePosts }: BlogPostPageProps) {
       tags={post.tags}
       linkTags
       html={post.html}
+      scenes={post.scenes}
       footer={
         <>
           <SayHello

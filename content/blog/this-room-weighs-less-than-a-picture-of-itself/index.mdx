@@ -1,0 +1,122 @@
+---
+title: 'This room weighs less than a picture of itself'
+description: 'My site is a 3D room with no library, no model file and no image file in it. This post takes it apart while you scroll, then puts it back together.'
+date: 2026-12-24
+published: false
+author: Noé Tatoud
+tags:
+  - WebGL
+  - Performance
+  - Pixel art
+prompt: 'Something in this room you would like to see taken apart further? Ask me.'
+scenes:
+  - at: the-ink
+    look: /projects
+    outlines: 0
+  - at: the-lamps
+    outlines: 0
+    night: 1
+    lamps: 0
+  - at: the-light
+    outlines: 0
+    light: 0
+  - at: the-paint
+    look: sheet
+    outlines: 0
+    light: 0
+    folds: 0
+  - at: the-boxes
+    look: /blog
+    paint: 0
+    curves: 0
+  - at: and-back
+---
+
+This site is a room. It has a desk, a bookcase, a telescope, a radio that plays and a chihuahua that minds its own business. Every page is a place in it, and this post is a book on its shelf.
+
+Take a screenshot of that room by night, 1,440 pixels by 900, and save it as a PNG: **547 KB**. The page that draws it live, with its text, its fonts, its sounds, its dog and its stars, is **143 KB**.
+
+There is no trick, only things that are not there: no 3D library, no model file, no image file. So let us remove the rest too, one layer for each section, and look at what was holding the room up. Scroll back up and it all returns.
+
+If your browser does not draw the room, you miss the show and nothing else: everything it does is written here.
+
+> **[Noé, in your words]** Why a room, and why you did not want a library in it. Two or three sentences, nothing technical.
+
+## The ink
+
+The dark line around the monitor has just left, and the desk went soft.
+
+No object owns that line. When the room is drawn, a last pass goes over the picture and compares each pixel with its four neighbors. If the neighbor belongs to another object and stands further away, the pixel is darkened to 60%. If it is the front edge of something flat, like the top of the desk, it is made 16% lighter instead, as if the edge caught the light.
+
+That is all the drawing style is: one question asked four times for each pixel. And the pixels are large, two or three of your screen for each one of the room, so there are few of them to ask.
+
+## The lamps
+
+Now it is night, and somebody has cut the power. What is left comes from the moon, through the window.
+
+There are eight lights in here: the floor lamp, the desk lamp, the radio, the lights of the season, and two for each screen, one for what it throws at you and one for what it throws on the wall behind it.
+
+None of them is computed while you look. How much of each lamp reaches each dot of the room is worked out once, while the page loads, and kept in its own channel. Two textures of four channels: eight lamps, and not one more. After that, a lamp is a single number for the whole room. Turning it off means setting that number to zero, which costs the same as leaving it on.
+
+## The light
+
+This is the room with no light at all. Not dark: unlit. Nothing is in the shade because nothing knows where anything else is.
+
+What went away was the expensive part. The room is covered with 764,165 dots of paint. From each one that can be seen, the graphics card looks in 44 directions, forgets those that go into the wall, and sends the others through a grid of 133 by 109 by 65 cells, where a cell is either empty or full of one color. A ray that gets out brings back light. A ray that meets the rug brings back red.
+
+The first version did this on the processor, dot by dot. A slow phone waited three and a half seconds for the room, and two of them went there. On a laptop's graphics card the whole room takes about 50 milliseconds, which is short enough to do some of it again when a chair moves.
+
+The sun is the exception. It is never stored: each frame looks from the dot to the window and asks whether anything stands in between. That is why it can follow your clock.
+
+> **[Noé, in your words]** The moment the light worked for the first time, or the one when it did not. A picture of an early version would be good here.
+
+## The paint
+
+And this is everything there is to see in the room, laid flat on the floor: 2,744 pieces of paint on one sheet of 2,048 by 511 dots. The largest come first, floor and walls, and the crumbs last, down to the ears of the dog.
+
+Nobody drew this sheet. Every piece is painted by a function which is asked one thing: what color is the dot at `u`, `v`? This one makes the wood of the furniture.
+
+```ts
+export const wood =
+  (color: number, seed = 1): Painter =>
+  (face, u, v) => {
+    const along = face === TOP ? u : v
+    const across = face === TOP ? v : u
+    return noise(Math.floor(along / 9), across, seed + face) > 0.8
+      ? shade(color, 0.92)
+      : color
+  }
+```
+
+To be fair to pictures: by day the whole sheet holds 242 colors, so it would make a small one, 44 KB as a PNG. But it would be the wrong one tomorrow. The books on the shelf are the posts of this blog, the icons on the monitor are my projects, and the garland leaves with the season. A function does not mind.
+
+## The boxes
+
+Fold it all back, but keep only one color for each piece, and take the curves away. The room is 595 parts, and each of them is one of four things: a box, a ball, a drum, or a shape cut out of a board. Here they have all gone back to the box they came in.
+
+The dog alone is 62 of them, on 14 bones.
+
+It looks like a drawing of the room for somebody in a hurry, and it is close to what the light works with. The rays of the previous section never see the paint. They see cells two dots wide, and one color for each part, rounded so that the whole room fits in 216 of them. It is wrong everywhere, by a little, and nobody has to know.
+
+> **[Noé, in your words]** The dog: who is it?
+
+## And back
+
+Curves, paint, light, lamps, ink. This is the room you walked into, by day or by night, as you had left it.
+
+So, does it really weigh less than a picture of itself? It depends on the picture. All the code this page needs, compressed with Brotli, is 63 KB: the room, its light, the dog, the sky, the music of the radio, and the pages around them. These are pictures of the same night:
+
+| 1,440 × 900           | Weight |
+| --------------------- | ------ |
+| PNG                   | 547 KB |
+| WebP, without loss    | 430 KB |
+| JPEG, quality 85      | 190 KB |
+| WebP, quality 80      | 80 KB  |
+| **All the code here** | 63 KB  |
+| AVIF, quality 50      | 53 KB  |
+
+AVIF wins, by 10 KB. It has to blur the dots of the light to get there, and on the screen of a phone, which has more pixels, the same picture is 115 KB and loses. In both cases it shows one room, at one hour, where the dog does not turn its head.
+
+The code is on [GitHub](https://github.com/ntatoud/noe.tatoud.com), and the room starts in `apps/web/src/game`.
+
+> **[Noé, in your words]** How it was made and with whose help, what you would do differently, and what you want the reader to do now.

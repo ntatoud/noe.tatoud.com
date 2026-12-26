@@ -1,3 +1,4 @@
+import type { Dials } from './dials'
 import {
   BAKE_FRAGMENT,
   BAKE_VERTEX,
@@ -11,6 +12,7 @@ import {
 } from './glsl'
 import { type Daylight, LAMPS } from './light'
 import {
+  type Bounds,
   type Chart,
   isGlowing,
   type Part,
@@ -81,6 +83,7 @@ type Frame = {
   heavens: SkyView
   items: readonly DrawItem[]
   specks: readonly Speck[]
+  dials: Dials
 }
 
 export type Slot = { chart: Chart; x: number; y: number }
@@ -95,6 +98,9 @@ type Model = {
 const CORNER = 24
 
 const ATLAS_WIDTH = 2048
+
+// Where the textures lie once unrolled: their first corner, and the size of a texel.
+const SHEET = [-380, -120, 0.5]
 
 // Never bound to anything else.
 const SPACE_UNIT = 7
@@ -113,6 +119,32 @@ export function pixelOf(code: number, night: boolean) {
   const channels =
     ((color >> 16) & 255) | (color & 0xff00) | ((color & 255) << 16)
   return ((isGlowing(color) ? SHINING : PAINT) | channels) >>> 0
+}
+
+// The corners of a model are kept in this order: first what is seen, then the rest of what is painted.
+function piecesOf(parts: readonly Part[]) {
+  const own = parts.flatMap((part, index) =>
+    part.charts.map((chart) => ({ chart, bounds: part.bounds, index })),
+  )
+  const cut = own.filter(({ chart }) => chart.sheet)
+  const whole = own.filter(({ chart }) => !chart.sheet)
+  return { own, cut, whole }
+}
+
+// Pushes a point away from the middle of a box until it meets its sides: a rim that lies on one of them becomes its edge.
+function ontoBox(at: Vector, bounds: Bounds): Vector {
+  const sides = at.map((value, axis) => {
+    const half = (bounds[axis + 3] - bounds[axis]) / 2
+    const away = half > 0 ? (value - bounds[axis]) / half - 1 : 0
+    return { away, half, isThere: Math.abs(away) > 0.99 }
+  })
+  const most = Math.max(
+    ...sides.map(({ away, isThere }) => (isThere ? 0 : Math.abs(away))),
+  )
+  return sides.map(({ away, half, isThere }, axis) => {
+    const pushed = isThere || most < 0.01 ? away : away / most
+    return bounds[axis] + (pushed + 1) * half
+  }) as Vector
 }
 
 // The ball that holds all the others.
@@ -218,7 +250,13 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
     texture(gl.RGBA8, width, height, gl.RGBA, gl.UNSIGNED_BYTE)
 
   const bake = link(BAKE_VERTEX, BAKE_FRAGMENT, ['a_at', 'a_normal', 'a_uv'])
-  const room = link(ROOM_VERTEX, ROOM_FRAGMENT, ['a_at', 'a_normal', 'a_uv'])
+  const room = link(ROOM_VERTEX, ROOM_FRAGMENT, [
+    'a_at',
+    'a_normal',
+    'a_uv',
+    'a_box',
+    'a_dye',
+  ])
   const speck = link(SPECK_VERTEX, SPECK_FRAGMENT, [
     'a_at',
     'a_color',
@@ -338,19 +376,16 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
       }
     }
     for (const parts of bodies) {
-      const own = parts.flatMap((part) =>
-        part.charts.map((chart) => slots.get(chart)!),
-      )
-      const cut = own.filter(({ chart }) => chart.sheet)
-      const whole = own.filter(({ chart }) => !chart.sheet)
+      const { own, cut, whole } = piecesOf(parts)
+      const slotOf = ({ chart }: { chart: Chart }) => slots.get(chart)!
       const first = corner
-      for (const slot of cut) write(slot, slot.chart.triangles)
+      for (const piece of cut) write(slotOf(piece), piece.chart.triangles)
       const middle = corner
-      for (const slot of whole) write(slot, slot.chart.triangles)
+      for (const piece of whole) write(slotOf(piece), piece.chart.triangles)
       const drawn = corner
-      for (const slot of cut) write(slot, slot.chart.sheet!)
+      for (const piece of cut) write(slotOf(piece), piece.chart.sheet!)
       models.push({
-        slots: own,
+        slots: own.map(slotOf),
         drawn: [first, drawn - first],
         unfolded: [middle, corner - middle],
       })
@@ -384,6 +419,38 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
       gl.vertexAttribPointer(location, size, gl.FLOAT, false, 32, offset)
     }
     return { width: ATLAS_WIDTH, height }
+  }
+
+  // What a post needs to turn the furniture back into boxes: nothing else asks for it.
+  function takeApart(
+    bodies: readonly { parts: readonly Part[]; dyes: readonly Vector[] }[],
+  ) {
+    const numbers: number[] = []
+    for (const { parts, dyes } of bodies) {
+      const { cut, whole } = piecesOf(parts)
+      const write = (
+        { bounds, index }: (typeof cut)[number],
+        corners: readonly number[],
+      ) => {
+        for (let at = 0; at < corners.length; at += STRIDE) {
+          const place = corners.slice(at, at + 3) as Vector
+          numbers.push(...ontoBox(place, bounds), ...dyes[index])
+        }
+      }
+      for (const piece of [...cut, ...whole])
+        write(piece, piece.chart.triangles)
+      for (const piece of cut) write(piece, piece.chart.sheet!)
+    }
+    gl.bindVertexArray(roomShape)
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(numbers), gl.STATIC_DRAW)
+    for (const [location, offset] of [
+      [3, 0],
+      [4, 12],
+    ]) {
+      gl.enableVertexAttribArray(location)
+      gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 24, offset)
+    }
   }
 
   function upload(
@@ -517,9 +584,12 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
 
   function drawItems(frame: Frame) {
     if (!atlas) return
-    const { daylight, casters } = frame
+    const { daylight, casters, dials } = frame
     gl.useProgram(room.program)
     gl.bindVertexArray(roomShape)
+    for (const name of ['light', 'paint', 'folds', 'curves'] as const)
+      gl.uniform1f(room.at(`u_${name}`), dials[name])
+    gl.uniform4fv(room.at('u_sheet'), [...SHEET, ATLAS_WIDTH])
     ;[atlas.day, atlas.night, ...atlas.light].forEach((made, unit) =>
       bind(unit, made),
     )
@@ -602,6 +672,7 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
     gl.uniform1i(ink.at('u_depth'), 2)
     gl.uniform2f(ink.at('u_range'), frame.near, frame.far)
     gl.uniform1f(ink.at('u_plain'), plain)
+    gl.uniform1f(ink.at('u_outlines'), frame.dials.outlines)
     gl.uniform3fv(ink.at('u_sky'), frame.sky)
     gl.uniform1f(ink.at('u_dark'), frame.dark)
     gl.uniform1i(ink.at('u_space'), SPACE_UNIT)
@@ -609,13 +680,16 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
     gl.uniform3fv(ink.at('u_eye'), frame.eye)
     gl.uniformMatrix3fv(ink.at('u_view'), false, frame.view)
     gl.uniform3fv(ink.at('u_sun'), frame.daylight.sun)
-    gl.uniform3fv(ink.at('u_beam'), frame.daylight.beam)
+    gl.uniform3fv(
+      ink.at('u_beam'),
+      frame.daylight.beam.map((channel) => channel * frame.dials.light),
+    )
     gl.uniform4fv(ink.at('u_lamps'), LAMP_PLACES)
     gl.uniform4fv(
       ink.at('u_halos'),
       LAMPS.flatMap(({ color: tint, halo }, index) => [
         ...tint,
-        halo * frame.lamps[index],
+        halo * frame.lamps[index] * frame.dials.light,
       ]),
     )
     gl.drawArrays(gl.TRIANGLES, 0, 3)
@@ -628,6 +702,7 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
     fall: sky.fall,
     caughtUp,
     load,
+    takeApart,
     color,
     fill,
     light,

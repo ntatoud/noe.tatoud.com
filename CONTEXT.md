@@ -39,7 +39,7 @@ _Avoid_: section, page (a page is a route; a feature is broader)
 
 **Room**:
 The home page and the backdrop of every other page: one 3D pixel-art studio, drawn by `apps/web/src/game` behind the markup. The visitor turns it, zooms, and clicks its furniture.
-_Avoid_: scene, map, level
+_Avoid_: scene (that is what a post makes of it), map, level
 
 **Station**:
 A place in the Room that stands for a page: the bookcase is the Blog, the computer the Projects, the television the Talks, the console under it the Games, the shelf the Experiences, the mailbox the Contact page, the telescope the Sky. Opening a page moves the camera to its Station.
@@ -60,6 +60,14 @@ _Avoid_: tooltip, marker
 **Panel**:
 The window that holds a page's text. Talks are read on the television, projects on the computer screen and a blog post in its open book: there the Panel lies exactly on the object. Elsewhere it stands next to its Station, dressed as what it comes from (a letter, a brass plate...). On a phone it is always a sheet of paper that slides over the Room.
 _Avoid_: modal, drawer, sidebar
+
+**Scene**:
+What the Room does while one section of a post is read: which Dials are turned down, and where the camera looks. Written in the frontmatter of the post, played by the scroll, both ways. The Panel of such a post stands beside the Room instead of lying on the book.
+_Avoid_: slide, step, animation (the reader's thumb is the only clock)
+
+**Dial**:
+One of the things the Room is made of, from 0 (gone) to 1 (as usual): the outlines, the lamps, the light, the paint, the folds, the curves, and the night.
+_Avoid_: effect, filter
 
 **Keepsake**:
 What stands for one organization of the Experiences: its logo, made solid. Schools hang in frames on the wall, all the others stand on the shelf. An organization without a model gets a cup, a school a diploma.

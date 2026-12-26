@@ -1,5 +1,5 @@
 // Run by Node with type stripping, on a build: keeps what makes the room good on a phone from being lost quietly.
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname } from 'node:path'
@@ -215,8 +215,13 @@ async function checkSky(browser: Browser, isUp: boolean) {
   await page.context().close()
 }
 
-async function checkRest(browser: Browser, size: readonly [number, number]) {
-  const page = await open(browser, size, POST, (blank) =>
+// A page that counts what is drawn, scrolled to somewhere in its text.
+async function openPost(
+  browser: Browser,
+  size: readonly [number, number],
+  path: string,
+) {
+  const page = await open(browser, size, path, (blank) =>
     blank.addInitScript(() => {
       const { prototype } = WebGL2RenderingContext
       const draw = prototype.drawArrays
@@ -229,22 +234,67 @@ async function checkRest(browser: Browser, size: readonly [number, number]) {
   )
   const drawn = () =>
     page.evaluate(() => (window as unknown as { drawn: number }).drawn)
-  await page.evaluate(() => {
-    for (const selector of ['.panel', '.panel-body'])
-      document.querySelector(selector)?.scrollBy(0, 900)
-  })
-  // A slow machine takes its time to bring the camera there: only what never stops is a problem.
-  let count = Infinity
-  for (let tries = 0; tries < 10 && count > 0; tries++) {
-    const before = await drawn()
-    await page.waitForTimeout(3000)
-    count = (await drawn()) - before
+  return {
+    page,
+    drawn,
+    scroll: (by: number) =>
+      page.evaluate((distance) => {
+        for (const selector of ['.panel', '.panel-body'])
+          document.querySelector(selector)?.scrollBy(0, distance)
+      }, by),
+    // A slow machine takes its time to bring the camera there: only what never stops is a problem.
+    async settle() {
+      let count = Infinity
+      for (let tries = 0; tries < 10 && count > 0; tries++) {
+        const before = await drawn()
+        await page.waitForTimeout(3000)
+        count = (await drawn()) - before
+      }
+      return count
+    },
   }
+}
+
+async function checkRest(browser: Browser, size: readonly [number, number]) {
+  const { page, scroll, settle } = await openPost(browser, size, POST)
+  await scroll(900)
+  const count = await settle()
   const [width, height] = size
   console.log(`${width}x${height}, reading a post: ${count} drawings in 3 s`)
   if (count > 0)
     problems.push(`${width}x${height}: the room is drawn under a post`)
   await page.context().close()
+}
+
+// The posts that drive the room, drafts included.
+async function drivingPosts() {
+  const names = await readdir(new URL('blog/', client))
+  const pages = names.filter((name) => name.endsWith('.html'))
+  const texts = await Promise.all(
+    pages.map((name) => readFile(new URL(`blog/${name}`, client), 'utf8')),
+  )
+  return pages
+    .filter((_, index) => texts[index].includes('data-scenes='))
+    .map((name) => `/blog/${name.replace('.html', '')}`)
+}
+
+// The room follows the thumb there, and only the thumb.
+async function checkScenes(
+  browser: Browser,
+  size: readonly [number, number],
+  path: string,
+) {
+  const post = await openPost(browser, size, path)
+  const where = `${size.join('x')}, ${path}`
+  const early = await post.settle()
+  const before = await post.drawn()
+  await post.scroll(1500)
+  const late = await post.settle()
+  const moved = (await post.drawn()) - before
+  if (early > 0 || late > 0)
+    problems.push(`${where}: the room is drawn while nobody scrolls`)
+  if (moved === 0) problems.push(`${where}: the room does not follow the text`)
+  await post.page.context().close()
 }
 
 await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready))
@@ -255,12 +305,18 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 })
 
+const driving = await drivingPosts()
+
 const jobs = [
   () => checkWeight(browser),
   () => checkSky(browser, true),
   () => checkSky(browser, false),
   () => checkRest(browser, [390, 844]),
   () => checkRest(browser, [1440, 900]),
+  ...driving.flatMap((path) => [
+    () => checkScenes(browser, [390, 844], path),
+    () => checkScenes(browser, [1440, 900], path),
+  ]),
   ...PHONES.map((size) => () => checkSigns(browser, size)),
 ]
 const worker = async () => {
@@ -273,4 +329,6 @@ server.close()
 
 for (const problem of problems) console.error(problem)
 if (problems.length > 0) process.exit(1)
-console.log(`ok (${PHONES.length} phone sizes)`)
+console.log(
+  `ok (${PHONES.length} phone sizes, ${driving.length} posts that drive the room)`,
+)
