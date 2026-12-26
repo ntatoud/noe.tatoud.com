@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["**/*.ts", "../../netlify/functions/*.ts"],
+  "compilerOptions": {
+    "types": ["node"]
+  }
+}

@@ -14,6 +14,7 @@
     "@fontsource-variable/dm-sans": "catalog:",
     "@fontsource-variable/pixelify-sans": "catalog:",
     "@ntatoud/content": "workspace:*",
+    "@ntatoud/sky": "workspace:*",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "catalog:",
     "class-variance-authority": "catalog:",

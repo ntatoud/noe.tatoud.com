@@ -3,12 +3,16 @@ import 'virtual:content'
 import '@/features/games/comet-rally.webp'
 import '@/styles/index.css'
 import { createGame, type Game } from '@/game/game'
+import { STATIONS } from '@/game/room'
 import { loadSeason } from '@/game/seasons'
+import { modelContext } from '@/lib/agent-door'
 import { followReading, keepPlace, openBookmark } from '@/lib/bookmark'
 import { createLoader } from '@/lib/loader'
 import type { SeasonName } from '@/lib/season'
 import { shapeOf } from '@/lib/shape'
 import { setUpSheet } from '@/lib/sheet'
+import { openSkyPage, type SkyPageControls } from '@/lib/sky-page'
+import { createStars, type Stars } from '@/lib/stars'
 
 const root = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
@@ -84,6 +88,38 @@ function giveUp(error: unknown) {
   return null
 }
 
+let stars: Stars | null = null
+let skyPage: SkyPageControls | null = null
+
+// The last page visited before the telescope: a star remembers it.
+let cameFrom = '/sky'
+
+function openSky() {
+  skyPage?.leave()
+  if (location.pathname !== '/sky') cameFrom = location.pathname
+  skyPage = game && stars && openSkyPage(stars, game, cameFrom)
+}
+
+// The stars come once the room is there: it never waits for them.
+async function lightSky(game: Game) {
+  stars = createStars({
+    show(all, here) {
+      game.hang(all, here).catch(console.error)
+      skyPage?.refresh()
+    },
+    arrive: game.drop,
+  })
+  await stars.start()
+  openSky()
+  if (modelContext) void inviteAgents(stars)
+}
+
+// Few browsers have a door for agents: the others never download what is behind it.
+async function inviteAgents(stars: Stars) {
+  const { welcomeAgents } = await import('@/lib/agent')
+  await welcomeAgents(stars, Object.keys(STATIONS), () => cameFrom)
+}
+
 async function openRoom() {
   const canvas = document.querySelector<HTMLCanvasElement>('[data-slot=room]')
   if (!canvas || root.dataset.game !== 'on') return null
@@ -94,10 +130,12 @@ async function openRoom() {
     isDark,
     toggleTheme,
     go: (path) => location.assign(path),
+    pointAtSky: (at) => skyPage?.pointAt(at),
     leaveIntroduction: putIntroductionAway,
   })
   game.visit(location.pathname, true)
-  game.start(createLoader()).catch(giveUp)
+  const isReady = game.start(createLoader())
+  isReady.then(() => lightSky(game!)).catch(giveUp)
   return game
 }
 
@@ -116,6 +154,8 @@ const actions: Record<string, (button: HTMLElement) => unknown> = {
   'walk-back': async () => (await room)?.walkBy(-1),
   'walk-on': async () => (await room)?.walkBy(1),
   'copy-email': copyEmail,
+  'find-star': () => skyPage?.find(),
+  'share-star': () => skyPage?.share(),
   fullscreen: (button) =>
     button.closest('figure')?.querySelector('iframe')?.requestFullscreen(),
 }
@@ -223,6 +263,7 @@ function setUpPage() {
   if (blogPage && tag) filterPosts(blogPage, tag)
   if (isIntroduced) putIntroductionAway()
   void insertCartridge()
+  openSky()
 }
 
 setUpPage()

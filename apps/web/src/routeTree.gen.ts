@@ -17,6 +17,7 @@ import { Route as ExperiencesRouteImport } from './routes/experiences'
 import { Route as FeedDotjsonRouteImport } from './routes/feed[.]json'
 import { Route as RssDotxmlRouteImport } from './routes/rss[.]xml'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SkyRouteImport } from './routes/sky'
 import { Route as StyleguideRouteImport } from './routes/styleguide'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
@@ -65,6 +66,11 @@ const RssDotxmlRoute = RssDotxmlRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SkyRoute = SkyRouteImport.update({
+  id: '/sky',
+  path: '/sky',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StyleguideRoute = StyleguideRouteImport.update({
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/feed.json': typeof FeedDotjsonRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sky': typeof SkyRoute
   '/styleguide': typeof StyleguideRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/games/comet-rally': typeof GamesCometRallyRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByTo {
   '/feed.json': typeof FeedDotjsonRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sky': typeof SkyRoute
   '/styleguide': typeof StyleguideRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/games/comet-rally': typeof GamesCometRallyRoute
@@ -161,6 +169,7 @@ export interface FileRoutesById {
   '/feed.json': typeof FeedDotjsonRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sky': typeof SkyRoute
   '/styleguide': typeof StyleguideRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/games/comet-rally': typeof GamesCometRallyRoute
@@ -182,6 +191,7 @@ export interface FileRouteTypes {
     | '/feed.json'
     | '/rss.xml'
     | '/sitemap.xml'
+    | '/sky'
     | '/styleguide'
     | '/blog/$slug'
     | '/games/comet-rally'
@@ -201,6 +211,7 @@ export interface FileRouteTypes {
     | '/feed.json'
     | '/rss.xml'
     | '/sitemap.xml'
+    | '/sky'
     | '/styleguide'
     | '/blog/$slug'
     | '/games/comet-rally'
@@ -220,6 +231,7 @@ export interface FileRouteTypes {
     | '/feed.json'
     | '/rss.xml'
     | '/sitemap.xml'
+    | '/sky'
     | '/styleguide'
     | '/blog/$slug'
     | '/games/comet-rally'
@@ -240,6 +252,7 @@ export interface RootRouteChildren {
   FeedDotjsonRoute: typeof FeedDotjsonRoute
   RssDotxmlRoute: typeof RssDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SkyRoute: typeof SkyRoute
   StyleguideRoute: typeof StyleguideRoute
   BlogSlugRoute: typeof BlogSlugRoute
   GamesCometRallyRoute: typeof GamesCometRallyRoute
@@ -307,6 +320,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sky': {
+      id: '/sky'
+      path: '/sky'
+      fullPath: '/sky'
+      preLoaderRoute: typeof SkyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/styleguide': {
@@ -384,6 +404,7 @@ const rootRouteChildren: RootRouteChildren = {
   FeedDotjsonRoute: FeedDotjsonRoute,
   RssDotxmlRoute: RssDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SkyRoute: SkyRoute,
   StyleguideRoute: StyleguideRoute,
   BlogSlugRoute: BlogSlugRoute,
   GamesCometRallyRoute: GamesCometRallyRoute,

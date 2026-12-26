@@ -1,6 +1,9 @@
 const KEY = 'room'
 
 type Memory = {
+  // The names of the stars hung from here, by the visitor and by an agent of theirs.
+  star?: string
+  agentStar?: string
   // The dog has met this visitor.
   hasMet?: boolean
   // A post left on the way, and how much of it is read, from 0 to 1.

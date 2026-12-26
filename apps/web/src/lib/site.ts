@@ -60,6 +60,12 @@ export const STATIC_PAGES = {
     description:
       'Write to Noé Tatoud about a post, a talk or a project. Email address, GitHub, LinkedIn, Bluesky and X.',
   },
+  sky: {
+    path: '/sky',
+    title: 'The sky | Noé Tatoud',
+    description:
+      'Every star over the room of Noé Tatoud was hung by a visitor, and stays for good. Hang yours.',
+  },
   styleguide: {
     path: '/styleguide',
     title: 'Nova Design System | Noé Tatoud',

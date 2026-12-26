@@ -1,6 +1,8 @@
 import type { Shape } from '@/lib/shape'
 
-import type { Rect } from './camera'
+import type { Lens, Rect } from './camera'
+import type { Vector } from './parts'
+import { ROOM } from './space'
 
 const rect = (left: number, top: number, right: number, bottom: number) => ({
   x: left,
@@ -75,4 +77,37 @@ export function freeArea(shape: Shape, isHome: boolean): Rect {
   // The dialog only covers a corner, so the room moves away without shrinking as much.
   const aside = isOpen ? cover.right * (shape === 'side' ? 0.86 : 0.7) : left
   return rect(aside, 0, innerWidth, innerHeight)
+}
+
+const EDGES = [...Array(25).keys()].flatMap((step): Vector[] => [
+  [(ROOM.x * step) / 24, 0, ROOM.z],
+  [0, (ROOM.y * step) / 24, ROOM.z],
+])
+
+// Lower than this, a sky has no room for its stars: they go on behind the walls.
+const LOWEST_SKY = 44
+
+// How high the walls go on the screen, on average. Null when none of them is in view.
+function skylineOf(lens: Lens) {
+  const seen = EDGES.map(lens.toScreen).filter(
+    ({ x, isAhead }) => isAhead && x > 0 && x < innerWidth,
+  )
+  if (seen.length === 0) return null
+  return seen.reduce((sum, { y }) => sum + y, 0) / seen.length
+}
+
+// What the sky is stretched over: the screen around the room, or what is seen of it above the walls.
+export function skyArea(shape: Shape, lens: Lens, isUpThere: boolean): Rect {
+  const left = boxOf('.hud-nav')?.right ?? 0
+  const whole =
+    shape === 'wide'
+      ? { x: left, y: 0, width: innerWidth - left, height: innerHeight }
+      : { x: 0, y: 0, width: innerWidth, height: innerHeight }
+  if (shape === 'wide' && !isUpThere) return whole
+  const skyline = skylineOf(lens)
+  if (skyline === null) return whole
+  const { x, width } =
+    isUpThere && shape !== 'tall' ? freeArea(shape, false) : whole
+  const top = boxOf('.hud-name')?.bottom ?? 0
+  return { x, y: top, width, height: Math.max(LOWEST_SKY, skyline - top) }
 }

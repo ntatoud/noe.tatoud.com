@@ -17,7 +17,9 @@ import {
   tilted,
   TOP,
   type Vector,
+  X,
   Y,
+  Z,
 } from './parts'
 import type { Fabric, Planet, Season, View } from './seasons/season'
 import { ROOM } from './space'
@@ -880,6 +882,25 @@ const span = ROOM.y + WALL * 2
 // Floor and walls come first: the renderer leaves them without an outline.
 export const SHELL_SIZE = 5
 
+// On its three legs, aimed at what the window shows.
+function telescope(): Part[] {
+  const hub: Vector = [0, 0, 27]
+  const legs = [-150, -30, 90].map((side) => {
+    const leg = drum(0, 0, -1, 0.9, 1.1, 29, INK.walnut)
+    return tilted(tilted(leg, Y, 14, hub), Z, side, hub)
+  })
+  const tube = [
+    drum(0, 0, 13, 2.2, 2.2, 5, INK.soot),
+    drum(0, 0, 18, 2.8, 3, 12, INK.star),
+    drum(0, 0, 30, 3.6, 3.6, 2, INK.soot),
+    drum(0, 0, 32, 3.6, 3.8, 13, INK.indigo),
+    drum(0, 0, 45, 4.4, 4.4, 2.5, (face) =>
+      face === TOP ? INK.sky : INK.star,
+    ),
+  ].map((part) => tilted(tilted(part, X, 16, hub), Y, -48, hub))
+  return [...legs, ball(0, 0, 27, 2.6, 2.6, 2.6, INK.soot), ...tube]
+}
+
 // Three steps, as each of them takes a while.
 export const shell = (season: Season): Actor[] => [
   fixture('floor', floor()),
@@ -921,5 +942,6 @@ export const furniture = (season: Season): Actor[] => [
   fixture('lamp', floorLamp(), { sheer: true }),
   fixture('desk-chair', deskChair(), { x: 84, y: 63 }),
   fixture('plant', season.plant()),
+  fixture('telescope', telescope(), { x: 200, y: 24 }),
   fixture('armchair', armchair(season.fabric)),
 ]

@@ -5,6 +5,7 @@ import { MoreSection } from '@/components/more-section'
 import { PixelIcon } from '@/components/pixel-icon'
 import { SayHello } from '@/components/say-hello'
 import { ButtonAnchor } from '@/components/ui/button-link'
+import { HangFromHere } from '@/features/sky/hang-from-here'
 import { formatDate, readingMinutes } from '@/lib/format'
 import { inlineLink } from '@/lib/link-styles'
 
@@ -45,6 +46,7 @@ export function BlogPostPage({ post, morePosts }: BlogPostPageProps) {
           >
             <p>{post.prompt ?? DEFAULT_PROMPT}</p>
           </SayHello>
+          <HangFromHere path={`/blog/${post.slug}`} />
           <MoreSection
             title="Keep reading"
             slot="more-posts"

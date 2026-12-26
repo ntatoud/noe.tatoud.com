@@ -2,8 +2,13 @@
   "extends": "../../tsconfig.json",
   "include": ["**/*.ts", "**/*.tsx"],
   "compilerOptions": {
-    // Declares `virtual:content`, which has no file for TypeScript to infer.
-    "types": ["vite/client", "node", "@ntatoud/content/virtual"],
+    // Declare `virtual:content` and `virtual:sky`, which have no file for TypeScript to infer.
+    "types": [
+      "vite/client",
+      "node",
+      "@ntatoud/content/virtual",
+      "@ntatoud/sky/virtual"
+    ],
     "paths": {
       "@/*": ["./src/*"]
     }

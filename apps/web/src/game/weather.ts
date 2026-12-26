@@ -20,6 +20,9 @@ export type Weather = {
 const LOW: Vector = [-110, -110, -90]
 const HIGH: Vector = [400, 360, 230]
 
+// By night a bright flake would pass for the star of somebody.
+const UNLIT = 0.3
+
 const isIndoors = (x: number, y: number, z: number) =>
   x > -8 && x < ROOM.x + 6 && y > -8 && y < ROOM.y + 6 && z > -10 && z < ROOM.z
 
@@ -44,16 +47,18 @@ export function createWeather(weather: Weather) {
     }
   })
 
-  return (time: number): Speck[] =>
-    flakes.flatMap(({ from, pace, phase, size, channels }) => {
+  return (time: number, dark: number): Speck[] => {
+    const light = 0.9 + (UNLIT - 0.9) * dark
+    return flakes.flatMap(({ from, pace, phase, size, channels }) => {
       const swing = Math.sin(time * pace + phase) * sway
       const x = from[0] + swing
       const y = from[1] - swing
       const z = wrapped(from[2] - time * fall * pace, LOW[2], HIGH[2])
       if (isIndoors(x, y, z)) return []
       const [r, g, b] = channels
-      const shine = blinks ? Math.sin(time * pace * 2 + phase * 3) : 0.9
+      const shine = blinks ? Math.sin(time * pace * 2 + phase * 3) : light
       if (shine <= 0) return []
       return [{ x, y, z, size, color: [r, g, b, shine] as const }]
     })
+  }
 }

@@ -2,6 +2,7 @@ import { sitePages } from '@ntatoud/content/inventory'
 import { readContentPages } from '@ntatoud/content/pages'
 import { content } from '@ntatoud/content/vite'
 import { contentMarkdown } from '@ntatoud/content/vite-markdown'
+import { sky } from '@ntatoud/sky/vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 
 import tailwindcss from '@tailwindcss/vite'
@@ -48,6 +49,7 @@ export default defineConfig(async () => {
     plugins: [
       reloadOnServerChange(),
       content(),
+      sky({ origin: process.env.SKY_ORIGIN ?? SITE_URL }),
       contentMarkdown({
         site: { url: SITE_URL, name: SITE_NAME, description: SITE_DESCRIPTION },
         pages: STATIC_PAGES,

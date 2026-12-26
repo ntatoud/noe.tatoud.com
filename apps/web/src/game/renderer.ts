@@ -18,9 +18,10 @@ import {
   STRIDE,
   type Vector,
 } from './parts'
+import { createSky, type SkyView } from './sky'
 import { GRID } from './space'
 
-type Program = {
+export type Program = {
   program: WebGLProgram
   at: (name: string) => WebGLUniformLocation | null
 }
@@ -77,6 +78,7 @@ type Frame = {
   veil: Veil
   // How far the sky has drifted, in pixels, and the time that moves its stars and clouds.
   sky: readonly [x: number, y: number, time: number]
+  heavens: SkyView
   items: readonly DrawItem[]
   specks: readonly Speck[]
 }
@@ -223,6 +225,7 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
     'a_size',
   ])
   const ink = link(INK_VERTEX, INK_FRAGMENT, [])
+  const sky = createSky(gl, link)
 
   const until = async (isDone: () => boolean) => {
     while (!gl.isContextLost() && !isDone())
@@ -239,11 +242,12 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
   }
 
   // Asking about a program blocks the page until the GPU has caught up, so this waits for it first.
-  async function compiled() {
+  async function compiled(
+    asked: readonly Program[] = [bake, room, speck, ink],
+  ) {
     const parallel = gl.getExtension('KHR_parallel_shader_compile')
-    const programs = [bake, room, speck, ink].map(({ program }) => program)
     await caughtUp()
-    for (const program of programs) {
+    for (const { program } of asked) {
       if (parallel)
         await until(() =>
           gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR),
@@ -252,6 +256,14 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
       if (!isLinked && !gl.isContextLost())
         throw new Error(`[game] ${gl.getProgramInfoLog(program)}`)
     }
+  }
+
+  let sight: Promise<void> | null = null
+
+  // Answers once it can be seen.
+  function hang(...stars: Parameters<typeof sky.hang>) {
+    sky.hang(...stars)
+    return (sight ??= sky.open(compiled))
   }
 
   const models: Model[] = []
@@ -607,10 +619,13 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
       ]),
     )
     gl.drawArrays(gl.TRIANGLES, 0, 3)
+    sky.draw(frame.heavens, frame.dark, view)
   }
 
   return {
-    compiled,
+    compiled: () => compiled(),
+    hang,
+    fall: sky.fall,
     caughtUp,
     load,
     color,

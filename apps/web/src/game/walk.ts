@@ -41,7 +41,7 @@ const STOPS: readonly Stop[] = [
     side: look([88, 16, 72], 66, 13, 160, 40),
   },
   {
-    spots: ['/contact', 'radio'],
+    spots: ['/contact', '/sky', 'radio'],
     tall: look([194, 6, 56], 84, 13, 126, 45),
     side: look([184, 6, 56], 80, 12, 142, 40),
   },

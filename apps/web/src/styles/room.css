@@ -188,6 +188,87 @@
     @apply font-display;
   }
 
+  /* The page of the telescope. */
+  .star-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    shape-rendering: crispEdges;
+  }
+  .star-shapes {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(2.75rem, 3.5rem));
+    gap: 0.625rem;
+  }
+  .star-shape {
+    display: grid;
+    place-items: center;
+    height: 3rem;
+    background: var(--accent);
+    cursor: pointer;
+    @apply pixel-frame;
+    &:has(:checked) {
+      background: var(--color-nebula-700);
+      color: var(--color-star-300);
+    }
+    &:has(:focus-visible) {
+      @apply pixel-frame-focus;
+    }
+  }
+  .sky-hang {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.125rem;
+  }
+  .sky-place {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-top: 1rem;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    input {
+      display: block;
+      width: 100%;
+      height: 2.75rem;
+      accent-color: var(--primary);
+    }
+  }
+  .sky-caption {
+    display: none;
+  }
+  .star-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.375rem 0;
+    border-top: 3px solid var(--border);
+    font-size: 0.875rem;
+    .star-icon {
+      width: 1.125rem;
+      height: 1.125rem;
+      color: var(--primary);
+    }
+    .star-kind {
+      @apply font-display;
+      font-size: 1rem;
+      text-transform: capitalize;
+    }
+    time {
+      color: var(--muted-foreground);
+    }
+    a {
+      overflow: hidden;
+      max-width: 100%;
+      text-decoration: underline;
+      text-overflow: ellipsis;
+      text-underline-offset: 4px;
+      white-space: nowrap;
+    }
+  }
+
   /* A game: without the room, only its title card is left. */
   .cartridge-screen,
   .cartridge-hud,
@@ -645,9 +726,27 @@
     .without-room {
       display: none;
     }
-    .needs-room {
+    .needs-room:not([hidden]) {
       display: block;
       margin-top: 1.25rem;
+    }
+    /* What the telescope is aimed at, written under the sky. */
+    .sky-caption:not(:empty) {
+      position: fixed;
+      z-index: 1;
+      right: calc(min(27rem, 46vw) + 2.75rem);
+      bottom: 1.5rem;
+      left: 7rem;
+      display: block;
+      width: fit-content;
+      margin: 0 auto;
+      padding: 0.5rem 0.875rem;
+      background: var(--card);
+      color: var(--card-foreground);
+      text-align: center;
+      text-wrap: balance;
+      pointer-events: none;
+      @apply pixel-frame;
     }
     /* A game fills the television. */
     .panel[data-surface][data-size] .panel-body:has(.cartridge-game) {
@@ -1099,6 +1198,21 @@
         pointer-events: none;
         &[data-size='read'] {
           --view: 34dvh;
+        }
+        /* The sky is what there is to do there. */
+        &[data-slot='sky-page'] {
+          --view: min(54dvh, 100dvh - 19.5rem);
+          .panel-body {
+            padding-top: 1.125rem;
+          }
+        }
+        .sky-caption:not(:empty) {
+          position: absolute;
+          top: calc(var(--view) - 1rem);
+          right: 1rem;
+          bottom: auto;
+          left: 1rem;
+          translate: 0 -100%;
         }
         .panel-bar {
           position: sticky;

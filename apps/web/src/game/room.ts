@@ -146,6 +146,13 @@ export const STATIONS: Readonly<Record<string, Station>> = {
     sign: [208, 4, 86],
     actors: ['mailbox', 'door'],
   },
+  // Standing in the room and looking up, over the walls.
+  '/sky': {
+    label: 'Telescope',
+    pose: { ...facing([96, 78, 150], 45, -9, 210), fov: 56 },
+    sign: [164, 0, 116],
+    actors: ['telescope', 'window'],
+  },
   '/styleguide': {
     label: 'Nova poster',
     pose: facing([58, 0, 99], 82, 6, 56),
