@@ -103,7 +103,6 @@
   let program = null,
     baked = 0,
     bakeStart = 0,
-    isDrawn = false,
     wants = 0,
     frames = 0
   const getContext = HTMLCanvasElement.prototype.getContext
