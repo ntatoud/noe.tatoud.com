@@ -6,6 +6,8 @@ import { createGame, type Game } from '@/game/game'
 import { loadSeason } from '@/game/seasons'
 import { createLoader } from '@/lib/loader'
 import type { SeasonName } from '@/lib/season'
+import { shapeOf } from '@/lib/shape'
+import { setUpSheet } from '@/lib/sheet'
 
 const root = document.documentElement
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
@@ -54,7 +56,21 @@ function isDark() {
   )
 }
 
+// The height of the toolbar, in pixels: what is left of the room above the text.
+const COVERED = 60
+
 let game: Game | null = null
+
+const introduction = () => document.querySelector<HTMLDetailsElement>('.dialog')
+
+// On a phone it covers half of the room: once put away, it stays so from one page to the next.
+let isIntroduced = false
+
+function putIntroductionAway() {
+  isIntroduced = true
+  const dialog = introduction()
+  if (dialog && shapeOf() !== 'wide') dialog.open = false
+}
 
 const nextPaint = () =>
   new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
@@ -77,6 +93,7 @@ async function openRoom() {
     isDark,
     toggleTheme,
     go: (path) => location.assign(path),
+    leaveIntroduction: putIntroductionAway,
   })
   game.visit(location.pathname, true)
   game.start(createLoader()).catch(giveUp)
@@ -93,6 +110,10 @@ const actions: Record<string, (button: HTMLElement) => unknown> = {
   'previous-channel': async () => (await room)?.seek(-1),
   'next-channel': async () => (await room)?.seek(1),
   recenter: async () => (await room)?.recenter(),
+  // Asked during the tap itself, or iOS says no.
+  'toggle-tilt': () => game?.toggleTilt(),
+  'walk-back': async () => (await room)?.walkBy(-1),
+  'walk-on': async () => (await room)?.walkBy(1),
   'copy-email': copyEmail,
   fullscreen: (button) =>
     button.closest('figure')?.querySelector('iframe')?.requestFullscreen(),
@@ -109,6 +130,29 @@ function pointAt({ target }: Event) {
   if (card || document.querySelector('[data-points-to]'))
     game?.point(card?.dataset.pointsTo ?? null)
 }
+
+document.addEventListener('focusin', ({ target }) => {
+  const { spot } = (target as HTMLElement).dataset
+  if (spot) game?.approach(spot)
+})
+
+setUpSheet(() => {
+  isIntroduced = !introduction()?.open
+})
+
+// Upright, the text slides over the room, which then has nothing to draw.
+function rest() {
+  const bar = document.querySelector('.panel-bar')
+  const isCovered =
+    shapeOf() === 'tall' &&
+    bar !== null &&
+    bar.getBoundingClientRect().top < COVERED
+  root.toggleAttribute('data-covered', isCovered)
+  game?.rest(isCovered)
+}
+
+document.addEventListener('scroll', rest, { capture: true, passive: true })
+addEventListener('resize', rest)
 
 // A page restored from the back/forward cache may predate the last theme change.
 addEventListener('storage', applySavedScheme)
@@ -165,6 +209,7 @@ function setUpPage() {
   const blogPage = document.querySelector<HTMLElement>('[data-slot=blog-page]')
   const tag = new URLSearchParams(location.search).get('tag')
   if (blogPage && tag) filterPosts(blogPage, tag)
+  if (isIntroduced) putIntroductionAway()
   void insertCartridge()
 }
 
@@ -218,9 +263,13 @@ for (const type of ['pointerover', 'focusin']) {
 const panelBody = () =>
   document.querySelector<HTMLElement>('[data-slot=panel-body]')
 
-// Without the game the page itself scrolls.
+// Without the game the page itself scrolls. Upright, the whole panel does, over the room.
 const scroller = () =>
-  (root.dataset.game ? panelBody() : null) ?? document.scrollingElement ?? root
+  [document.querySelector('.panel'), panelBody()].find(
+    (element) => element && /auto/.test(getComputedStyle(element).overflowY),
+  ) ??
+  document.scrollingElement ??
+  root
 
 function markCurrentPlace(path: string) {
   for (const link of document.querySelectorAll('[data-slot=hud-nav] a')) {
@@ -257,6 +306,7 @@ async function showPage(event: NavigateEvent, from: string, path: string) {
     markCurrentPlace(path)
     setUpPage()
     game?.visit(path)
+    rest()
     moveFocus(from)
   } catch {
     // The address has already changed: a reload shows what the server answers there.

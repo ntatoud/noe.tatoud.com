@@ -1,3 +1,5 @@
+import { shapeOf } from '@/lib/shape'
+
 import type { Actor } from './actor'
 import {
   angleBetween,
@@ -11,9 +13,10 @@ import {
   type Surface,
 } from './camera'
 import { createAnimator, isCalm } from './effects'
+import { freeArea } from './free-area'
 import { clock, SHELL_SIZE } from './furniture'
 import { listen, type Point } from './input'
-import { createReader, SPREAD } from './open-book'
+import { createReader, OPEN_BOOK, SPREAD } from './open-book'
 import { createPacer } from './pace'
 import { createParticles } from './particles'
 import type { Vector } from './parts'
@@ -33,9 +36,12 @@ import {
   stationOf,
 } from './room'
 import type { Season } from './seasons/season'
+import { createSigns } from './signs'
 import { bark, play, prepareBark } from './sound'
 import { ROOM } from './space'
 import { createStage } from './stage'
+import { createTilt } from './tilt'
+import { ALL_SPOTS, createWalk, PAGES_ON_THE_WAY } from './walk'
 import { createWeather } from './weather'
 
 const RADIANS = Math.PI / 180
@@ -45,8 +51,17 @@ const clamp = (value: number, low: number, high: number) =>
 
 const screenSize = () => ({ width: innerWidth, height: innerHeight })
 
+// One pixel of the room, in pixels of the page: always a whole number of those of the screen.
+function pixelSize() {
+  if (shapeOf() !== 'wide')
+    return Math.round(devicePixelRatio * 1.5) / devicePixelRatio
+  return Math.min(innerWidth, innerHeight) > 1100 ? 3 : 2
+}
+
 // How long a page opened from the room ignores the pointer, in milliseconds.
 const ARRIVAL = 600
+
+const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 }
 
 const placeOf = (path: string) => `/${path.split('/')[1]}`
 
@@ -56,18 +71,17 @@ type Hooks = {
   isDark: () => boolean
   toggleTheme: () => void
   go: (path: string) => void
+  // Once the visitor walks around.
+  leaveIntroduction: () => void
 }
 
-const rect = (left: number, top: number, right: number, bottom: number) => ({
-  x: left,
-  y: top,
-  width: Math.max(160, right - left),
-  height: Math.max(160, bottom - top),
-})
-
-// The panel of a page that an object shows on itself.
+// The panel of a page that an object shows on itself. A phone has no room for that, except for a game.
 const readingPanel = () =>
-  document.querySelector<HTMLElement>('.panel[data-surface]')
+  document.querySelector<HTMLElement>(
+    shapeOf() === 'wide'
+      ? '.panel[data-surface]'
+      : '.panel[data-surface]:has(.cartridge-game)',
+  )
 
 const rectOf = (panel: HTMLElement): Rect => ({
   x: panel.offsetLeft,
@@ -75,28 +89,6 @@ const rectOf = (panel: HTMLElement): Rect => ({
   width: panel.offsetWidth,
   height: panel.offsetHeight,
 })
-
-// The part of the screen that no panel covers.
-function measure(isHome: boolean): Rect {
-  const cover = document.querySelector<HTMLElement>('[data-cover]')
-  const nav = document.querySelector<HTMLElement>('[data-slot=hud-nav]')
-  const isNarrow = nav !== null && nav.offsetWidth > innerWidth * 0.8
-  const left = nav && !isNarrow ? nav.offsetLeft + nav.offsetWidth : 0
-  if (!cover?.offsetWidth) return rect(left, 0, innerWidth, innerHeight)
-  const { offsetLeft, offsetTop, offsetWidth } = cover
-  const isOpen = cover.hasAttribute('open')
-  const isBeside = isOpen && offsetWidth < innerWidth * 0.8
-  if (isNarrow && !isBeside) {
-    // The strip above the panel is thin: rather crop the furniture than shrink it.
-    const height = Math.max(200, offsetTop - 56)
-    const middle = (56 + offsetTop) / 2
-    return rect(0, middle - height / 2, innerWidth, middle + height / 2)
-  }
-  if (!isHome) return rect(left, 0, offsetLeft, innerHeight)
-  // The dialog only covers a corner, so the room moves away without shrinking as much.
-  const aside = isOpen ? (offsetLeft + offsetWidth) * 0.7 : left
-  return rect(aside, 0, innerWidth, innerHeight)
-}
 
 export type Game = Awaited<ReturnType<typeof createGame>>
 
@@ -140,25 +132,66 @@ export async function createGame(
     isStale = true
   })
 
+  const walk = createWalk()
+  const signs = createSigns((spot) =>
+    spot === 'radio' ? RADIO_VIEW.sign : STATIONS[spot]?.sign,
+  )
+  // The Signs have to find their places again.
+  let isPlanned = true
+  // Nothing of the room is in sight.
+  let isResting = false
+  // The phone has been tilted.
+  let isLeaning = false
+
   const isHome = () => path === '/'
   const station = () => STATIONS[placeOf(path)]
+  const isOnFoot = () => shapeOf() !== 'wide'
 
-  const overview = (): Pose => ({
-    ...OVERVIEW,
-    // A tall screen shows the room by its width, so it can come closer.
-    span: innerHeight > innerWidth ? 420 : OVERVIEW.span,
-  })
+  function homePose(): Pose {
+    const pose = walk.pose(shapeOf())
+    const isUprightTablet = pose === OVERVIEW && innerHeight > innerWidth
+    // It shows the room by its width, so it can come closer.
+    return { ...pose, span: isUprightTablet ? 420 : pose.span }
+  }
+
+  // Next to the text rather than under it.
+  function pagePose(): Pose {
+    const isBook = documentAt(path)?.cover !== undefined
+    return { ...(isBook ? OPEN_BOOK : (station()?.pose ?? LOST)) }
+  }
 
   const radioPose = (): Pose => ({
     ...RADIO_VIEW.pose,
     span: innerHeight > innerWidth ? 38 : RADIO_VIEW.pose.span,
   })
 
+  const tilt = createTilt(() => {
+    isLeaning = !isCalm() && !reading
+  })
+
+  // Where the camera is, and how the phone is held.
+  function eyePose(): Pose {
+    if (isCalm() || reading) return pose
+    return {
+      ...pose,
+      yaw: pose.yaw - tilt.lean.across * 11,
+      pitch: clamp(pose.pitch + tilt.lean.up * 8, 2, 84),
+    }
+  }
+
   function jumpIfCalm() {
     isStale = true
     if (!isCalm()) return
     pose = { ...goal }
     free = goalFree
+    focus()
+  }
+
+  // Everything that follows the camera.
+  function focus() {
+    lens = lensOf(eyePose(), free, screenSize())
+    pinPanel()
+    radio.pin(lens)
   }
 
   // The furniture shows which document is open.
@@ -183,16 +216,30 @@ export async function createGame(
     const panel = readingPanel()
     const place = station()
     reading = null
-    goalFree = measure(isHome())
+    goalFree = freeArea(shapeOf(), isHome())
+    signs.measure()
+    isPlanned = true
     if (radio.isOpen()) goal = radioPose()
-    else if (isHome()) goal = overview()
+    else if (isHome()) goal = homePose()
     else if (panel && place) {
       const rect = rectOf(panel)
       const surface = place.surface ?? SPREAD
       reading = { panel, surface, rect }
       goalFree = rect
       goal = straightOn(surface, rect)
-    } else goal = { ...(place?.pose ?? LOST) }
+    } else goal = pagePose()
+    showStop()
+  }
+
+  // The dots under the room.
+  function showStop() {
+    document
+      .querySelector<HTMLElement>('[data-slot=walker]')
+      ?.style.setProperty('--stop', String(walk.stop()))
+    for (const [action, isEnd] of Object.entries(walk.ends()))
+      document
+        .querySelector(`[data-action=${action}]`)
+        ?.toggleAttribute('data-end', isEnd)
   }
 
   // The page stays on its object while the camera travels.
@@ -221,9 +268,16 @@ export async function createGame(
       pose = { ...goal, span: goal.span * 1.8, yaw: goal.yaw + 26 }
   }
 
+  // Back from a page, the visitor is still in front of its Station.
+  function comeFrom(before: string) {
+    if (before === '/' || !isOnFoot()) walk.reset()
+    else walk.to(placeOf(before))
+  }
+
   function visit(next: string, isFirst = false) {
     if (isHome() && !isFirst) settle()
     const isDeeper = next.length > path.length
+    comeFrom(path)
     path = next
     marked = new Set()
     canvas.dataset.place = isHome() ? 'room' : 'station'
@@ -237,8 +291,7 @@ export async function createGame(
 
     reflect(isFirst)
     jumpIfCalm()
-    lens = lensOf(pose, free, screenSize())
-    pinPanel()
+    focus()
   }
 
   function recenter() {
@@ -248,8 +301,33 @@ export async function createGame(
     }
     play('back')
     radio.close()
+    walk.reset()
     aim()
     jumpIfCalm()
+  }
+
+  // To another place of the room, without opening it.
+  function walkBy(steps: number) {
+    if (!isHome() || radio.isOpen() || !walk.by(steps)) return
+    play('zoom')
+    aim()
+    jumpIfCalm()
+  }
+
+  // A sign that has no room to be seen gets the visitor to come closer.
+  function approach(spot: string) {
+    if (!isHome() || !isOnFoot() || !walk.to(spot)) return
+    aim()
+    jumpIfCalm()
+  }
+
+  // On a page, the neighbor is another page.
+  function goNext(dx: number) {
+    const next = PAGES_ON_THE_WAY.indexOf(path) - Math.sign(dx)
+    const isFar = Math.abs(dx) > innerWidth * 0.14
+    if (isFar && PAGES_ON_THE_WAY.includes(path) && PAGES_ON_THE_WAY[next])
+      hooks.go(PAGES_ON_THE_WAY[next])
+    else aim()
   }
 
   function openRadio() {
@@ -390,16 +468,36 @@ export async function createGame(
     tip.style.translate = `${right}px ${point.y + 18}px`
   }
 
+  function turn(dx: number, dy: number) {
+    if (reading || radio.isOpen()) return
+    const base = isHome() ? null : pagePose()
+    goal.yaw += dx * 0.35
+    goal.pitch = clamp(goal.pitch + dy * 0.25, 4, 82)
+    if (base)
+      goal.yaw = base.yaw + clamp(angleBetween(base.yaw, goal.yaw), -45, 45)
+  }
+
   const controls = listen(canvas, {
     hover,
     tap,
-    turn(dx, dy) {
-      if (reading || radio.isOpen()) return
-      const base = isHome() ? null : (station()?.pose ?? LOST)
-      goal.yaw += dx * 0.35
-      goal.pitch = clamp(goal.pitch + dy * 0.25, 4, 82)
-      if (base)
-        goal.yaw = base.yaw + clamp(angleBetween(base.yaw, goal.yaw), -45, 45)
+    turn,
+    isWalking: () => isOnFoot() && !reading && !radio.isOpen(),
+    walk(dx) {
+      if (!isHome()) {
+        turn(dx * 0.5, 0)
+        return
+      }
+      hooks.leaveIntroduction()
+      walk.pull(-dx / (innerWidth * 0.8))
+      goal = homePose()
+    },
+    release(dx) {
+      if (!isHome()) {
+        goNext(dx)
+        return
+      }
+      if (walk.release()) play('zoom')
+      aim()
     },
     slide(dx, dy) {
       if (!isHome() || radio.isOpen()) return
@@ -414,7 +512,7 @@ export async function createGame(
     },
     zoom(factor, point) {
       if (reading || radio.isOpen()) return
-      const base = isHome() ? null : (station()?.pose ?? LOST)
+      const base = isHome() ? null : pagePose()
       const [low, high] = base ? [base.span * 0.4, base.span * 1.5] : [70, 560]
       const span = clamp(goal.span * factor, low, high)
       const hit = stage.pick(lens.rayAt(point.x, point.y))
@@ -428,6 +526,7 @@ export async function createGame(
     press(code) {
       if (code === 'KeyC' || (code === 'Escape' && radio.isOpen())) recenter()
       else if (code === 'Escape' && !isHome()) hooks.go(parentOf(path))
+      else if (code in STEPS && isHome() && !radio.isOpen()) walkBy(STEPS[code])
       else return false
       return true
     },
@@ -486,17 +585,6 @@ export async function createGame(
     return isMoving
   }
 
-  function placeSigns() {
-    for (const sign of document.querySelectorAll<HTMLElement>('[data-spot]')) {
-      const { spot = '' } = sign.dataset
-      const place = spot === 'radio' ? RADIO_VIEW : STATIONS[spot]
-      if (!place) continue
-      const { x, y, isAhead } = lens.toScreen(place.sign)
-      sign.style.translate = `calc(${x.toFixed(1)}px - 50%) calc(${y.toFixed(1)}px - 100%)`
-      sign.dataset.ahead = String(isAhead)
-    }
-  }
-
   let beat = 0
 
   // Small signs of life, a few times per second.
@@ -530,22 +618,25 @@ export async function createGame(
     return true
   }
 
+  // A still picture around the text of a document, which is what the visitor is here for.
+  const isQuiet = () => isCalm() || (reading !== null && documentAt(path))
+
   function frame(now: number) {
+    if (isResting) return
     requestAnimationFrame(frame)
     const seconds = Math.min(0.05, Math.max(0, now - last) / 1000)
     last = now
     const isDimming = dim(seconds)
-    const isTravelling = moveCamera(seconds)
+    const isTravelling = moveCamera(seconds) || isLeaning
     if (isTravelling) {
-      lens = lensOf(pose, free, screenSize())
-      pinPanel()
-      radio.pin(lens)
+      isLeaning = false
+      focus()
     }
     const isOpening = clearView(seconds)
     const isAnimating = animator.isBusy() || particles.isBusy()
     animator.update(now)
 
-    const isBeat = !isCalm() && now - lastBeat > 90
+    const isBeat = !isQuiet() && now - lastBeat > 90
     if (isBeat) {
       lastBeat = now
       live()
@@ -564,38 +655,48 @@ export async function createGame(
         ? particles.specks()
         : [...weather(beat * 0.09), ...particles.specks()],
     })
-    placeSigns()
+    if (isHome()) hangSigns(isTravelling)
+  }
+
+  function hangSigns(isTravelling: boolean) {
+    if (isTravelling || isPlanned) {
+      isPlanned = false
+      signs.plan(
+        lensOf(goal, goalFree, screenSize()),
+        isOnFoot() ? walk.spots() : ALL_SPOTS,
+      )
+    }
+    signs.hang(lens)
   }
 
   function resize() {
-    // One pixel of the room is two or three of the screen.
-    const isSmall = innerWidth < 600 && devicePixelRatio >= 2
-    const pixel = isSmall ? 1 : Math.min(innerWidth, innerHeight) > 1100 ? 3 : 2
+    const pixel = pixelSize()
     const width = Math.ceil(innerWidth / pixel)
     const height = Math.ceil(innerHeight / pixel)
     canvas.style.width = `${width * pixel}px`
     canvas.style.height = `${height * pixel}px`
     stage.resize(width, height)
-    if (reading) {
-      aim()
-      pose = { ...goal }
-    } else goalFree = measure(isHome())
+    aim()
+    pose = { ...goal }
     free = goalFree
-    if (radio.isOpen()) goal = radioPose()
-    else if (isHome()) goal.span = overview().span
-    lens = lensOf(pose, free, screenSize())
-    pinPanel()
-    radio.pin(lens)
+    focus()
     isStale = true
   }
 
   resize()
   addEventListener('resize', resize)
+  // The Signs are wider in their own font.
+  void document.fonts.ready.then(() => {
+    signs.measure()
+    isPlanned = isStale = true
+  })
   // Folding the dialog gives its place back to the room.
   document.addEventListener(
     'toggle',
     () => {
-      goalFree = measure(isHome())
+      goalFree = freeArea(shapeOf(), isHome())
+      signs.measure()
+      isPlanned = true
       jumpIfCalm()
     },
     true,
@@ -607,6 +708,15 @@ export async function createGame(
     openRadio,
     seek: radio.seek,
     recenter,
+    walkBy,
+    approach,
+    toggleTilt: tilt.toggle,
+    rest(next: boolean) {
+      if (next === isResting) return
+      isResting = next
+      last = performance.now()
+      if (!isResting) requestAnimationFrame(frame)
+    },
     // Marks the object a card is about, from the list in the panel.
     point(target: string | null) {
       const id = target && (documentAt(target)?.id ?? target)

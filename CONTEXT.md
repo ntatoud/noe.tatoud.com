@@ -45,6 +45,10 @@ _Avoid_: scene, map, level
 A place in the Room that stands for a page: the bookcase is the Blog, the computer the Projects, the television the Talks, the console under it the Games, the shelf the Experiences, the mailbox the Contact page. Opening a page moves the camera to its Station.
 _Avoid_: hotspot, zone
 
+**Stop**:
+A place where a visitor on a phone stands in the Room, on the home page. A swipe goes from one to the next, along the walls. A Stop shows the Signs of one or several Stations.
+_Avoid_: slide, step, station (a Station is what one looks at from a Stop)
+
 **Cartridge**:
 A small game played on the television, picked from the menu of the console. It is only downloaded when its page is open. The first one is Comet Rally: two moons send a comet back and forth around a planet.
 _Avoid_: Game (that is the Room's own code, `apps/web/src/game/`)
@@ -54,7 +58,7 @@ The label floating above a Station on the home page. It is a plain link, so the 
 _Avoid_: tooltip, marker
 
 **Panel**:
-The window that holds a page's text. Talks are read on the television, projects on the computer screen and a blog post in its open book: there the Panel lies exactly on the object. Elsewhere it stands next to its Station, dressed as what it comes from (a letter, a brass plate...).
+The window that holds a page's text. Talks are read on the television, projects on the computer screen and a blog post in its open book: there the Panel lies exactly on the object. Elsewhere it stands next to its Station, dressed as what it comes from (a letter, a brass plate...). On a phone it is always a sheet of paper that slides over the Room.
 _Avoid_: modal, drawer, sidebar
 
 **Keepsake**:

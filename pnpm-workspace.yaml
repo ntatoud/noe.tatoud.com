@@ -30,6 +30,7 @@ catalog:
   lefthook: 2.3.3
   oxfmt: 0.84.0
   oxlint: 1.99.0
+  playwright-core: 1.66.1
   react: 19.3.1
   react-dom: 19.3.1
   takumi-js: 2.23.2
