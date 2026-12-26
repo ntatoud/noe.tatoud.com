@@ -9,6 +9,7 @@
     "content/**",
     // Temporary diagnosis, on a branch that is never merged.
     "apps/web/public/phone-check.js",
+    "apps/web/public/phone-shaders.json",
     "packages/effect-collections/test/fixtures/**",
   ],
   "ignoreExports": [

@@ -1,11 +1,7 @@
 // Temporary, never to be merged: writes on the page what a phone makes of the room, in three tries.
 ;(() => {
-  const KEY = 'phone-check'
-  const TRIES = [
-    'as it is live',
-    'light baked in small pieces',
-    'no light baked at all',
-  ]
+  const KEY = 'phone-check-2'
+  const TRIES = ['with the fix', 'programs of #236 and #237']
   const saved = JSON.parse(sessionStorage.getItem(KEY) || '[]')
   const turn = saved.length
   if (location.pathname !== '/') return
@@ -68,6 +64,44 @@
     return
   }
   const root = document.documentElement
+  if (turn === 1) {
+    root.removeAttribute('data-game')
+    addEventListener('load', async () => {
+      const gl = document.createElement('canvas').getContext('webgl2')
+      for (const { label, vertex, fragment } of await (
+        await fetch('/phone-shaders.json')
+      ).json()) {
+        const program = gl.createProgram()
+        const shaders = [
+          [gl.VERTEX_SHADER, vertex],
+          [gl.FRAGMENT_SHADER, fragment],
+        ].map(([type, source]) => {
+          const shader = gl.createShader(type)
+          gl.shaderSource(shader, source)
+          gl.compileShader(shader)
+          gl.attachShader(program, shader)
+          return shader
+        })
+        gl.linkProgram(program)
+        const isLinked = gl.getProgramParameter(program, gl.LINK_STATUS)
+        log(
+          `${label}, ${fragment.length} letters: ${isLinked ? 'ok' : 'REFUSED'}`,
+        )
+        if (!isLinked)
+          log(
+            [
+              gl.getProgramInfoLog(program),
+              ...shaders.map((shader) => gl.getShaderInfoLog(shader)),
+            ].join(' '),
+          )
+        await new Promise((resume) => setTimeout(resume, 30))
+      }
+      log(`error ${gl.getError()}, lost ${gl.isContextLost()}`)
+      sessionStorage.setItem(KEY, JSON.stringify([...saved, lines]))
+      setTimeout(() => location.reload(), 600)
+    })
+    return
+  }
   if (turn === 0) {
     log(navigator.userAgent)
     log(
@@ -257,26 +291,7 @@
           return
         }
         baked++
-        if (turn === 0) return real.call(this, mode, first, count)
-        if (turn === 2) {
-          if (baked === 1) {
-            this.clearColor(0.25, 0.25, 0.25, 0.85)
-            this.clear(this.COLOR_BUFFER_BIT)
-          }
-          return
-        }
-        // One strip of the atlas at a time, and the GPU has to be done with it before the next one.
-        const [, , width, height] = this.getParameter(this.VIEWPORT),
-          pixel = new Uint8Array(4)
-        this.enable(this.SCISSOR_TEST)
-        for (let y = 0; y < height; y += 64)
-          for (let x = 0; x < width; x += 512) {
-            this.scissor(x, y, 512, 64)
-            real.call(this, mode, first, count)
-            if (baked % 4 === 0)
-              this.readPixels(0, 0, 1, 1, this.RGBA, this.UNSIGNED_BYTE, pixel)
-          }
-        this.disable(this.SCISSOR_TEST)
+        real.call(this, mode, first, count)
       },
   )
   let isOver = false
