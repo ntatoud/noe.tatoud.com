@@ -271,11 +271,14 @@ export function createCompanion(stage: Stage, view: View) {
 
   function grip(next: boolean) {
     if (next === isHolding) return
-    isHolding = next
     if (next) {
+      isHolding = true
       stage.loosen('duck', true)
       return
     }
+    // With reduced motion nothing was posed on the way: only this puts its mouth where it stands.
+    show()
+    isHolding = false
     const matrix = duck.matrix!
     duck.matrix = null
     putDuck(matrix[12], matrix[13])

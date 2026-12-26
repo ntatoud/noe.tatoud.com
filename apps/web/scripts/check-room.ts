@@ -82,8 +82,33 @@ async function open(
   await prepare?.(page)
   const { port } = server.address() as AddressInfo
   await page.goto(`http://127.0.0.1:${port}${path}`)
-  await page.waitForSelector('.room[data-ready]', { timeout: 60_000 })
+  // A room that cannot open leaves the page as a plain document.
+  const outcome = await page.waitForFunction(
+    () =>
+      document.querySelector('.room[data-ready]')
+        ? 'open'
+        : !document.documentElement.dataset.game && 'given up',
+    undefined,
+    { timeout: 60_000 },
+  )
+  if ((await outcome.jsonValue()) !== 'open')
+    throw new Error(`the room does not open on ${path}`)
   return page
+}
+
+// The dog greets whoever comes back, which must not cost them the room.
+async function checkReturn(browser: Browser, isCalm: boolean) {
+  const comeBack = (page: Page) =>
+    page.addInitScript(() =>
+      localStorage.setItem('room', JSON.stringify({ hasMet: true })),
+    )
+  try {
+    const page = await open(browser, [390, 844], '/', comeBack, isCalm)
+    await page.context().close()
+  } catch (error) {
+    const motion = isCalm ? 'reduced motion' : 'usual motion'
+    problems.push(`coming back, with ${motion}: ${String(error)}`)
+  }
 }
 
 async function checkWeight(browser: Browser) {
@@ -261,6 +286,8 @@ const jobs = [
   () => checkSky(browser, false),
   () => checkRest(browser, [390, 844]),
   () => checkRest(browser, [1440, 900]),
+  () => checkReturn(browser, false),
+  () => checkReturn(browser, true),
   ...PHONES.map((size) => () => checkSigns(browser, size)),
 ]
 const worker = async () => {
