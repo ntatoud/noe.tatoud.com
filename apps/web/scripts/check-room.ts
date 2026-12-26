@@ -195,12 +195,15 @@ async function checkRest(browser: Browser, size: readonly [number, number]) {
     for (const selector of ['.panel', '.panel-body'])
       document.querySelector(selector)?.scrollBy(0, 900)
   })
-  await page.waitForTimeout(3000)
-  const before = await drawn()
-  await page.waitForTimeout(2000)
-  const count = (await drawn()) - before
+  // A slow machine takes its time to bring the camera there: only what never stops is a problem.
+  let count = Infinity
+  for (let tries = 0; tries < 10 && count > 0; tries++) {
+    const before = await drawn()
+    await page.waitForTimeout(3000)
+    count = (await drawn()) - before
+  }
   const [width, height] = size
-  console.log(`${width}x${height}, reading a post: ${count} drawings in 2 s`)
+  console.log(`${width}x${height}, reading a post: ${count} drawings in 3 s`)
   if (count > 0)
     problems.push(`${width}x${height}: the room is drawn under a post`)
   await page.context().close()

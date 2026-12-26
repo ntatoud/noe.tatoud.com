@@ -1,7 +1,7 @@
 import { type Actor, fixture } from './actor'
 import { CHANNELS, FM } from './channels'
 import { deskChair } from './desk-chair'
-import { WINDOW } from './light'
+import { discAt, WINDOW } from './light'
 import { art, byFace, framed, INK, noise, planks, shade, wood } from './paint'
 import {
   ball,
@@ -103,7 +103,9 @@ function planetAt(x: number, y: number, { ring, bands }: Planet) {
   return bands[y < -2 ? 0 : y < 3 ? 1 : 2]
 }
 
-// Above the ground, in the pane next to the planet: the sun by day, a crescent by night.
+type Disc = { u: number; v: number }
+
+// It follows the hour: the sun by day, a crescent by night.
 function sunAt(x: number, y: number) {
   const far = Math.hypot(x, y)
   if (far < 5) return 0xfff6c9
@@ -131,7 +133,7 @@ function cloudAt(u: number, v: number) {
   return null
 }
 
-function dayAt({ day }: View, u: number, v: number, height: number) {
+function dayAt({ day }: View, u: number, v: number, height: number, sun: Disc) {
   if (isGround(u, v, height))
     return noise(Math.floor(u / 4), Math.floor(v / 3), 6) > 0.7
       ? day.ground[1]
@@ -139,13 +141,19 @@ function dayAt({ day }: View, u: number, v: number, height: number) {
   const sky = day.sky[Math.min(3, Math.floor(v / 12))]
   return (
     cloudAt(u, v) ??
-    sunAt(u - 10, v - 11) ??
+    sunAt(u - sun.u, v - sun.v) ??
     planetAt(u - 32, v - 17, DAY_PLANET) ??
     sky
   )
 }
 
-function nightAt({ night }: View, u: number, v: number, height: number) {
+function nightAt(
+  { night }: View,
+  u: number,
+  v: number,
+  height: number,
+  moon: Disc,
+) {
   if (isGround(u, v, height))
     return noise(Math.floor(u / 4), Math.floor(v / 3), 6) > 0.7
       ? night.ground[1]
@@ -153,18 +161,22 @@ function nightAt({ night }: View, u: number, v: number, height: number) {
   const sky = night.sky[v < 14 ? 0 : v < 30 ? 1 : 2]
   const star = noise(u, v, 5)
   return (
-    crescentAt(u - 10, v - 11) ??
+    crescentAt(u - moon.u, v - moon.v) ??
     planetAt(u - 32, v - 17, night.planet) ??
     (star > 0.975 ? 0xf3efff : star > 0.95 ? 0x6d68b8 : sky)
   )
 }
 
-function windowParts({ view, fabric }: Season): Part[] {
+export function windowParts({ view, fabric }: Season, way = 0.3): Part[] {
   const { x0, x1, z0, z1 } = WINDOW
   const width = x1 - x0
   const height = z1 - z0
+  const disc = discAt(way)
   const outside: Paint = (_, u, v) =>
-    dual(glow(dayAt(view, u, v, height)), glow(nightAt(view, u, v, height)))
+    dual(
+      glow(dayAt(view, u, v, height, disc)),
+      glow(nightAt(view, u, v, height, disc)),
+    )
   const frame = byFace(shade(INK.mist, 1.04), INK.mist, INK.lilac)
   const middle = x0 + width / 2
   return [
@@ -566,9 +578,9 @@ const CLOCK_SLICES = [
   [16, 2, 10],
 ] as const
 
-export function clock(date: Date): Part[] {
-  const minutes = date.getMinutes()
-  const hours = (date.getHours() % 12) + minutes / 60
+export function clock(hour: number): Part[] {
+  const hours = hour % 12
+  const minutes = (hour % 1) * 60
   const hand = (turn: number, length: number, u: number, v: number) => {
     const angle = turn * Math.PI * 2
     const along = u * Math.sin(angle) - v * Math.cos(angle)
@@ -868,7 +880,8 @@ const span = ROOM.y + WALL * 2
 // Floor and walls come first: the renderer leaves them without an outline.
 export const SHELL_SIZE = 5
 
-export const furniture = (now: Date, season: Season): Actor[] => [
+// Three steps, as each of them takes a while.
+export const shell = (season: Season): Actor[] => [
   fixture('floor', floor()),
   fixture('north-wall', northWall(), { outward: OUT.north }),
   fixture('west-wall', wall(-WALL, -WALL, WALL, span), { outward: OUT.west }),
@@ -876,16 +889,22 @@ export const furniture = (now: Date, season: Season): Actor[] => [
   fixture('south-wall', wall(0, ROOM.y, ROOM.x, WALL), { outward: OUT.south }),
   fixture('window', windowParts(season), { outward: OUT.north }),
   fixture('door', door(), { outward: OUT.north }),
+]
+
+export const hangings = (season: Season): Actor[] => [
   fixture('doormat', doormat()),
   fixture('mailbox', mailbox(), { outward: OUT.north }),
   fixture('poster', poster(), { outward: OUT.north }),
-  fixture('clock', clock(now), { outward: OUT.north }),
+  fixture('clock', clock(0), { outward: OUT.north }),
   fixture('pinboard', pinboard(), { outward: OUT.north }),
   fixture('pennants', pennants(season.pennants), { outward: OUT.west }),
   fixture('coat-rack', coatRack(), { outward: OUT.east }),
   fixture('star-chart', chart(), { outward: OUT.east }),
   fixture('pictures', pictures(), { outward: OUT.south }),
   fixture('rug', rug(season.fabric)),
+]
+
+export const furniture = (season: Season): Actor[] => [
   fixture('bookcase', bookcase()),
   fixture('old-books', oldBooks()),
   fixture('desk', desk()),

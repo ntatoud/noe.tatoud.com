@@ -29,6 +29,8 @@ const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 export type Lens = {
   matrix: Mat4
+  // From a place on the screen, -1 to 1, to the way that goes one unit deep.
+  view: Float32Array
   eye: Vector
   near: number
   far: number
@@ -81,8 +83,20 @@ export function lensOf(
     matrix[column * 4 + 3] = w
   }
 
+  const view = new Float32Array([
+    ...right.map((axis) => axis / scaleX),
+    ...up.map((axis) => axis / scaleY),
+    ...forward.map(
+      (axis, index) =>
+        axis -
+        (right[index] * offsetX) / scaleX -
+        (up[index] * offsetY) / scaleY,
+    ),
+  ])
+
   return {
     matrix,
+    view,
     eye,
     near,
     far,
