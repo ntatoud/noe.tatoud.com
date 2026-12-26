@@ -27,6 +27,11 @@ type Program = {
 
 export type Mat4 = Float32Array
 
+// Neither moved nor turned.
+export const STILL: Mat4 = new Float32Array([
+  1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
+])
+
 type DrawItem = {
   id: number
   model: Mat4
@@ -44,6 +49,9 @@ type DrawItem = {
 export type Veil = readonly [r: number, g: number, b: number, a: number]
 
 export type Ball = readonly [x: number, y: number, z: number, radius: number]
+
+// A lamp that moves: its light is worked out in every frame.
+export type Lantern = { at: Vector; color: Vector }
 
 export type Speck = {
   x: number
@@ -65,6 +73,7 @@ type Frame = {
   // How strong each lamp is.
   lamps: readonly number[]
   casters: readonly Ball[]
+  lantern: Lantern
   veil: Veil
   // How far the sky has drifted, in pixels, and the time that moves its stars and clouds.
   sky: readonly [x: number, y: number, time: number]
@@ -102,6 +111,20 @@ export function pixelOf(code: number, night: boolean) {
   const channels =
     ((color >> 16) & 255) | (color & 0xff00) | ((color & 255) << 16)
   return ((isGlowing(color) ? SHINING : PAINT) | channels) >>> 0
+}
+
+// The ball that holds all the others.
+function around(balls: readonly Ball[]) {
+  const middle = [0, 1, 2].map(
+    (axis) => balls.reduce((sum, ball) => sum + ball[axis], 0) / balls.length,
+  )
+  const reach = Math.max(
+    ...balls.map(
+      ([x, y, z, radius]) =>
+        Math.hypot(x - middle[0], y - middle[1], z - middle[2]) + radius,
+    ),
+  )
+  return [...middle, reach]
 }
 
 function layOut(charts: readonly Chart[]) {
@@ -504,8 +527,13 @@ export function createRenderer(gl: WebGL2RenderingContext, plain: number) {
         tint.map((channel) => channel * frame.lamps[index]),
       ),
     )
+    gl.uniform3fv(room.at('u_lantern'), frame.lantern.at)
+    gl.uniform3fv(room.at('u_lanternTint'), frame.lantern.color)
     const balls = casters.slice(0, CASTERS)
-    if (balls.length > 0) gl.uniform4fv(room.at('u_casters'), balls.flat())
+    if (balls.length > 0) {
+      gl.uniform4fv(room.at('u_casters'), balls.flat())
+      gl.uniform4fv(room.at('u_zone'), around(balls))
+    }
     for (const item of frame.items) {
       gl.uniformMatrix4fv(room.at('u_model'), false, item.model)
       gl.uniform1f(room.at('u_id'), item.id)

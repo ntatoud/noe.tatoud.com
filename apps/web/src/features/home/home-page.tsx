@@ -46,6 +46,8 @@ export function HomePage({
     },
   ] as const
 
+  const first = posts.find((post) => post.startHere)
+
   return (
     <main id="main" data-slot="home-page">
       <div className="deck">
@@ -83,6 +85,20 @@ export function HomePage({
       <nav aria-label="Around the room" className="signs">
         <h2 className="sr-only">Around the room</h2>
         <ul>
+          {first && (
+            <li>
+              {/* The dog leads there, and `game/game.ts` changes it for the post left unfinished. */}
+              <Link
+                to="/blog/$slug"
+                params={{ slug: first.slug }}
+                className="sign"
+                data-spot="dog"
+              >
+                <span className="sign-label">Start here</span>
+                <span className="sign-about">{first.title}</span>
+              </Link>
+            </li>
+          )}
           {places.map(({ to, label, about }) => (
             <li key={to}>
               <Link to={to} className="sign" data-spot={to}>

@@ -782,9 +782,16 @@
       font-size: 1rem;
       @apply pixel-frame;
     }
-    .sign:hover .sign-label {
+    .sign[data-spot='dog'] .sign-label {
       background: var(--primary);
       color: var(--primary-foreground);
+    }
+    /* A finger leaves its hover behind. */
+    @media (hover: hover) {
+      .sign:hover .sign-label {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
     }
     .sign:focus-visible {
       box-shadow: none;
@@ -989,14 +996,10 @@
         --step: 0.875rem;
         position: relative;
         width: calc(var(--step) * 5 + 0.5rem);
+        padding: 0 0.5rem;
         background:
-          repeating-linear-gradient(
-              90deg,
-              var(--border) 0 var(--dot),
-              transparent 0 var(--step)
-            )
-            calc(0.25rem + (var(--step) - var(--dot)) / 2) 50% /
-            calc(var(--step) * 5 - 0.5rem) var(--dot) no-repeat,
+          linear-gradient(90deg, var(--border) var(--dot), transparent 0) 0
+            50% / var(--step) var(--dot) repeat-x content-box,
           var(--card);
         &::after {
           content: '';

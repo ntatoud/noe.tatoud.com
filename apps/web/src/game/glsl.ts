@@ -195,7 +195,11 @@ uniform vec3 u_beam;
 uniform vec3 u_shine[${LAMPS.length}];
 uniform vec4 u_lamps[${LAMPS.length}];
 uniform vec4 u_casters[${CASTERS}];
+// A ball around all of them.
+uniform vec4 u_zone;
 uniform int u_casterCount;
+uniform vec3 u_lantern;
+uniform vec3 u_lanternTint;
 layout(location = 0) out vec4 o_color;
 layout(location = 1) out vec4 o_data;
 const float LEVELS = 11.0;
@@ -204,6 +208,9 @@ ${DITHER}
 ${BAYER}
 // Whatever moves is a few balls here, and takes its shadow along.
 float shadowOn(vec3 at, vec3 ray, float reach) {
+  vec3 away = u_zone.xyz - at;
+  float ahead = dot(away, ray);
+  if (ahead < -u_zone.w || dot(away, away) - ahead * ahead > u_zone.w * u_zone.w) return 1.0;
   for (int index = 0; index < u_casterCount; index++) {
     vec3 to = u_casters[index].xyz - at;
     float along = dot(to, ray);
@@ -221,6 +228,18 @@ float openness(vec3 at, vec3 normal) {
     blocked += max(0.0, dot(normal, to) / far) * min(1.0, size * size / (far * far));
   }
   return 1.0 - min(0.6, blocked);
+}
+const float LANTERN = 46.0;
+// The light of the collar, which the furniture stops too.
+vec3 lanternOn(vec3 at, vec3 normal) {
+  vec3 away = u_lantern - at;
+  float far = length(away);
+  if (u_lanternTint.r == 0.0 || far > LANTERN) return vec3(0.0);
+  vec3 ray = away / far;
+  for (float along = 4.0; along < far - 4.0; along += 3.0)
+    if (cellAt(at + ray * along) > 0u) return vec3(0.0);
+  float fall = 1.0 - far / LANTERN;
+  return u_lanternTint * fall * fall * (0.3 + 0.7 * max(0.0, dot(normal, ray)));
 }
 void main() {
   if (bayerAt(ivec2(gl_FragCoord.xy)) > u_fade) discard;
@@ -245,17 +264,20 @@ void main() {
   // The middle of the unit it belongs to: shadows are made of texels too.
   vec3 at = floor(v_at + normal * 0.5) + 0.5;
   float open = around.a;
-  if (u_casterCount > 0) open *= openness(at, normal);
+  // Further than that, its shadow is too faint to be worth looking for.
+  bool isNear = u_casterCount > 0 && distance(at, u_zone.xyz) < u_zone.w + 44.0;
+  if (isNear) open *= openness(at, normal);
   vec3 light = u_ambient * open + u_key * bounce.a;
   for (int index = 0; index < ${LAMPS.length}; index++) {
     if (shine[index] == 0.0) continue;
-    if (u_casterCount > 0) {
+    if (isNear) {
       vec3 away = u_lamps[index].xyz - at;
       float reach = length(away);
       shine[index] *= 0.25 + 0.75 * shadowOn(at, away / reach, reach);
     }
     light += u_shine[index] * shine[index];
   }
+  light += lanternOn(at, normal);
   light += light * around.rgb * 0.9 + u_beam * bounce.rgb * 2.6;
   vec3 ray = normalize(u_sun);
   float facing = dot(normal, ray);

@@ -4,6 +4,7 @@ import {
   type Organization,
   organizationsOf,
 } from '@/features/experiences/organizations'
+import type { recall } from '@/lib/memory'
 
 import { type Actor, fixture } from './actor'
 import type { Pose, Surface } from './camera'
@@ -103,7 +104,7 @@ export const STATIONS: Readonly<Record<string, Station>> = {
     label: 'Computer',
     pose: facing([83, 16, 62], 74, 15, 104),
     sign: [83, 14, 102],
-    actors: ['desk', 'desk-things', 'monitor', 'screen', 'mug', 'duck'],
+    actors: ['desk', 'desk-things', 'monitor', 'screen', 'mug'],
     items: 'icon:',
     hides: ['desk-chair'],
     surface: {
@@ -209,6 +210,31 @@ export const documentAt = (path: string) =>
 export const documentOf = (id: string) =>
   DOCUMENTS.find((document) => document.id === id)
 
+type Suggestion = { book: string; path: string; label: string; title: string }
+
+// The book the dog waits next to: the one left unfinished, or a first one for who has just arrived.
+export function suggestion({
+  hasMet,
+  reading,
+}: ReturnType<typeof recall>): Suggestion | null {
+  const left = reading && documentAt(reading.path)
+  if (left?.cover !== undefined)
+    return {
+      book: left.id,
+      path: `${left.path}#resume`,
+      label: 'Finish this one',
+      title: left.title,
+    }
+  const first = blogPosts.find(({ startHere }) => startHere)
+  if (hasMet || !first) return null
+  return {
+    book: `book:${first.slug}`,
+    path: `/blog/${first.slug}`,
+    label: 'Start here',
+    title: first.title,
+  }
+}
+
 export const stationOf = (id: string) =>
   Object.keys(STATIONS).find((path) => {
     const { actors, items } = STATIONS[path]
@@ -221,11 +247,11 @@ const SWITCHES: Record<string, string> = {
   'desk-lamp': 'Lamp',
   radio: 'Radio',
   'radio-needle': 'Radio',
-  dog: 'Chihuahua, off duty',
-  'dog-head': 'Chihuahua, off duty',
+  duck: 'Rubber duck: throw it',
 }
 
 export function nameOf(id: string) {
+  if (id.startsWith('dog')) return 'Chihuahua, off duty'
   const [kind, key] = id.split(':')
   if (kind === 'keepsake') {
     const owner = organizations.find((organization) => organization.id === key)

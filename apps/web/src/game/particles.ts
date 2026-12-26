@@ -91,6 +91,27 @@ export function createParticles() {
         emit({ at: [x + across, y, z + up], speed, color, size: 2, life: 1.7 })
     },
 
+    // A small z that goes up.
+    snore([x, y, z]: Vector) {
+      const speed: Vector = [2, -2, 7]
+      for (const [across, up] of [
+        [0, 3],
+        [1, 3],
+        [2, 3],
+        [1, 1.6],
+        [0, 0],
+        [1, 0],
+        [2, 0],
+      ])
+        emit({
+          at: [x + across * 0.9, y - across * 0.9, z + up * 1.2],
+          speed,
+          color: 0xe6e2f7,
+          size: 2,
+          life: 1.8,
+        })
+    },
+
     dust(at: Vector) {
       emit({
         at,

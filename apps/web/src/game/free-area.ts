@@ -38,14 +38,30 @@ function paperTop() {
   return bar ? Number.parseFloat(getComputedStyle(bar).marginTop) : null
 }
 
-// The strip between the toolbar and whatever lies below. The room goes on behind both, so it is never shrunk to fit.
-function strip(isHome: boolean): Rect {
+// What lies between the toolbar and the sheet, or the paper of a page.
+function gapOf(isHome: boolean) {
   const top = boxOf('.hud-name')?.bottom ?? 0
   const sheet = boxOf('.dialog[open]') ?? boxOf('.hud-nav')
-  const bottom = (isHome ? sheet?.y : paperTop()) ?? innerHeight
+  return { top, bottom: (isHome ? sheet?.y : paperTop()) ?? innerHeight }
+}
+
+// The room goes on behind both, so it is never shrunk to fit.
+function strip(isHome: boolean): Rect {
+  const { top, bottom } = gapOf(isHome)
   const height = Math.max(isHome ? innerWidth : 220, bottom - top)
   const middle = (top + bottom) / 2
   return rect(0, middle - height / 2, innerWidth, middle + height / 2)
+}
+
+// Exactly what is left of the room to look at, however small.
+export function clearing(shape: Shape, isHome: boolean): Rect {
+  const { x, y, width, height } =
+    shape === 'tall'
+      ? { ...strip(isHome), y: gapOf(isHome).top }
+      : freeArea(shape, isHome)
+  const bottom = shape === 'tall' ? gapOf(isHome).bottom : y + height
+  const walker = isHome ? boxOf('.walker') : null
+  return { x, y, width, height: Math.min(bottom, walker?.y ?? bottom) - y }
 }
 
 // The part of the screen that no panel covers.
