@@ -111,6 +111,33 @@ async function checkReturn(browser: Browser, isCalm: boolean) {
   }
 }
 
+// An array filled with what is only known while drawing.
+const REFUSED_BY_MALI = /^(?!\s*const\b).*\w\[\d+\]\s*\(/
+
+// The GPUs of many phones refuse what every computer accepts: without this, only their owners would know.
+async function checkShaders(browser: Browser) {
+  const page = await open(browser, [390, 844], '/', (blank) =>
+    blank.addInitScript(() => {
+      const { prototype } = WebGL2RenderingContext
+      const give = prototype.shaderSource
+      const shaders: string[] = []
+      Object.assign(window, { shaders })
+      prototype.shaderSource = function (shader, source) {
+        shaders.push(source)
+        give.call(this, shader, source)
+      }
+    }),
+  )
+  const shaders = await page.evaluate(
+    () => (window as unknown as { shaders: string[] }).shaders,
+  )
+  if (shaders.length === 0) problems.push('no shader to check')
+  for (const line of shaders.join('\n').split('\n'))
+    if (REFUSED_BY_MALI.test(line))
+      problems.push(`Mali GPUs refuse this line of a shader: ${line.trim()}`)
+  await page.context().close()
+}
+
 async function checkWeight(browser: Browser) {
   let total = 0
   const page = await open(browser, [390, 844], '/', async (blank) => {
@@ -249,6 +276,7 @@ const browser = await chromium.launch({
 
 const jobs = [
   () => checkWeight(browser),
+  () => checkShaders(browser),
   () => checkRest(browser, [390, 844]),
   () => checkRest(browser, [1440, 900]),
   () => checkReturn(browser, false),
