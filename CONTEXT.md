@@ -42,7 +42,7 @@ The home page and the backdrop of every other page: one 3D pixel-art studio, dra
 _Avoid_: scene, map, level
 
 **Station**:
-A place in the Room that stands for a page: the bookcase is the Blog, the computer the Projects, the television the Talks, the console under it the Games, the shelf the Experiences, the mailbox the Contact page. Opening a page moves the camera to its Station.
+A place in the Room that stands for a page: the bookcase is the Blog, the computer the Projects, the television the Talks, the console under it the Games, the shelf the Experiences, the mailbox the Contact page, the telescope the Sky. Opening a page moves the camera to its Station.
 _Avoid_: hotspot, zone
 
 **Stop**:
@@ -72,6 +72,14 @@ _Avoid_: theme (that is light or dark), event (an Event is where a Talk is given
 **Dog**:
 The chihuahua that lives in the Room. It naps in the sun, comes where one taps, brings the duck back, follows the visitor from Stop to Stop, and waits next to a book: the one marked `startHere` on a first visit, then the one left unfinished. It only shows the way; what it leads to is always reached without it.
 _Avoid_: pet, mascot, companion (that is its code, `game/companion.ts`)
+
+**Sky**:
+What is around the Room: by night the stars hung by visitors, by day as many birds. Its Station is the telescope. The build bakes it in, the browser only asks for what is new.
+_Avoid_: background, starfield
+
+**Visitor Star**:
+One star of the Sky, hung by one visitor and there for good. It is only a name: its date, its place, its shape and the page its visitor came from. Those of agents are pulsars. None is ever made up. In code it is a `Star` (`packages/sky`); the yellow of Nova is another matter.
+_Avoid_: like, reaction, guestbook entry
 
 **Channel**:
 One of the radio's frequencies, with its own synthesized music. Between two Channels there is only static. The radio is not a Station: it has no page, only controls on the home page.

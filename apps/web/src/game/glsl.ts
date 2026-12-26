@@ -37,7 +37,7 @@ float ditherAt(ivec2 at) {
   return DITHER[(at.y & 1) * 2 + (at.x & 1)];
 }`
 
-const BAYER = `
+export const BAYER = `
 const float BAYER[16] = float[16](
   0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0,
   3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0
@@ -344,20 +344,26 @@ ${BAYER}
 float random(vec2 at) {
   return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453);
 }
-// One star or none in each square, some with rays; they drift with the camera and twinkle.
-vec4 starAt(vec2 pixel) {
-  vec2 at = floor(pixel + u_sky.xy);
-  vec2 square = floor(at / 22.0);
-  float chance = random(square);
-  if (chance > 0.6) return vec4(0.0);
-  vec2 star = 4.0 + floor(vec2(random(square + 3.1), random(square + 7.7)) * 14.0);
-  vec2 away = abs(at - square * 22.0 - star);
-  float reach = chance < 0.05 ? 2.0 : 0.0;
-  if (min(away.x, away.y) > 0.0 || max(away.x, away.y) > reach) return vec4(0.0);
-  float shine = 0.65 + 0.35 * sin(u_sky.z + chance * 60.0);
-  if (max(away.x, away.y) > 0.0) shine *= 0.55;
-  vec3 tone = chance < 0.2 ? vec3(1.0, 0.85, 0.45) : vec3(0.92, 0.9, 1.0);
-  return vec4(tone * shine, shine);
+float softly(vec2 at) {
+  vec2 corner = floor(at);
+  vec2 way = at - corner;
+  way = way * way * (3.0 - 2.0 * way);
+  return mix(
+    mix(random(corner), random(corner + vec2(1.0, 0.0)), way.x),
+    mix(random(corner + vec2(0.0, 1.0)), random(corner + 1.0), way.x),
+    way.y
+  );
+}
+// By night, a band of mist in a few flat tones: never a dot, as every star is someone.
+vec4 mistAt(vec2 pixel) {
+  vec2 size = vec2(textureSize(u_color, 0));
+  vec2 at = pixel + u_sky.xy * 0.35;
+  float across = (pixel.y - size.y * (0.86 - 0.34 * pixel.x / size.x)) / (60.0 + size.y * 0.12);
+  float cloud = softly(at / 46.0) * 0.55 + softly(at / 19.0 + 7.0) * 0.3 + softly(at / 8.0 + 3.0) * 0.15;
+  float veil = exp(-across * across) * smoothstep(0.28, 0.75, cloud);
+  float level = floor(veil * 6.0 + bayerAt(ivec2(pixel))) / 6.0;
+  vec3 tone = mix(vec3(0.44, 0.24, 0.78), vec3(0.28, 0.5, 0.86), softly(at / 90.0 + 2.0));
+  return vec4(tone, 1.0) * level * 0.34;
 }
 const vec2 FIELD = vec2(150.0, 74.0);
 // One cloud or none in each field: bumps on a flat base, carried by the wind.
@@ -382,7 +388,7 @@ vec4 cloudAt(vec2 pixel) {
   return vec4(isShaded ? vec3(0.83, 0.82, 0.98) : vec3(0.98, 0.97, 1.0), 1.0);
 }
 vec4 skyAt(vec2 pixel) {
-  return mix(cloudAt(pixel) * 0.9, starAt(pixel), u_dark);
+  return mix(cloudAt(pixel) * 0.9, mistAt(pixel), u_dark);
 }
 float distanceAt(ivec2 at) {
   float depth = texelFetch(u_depth, at, 0).r * 2.0 - 1.0;

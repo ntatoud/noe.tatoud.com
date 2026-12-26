@@ -1,0 +1,27 @@
+{
+  "name": "@ntatoud/sky",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./keeper": "./keeper.ts",
+    "./netlify": "./netlify.ts",
+    "./star": "./star.ts",
+    "./virtual": "./virtual.d.ts",
+    "./vite": "./vite.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@netlify/blobs": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

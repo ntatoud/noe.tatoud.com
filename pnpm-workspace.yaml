@@ -9,6 +9,7 @@ catalog:
   '@effect/vitest': 4.2.1
   '@fontsource-variable/dm-sans': 5.3.1
   '@fontsource-variable/pixelify-sans': 5.3.1
+  '@netlify/blobs': 11.1.15
   '@netlify/edge-functions': 5.1.1
   '@shadcn/lint': 0.2.5
   '@tailwindcss/vite': 4.3.5

@@ -1,9 +1,12 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
-  // No entry list: fallow's plugins find them (`fallow list --entry-points --plugins`). Entry exports still get checked.
+  // The other entries are found by fallow's plugins (`fallow list --entry-points --plugins`). Entry exports still get checked.
+  "entry": ["netlify/functions/*.ts"],
   "includeEntryExports": true,
   // Generic libraries: their API is meant for callers this repo does not have yet.
   "publicPackages": ["@ntatoud/effect-collections", "@ntatoud/effect-markdown"],
+  // Netlify looks for it next to the functions, not in `packages/sky` where it is imported (ADR-0017).
+  "ignoreDependencies": ["@netlify/blobs"],
   "ignorePatterns": [
     // Read from disk, never imported.
     "content/**",
@@ -12,6 +15,8 @@
   "ignoreExports": [
     { "file": "apps/web/src/routeTree.gen.ts", "exports": ["*"] },
     { "file": "apps/web/src/components/ui/*.tsx", "exports": ["*"] },
+    // Read by Netlify.
+    { "file": "netlify/functions/*.ts", "exports": ["default", "config"] },
     // Loaded by `oxlint.config.ts` as a path string.
     { "file": "packages/oxlint-plugin/index.ts", "exports": ["default"] },
     // Deno duplicate of the content package's helpers, on purpose (ADR-0009).
